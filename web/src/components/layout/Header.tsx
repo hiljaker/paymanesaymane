@@ -75,6 +75,7 @@ export function Header() {
           href="/"
           aria-label="PayManeSayMane — beranda"
           sx={{
+            order: 1,
             display: "inline-flex",
             alignItems: "center",
             minHeight: 44,
@@ -96,61 +97,60 @@ export function Header() {
           PAYMANESAYMANE.
         </Box>
 
-        <Box sx={{ display: "flex", alignItems: "center", gap: 1, flexWrap: "wrap" }}>
-          {user ? (
-            <Box component="nav" aria-label="Navigasi utama" sx={{ display: "flex", alignItems: "center", gap: 1 }}>
+        {user ? (
+          <Box
+            component="nav"
+            aria-label="Navigasi utama"
+            sx={{
+              order: { xs: 3, sm: 2 },
+              display: "flex",
+              alignItems: "center",
+              gap: 0.5,
+              flexWrap: "nowrap",
+              width: { xs: "100%", sm: "auto" },
+              minWidth: 0,
+              ml: { sm: "auto" },
+              overflowX: "auto",
+              justifyContent: { xs: "flex-start", sm: "flex-end" },
+            }}
+          >
+            {[
+              { href: "/dashboard", label: "Dashboard" },
+              { href: "/commitments", label: "Komitmen" },
+              { href: "/goals", label: "Goals" },
+              { href: "/import", label: "Impor" },
+              { href: "/settings", label: "Pengaturan" },
+            ].map((item) => (
               <Button
+                key={item.href}
                 component={NextLink}
-                href="/dashboard"
+                href={item.href}
                 variant="text"
                 size="small"
-                aria-current={pathname === "/dashboard" ? "page" : undefined}
-                sx={{ color: "text.primary", fontWeight: pathname === "/dashboard" ? 800 : 700 }}
+                aria-current={pathname === item.href ? "page" : undefined}
+                sx={{
+                  color: "text.primary",
+                  minWidth: 0,
+                  flexShrink: 0,
+                  px: { xs: 0.75, sm: 1.5 },
+                  fontWeight: pathname === item.href ? 800 : 700,
+                }}
               >
-                Dashboard
+                {item.label}
               </Button>
-              <Button
-                component={NextLink}
-                href="/commitments"
-                variant="text"
-                size="small"
-                aria-current={pathname === "/commitments" ? "page" : undefined}
-                sx={{ color: "text.primary", fontWeight: pathname === "/commitments" ? 800 : 700 }}
-              >
-                Komitmen
-              </Button>
-              <Button
-                component={NextLink}
-                href="/goals"
-                variant="text"
-                size="small"
-                aria-current={pathname === "/goals" ? "page" : undefined}
-                sx={{ color: "text.primary", fontWeight: pathname === "/goals" ? 800 : 700 }}
-              >
-                Goals
-              </Button>
-              <Button
-                component={NextLink}
-                href="/import"
-                variant="text"
-                size="small"
-                aria-current={pathname === "/import" ? "page" : undefined}
-                sx={{ color: "text.primary", fontWeight: pathname === "/import" ? 800 : 700 }}
-              >
-                Impor
-              </Button>
-              <Button
-                component={NextLink}
-                href="/settings"
-                variant="text"
-                size="small"
-                aria-current={pathname === "/settings" ? "page" : undefined}
-                sx={{ color: "text.primary", fontWeight: pathname === "/settings" ? 800 : 700 }}
-              >
-                Pengaturan
-              </Button>
-            </Box>
-          ) : (
+            ))}
+          </Box>
+        ) : null}
+
+        <Box
+          sx={{
+            order: { xs: 2, sm: 3 },
+            display: "flex",
+            alignItems: "center",
+            gap: 1,
+          }}
+        >
+          {!user ? (
             <Button
               component={NextLink}
               href="/auth/login"
@@ -160,7 +160,7 @@ export function Header() {
             >
               Masuk
             </Button>
-          )}
+          ) : null}
 
           <Tooltip title={activeMode === "dark" ? "Mode terang" : "Mode gelap"}>
             <IconButton

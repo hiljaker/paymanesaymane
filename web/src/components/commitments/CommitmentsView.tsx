@@ -258,7 +258,7 @@ export function CommitmentsView() {
     <Box
       component="main"
       id="konten-utama"
-      sx={{ maxWidth: 1200, mx: "auto", px: { xs: 2, sm: 3 }, pt: { xs: 3, md: 4 }, pb: 3, display: "grid", gap: 3 }}
+      sx={{ maxWidth: 1200, mx: "auto", px: { xs: 2, sm: 3 }, pt: { xs: 3, md: 4 }, pb: 3, display: "grid", gap: 3, gridTemplateColumns: "minmax(0, 1fr)" }}
     >
       <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", gap: 2, flexWrap: "wrap" }}>
         <Box>
@@ -296,7 +296,7 @@ export function CommitmentsView() {
         </Alert>
       ) : null}
 
-      <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", lg: "1.2fr 0.8fr" }, gap: 2.5, alignItems: "start" }}>
+      <Box sx={{ display: "grid", gridTemplateColumns: { xs: "minmax(0, 1fr)", lg: "minmax(0, 1.2fr) minmax(0, 0.8fr)" }, gap: 2.5, alignItems: "start" }}>
         <NeoCard component="section" aria-labelledby="upcoming-heading" sx={{ p: 2.5 }}>
           <Box sx={{ display: "flex", justifyContent: "space-between", gap: 1, alignItems: "center", mb: 1.5 }}>
             <Typography id="upcoming-heading" component="h2" variant="h4">

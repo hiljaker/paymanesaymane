@@ -162,7 +162,7 @@ export default function SettingsPage() {
     <Box
       component="main"
       id="konten-utama"
-      sx={{ maxWidth: 900, mx: "auto", px: { xs: 2, sm: 3 }, pt: { xs: 3, md: 4 }, pb: 3, display: "grid", gap: 2.5 }}
+      sx={{ maxWidth: 900, mx: "auto", px: { xs: 2, sm: 3 }, pt: { xs: 3, md: 4 }, pb: 3, display: "grid", gap: 2.5, gridTemplateColumns: "minmax(0, 1fr)" }}
     >
       <Box>
         <Typography variant="overline" color="text.secondary">

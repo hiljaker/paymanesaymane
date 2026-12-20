@@ -543,7 +543,7 @@ export function DashboardView() {
               Gagal memuat state anggaran: {stateError}
             </Alert>
           ) : stateQuery.data ? (
-            <Box sx={{ display: "grid", gap: 3 }}>
+            <Box sx={{ display: "grid", gap: 3, gridTemplateColumns: "minmax(0, 1fr)" }}>
               <SafeToSpendHero
                 state={stateQuery.data}
                 canMutate={canMutate}
@@ -551,7 +551,7 @@ export function DashboardView() {
                 onPreview={() => setPreviewState({ open: true })}
               />
 
-              <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", md: "1fr 1fr" }, gap: 2.5 }}>
+              <Box sx={{ display: "grid", gridTemplateColumns: { xs: "minmax(0, 1fr)", md: "repeat(2, minmax(0, 1fr))" }, gap: 2.5 }}>
                 <TutupBukuCard
                   closedToday={closedToday}
                   enabled={canMutate && periodRunning && Boolean(progressQuery.data)}
@@ -583,7 +583,7 @@ export function DashboardView() {
 
               {progressQuery.data ? <WeeklyRecapCard progress={progressQuery.data} /> : null}
 
-              <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", lg: "1.15fr 0.85fr" }, gap: 2.5, alignItems: "start" }}>
+              <Box sx={{ display: "grid", gridTemplateColumns: { xs: "minmax(0, 1fr)", lg: "minmax(0, 1.15fr) minmax(0, 0.85fr)" }, gap: 2.5, alignItems: "start" }}>
                 <TimelineStrip timeline={stateQuery.data.timeline} referenceDate={today} />
                 {expensesQuery.isLoading ? (
                   <Skeleton variant="rounded" height={260} />
