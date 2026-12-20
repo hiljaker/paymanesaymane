@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import NextLink from "next/link";
 import { useRouter } from "next/navigation";
@@ -75,6 +75,7 @@ export default function SettingsPage() {
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [activeSection, setActiveSection] = useState<string>(SETTINGS_SECTIONS[0].id);
+  const hashTargetRef = useRef<string | null>(null);
 
   useEffect(() => {
     if (me.isError && isUnauthorizedError(me.error)) {
@@ -87,6 +88,9 @@ export default function SettingsPage() {
       return;
     }
     const updateActiveSection = () => {
+      if (hashTargetRef.current) {
+        return;
+      }
       if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2) {
         setActiveSection(SETTINGS_SECTIONS[SETTINGS_SECTIONS.length - 1].id);
         return;
@@ -134,19 +138,86 @@ export default function SettingsPage() {
     if (!me.data) {
       return;
     }
+    const getExpectedMargin = () => (window.innerWidth >= 1200 ? 88 : 132);
+    const scrollToTarget = (id: string) => {
+      const element = document.getElementById(id);
+      if (!element) {
+        return;
+      }
+      element.scrollIntoView({ behavior: "auto", block: "start" });
+      setActiveSection(id);
+    };
+    let clearTimer: number | null = null;
+    const scheduleClear = () => {
+      if (clearTimer !== null) {
+        window.clearTimeout(clearTimer);
+      }
+      clearTimer = window.setTimeout(() => {
+        hashTargetRef.current = null;
+        clearTimer = null;
+      }, 1500);
+    };
     const applyHash = () => {
-      const id = window.location.hash.replace(/^#/, "");
+      const id = decodeURIComponent(window.location.hash.replace(/^#/, ""));
       if (!id || !SETTINGS_SECTIONS.some((section) => section.id === id)) {
         return;
       }
+      hashTargetRef.current = id;
+      setActiveSection(id);
+      scheduleClear();
       window.requestAnimationFrame(() => {
-        document.getElementById(id)?.scrollIntoView({ behavior: "auto", block: "start" });
-        setActiveSection(id);
+        if (hashTargetRef.current === id) {
+          scrollToTarget(id);
+        }
       });
     };
+    const handleUserScroll = () => {
+      hashTargetRef.current = null;
+      if (clearTimer !== null) {
+        window.clearTimeout(clearTimer);
+        clearTimer = null;
+      }
+    };
+    const main = document.getElementById("konten-utama");
+    const observer = new ResizeObserver(() => {
+      const id = hashTargetRef.current;
+      if (!id) {
+        return;
+      }
+      const element = document.getElementById(id);
+      if (!element) {
+        return;
+      }
+      if (Math.abs(element.getBoundingClientRect().top - getExpectedMargin()) > 8) {
+        scrollToTarget(id);
+      } else {
+        setActiveSection(id);
+      }
+    });
+    if (main) {
+      observer.observe(main);
+    }
+    for (const section of SETTINGS_SECTIONS) {
+      const element = document.getElementById(section.id);
+      if (element) {
+        observer.observe(element);
+      }
+    }
     applyHash();
+    window.addEventListener("wheel", handleUserScroll, { passive: true });
+    window.addEventListener("touchstart", handleUserScroll, { passive: true });
+    window.addEventListener("keydown", handleUserScroll);
     window.addEventListener("hashchange", applyHash);
-    return () => window.removeEventListener("hashchange", applyHash);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("wheel", handleUserScroll);
+      window.removeEventListener("touchstart", handleUserScroll);
+      window.removeEventListener("keydown", handleUserScroll);
+      window.removeEventListener("hashchange", applyHash);
+      if (clearTimer !== null) {
+        window.clearTimeout(clearTimer);
+      }
+    };
   }, [me.data]);
 
   const budgetsQuery = useQuery({

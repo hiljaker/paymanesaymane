@@ -16,6 +16,7 @@ import { NeoButton } from "@/components/common/NeoButton";
 import { NeoCurrencyInput } from "@/components/common/NeoCurrencyInput";
 import { NeoDatePicker } from "@/components/common/NeoDatePicker";
 import { NeoModal } from "@/components/common/NeoModal";
+import { DiscardChangesConfirm } from "@/components/common/DiscardChangesConfirm";
 import { previewExpense } from "@/lib/api/budgetApi";
 import { getErrorMessage } from "@/lib/api/client";
 import {
@@ -96,6 +97,7 @@ export function ExpenseFormModal({
   onSubmit,
 }: ExpenseFormModalProps) {
   const [serverError, setServerError] = useState<string | null>(null);
+  const [confirmDiscard, setConfirmDiscard] = useState(false);
   const [draftRestored, setDraftRestored] = useState(false);
   const [preview, setPreview] = useState<{ amount: number; result: PreviewResult } | null>(null);
   const [previewError, setPreviewError] = useState<string | null>(null);
@@ -274,17 +276,26 @@ export function ExpenseFormModal({
     setFormRevision((value) => value + 1);
   };
 
+  const closeGuarded = () => {
+    if (isEdit && isDirty) {
+      setConfirmDiscard(true);
+      return;
+    }
+    onClose();
+  };
+
   return (
+    <>
     <NeoModal
       open={open}
       title={isEdit ? "Ubah Pengeluaran" : "Catat Pengeluaran"}
-      onClose={onClose}
+      onClose={closeGuarded}
       maxWidth="sm"
       fullScreenOnMobile
       preventAccidentalClose={isEdit && isDirty}
       actions={
         <>
-          <NeoButton tone="outline" onClick={onClose} disabled={isSubmitting}>
+          <NeoButton tone="outline" onClick={closeGuarded} disabled={isSubmitting}>
             Batal
           </NeoButton>
           <NeoButton onClick={() => void submit()} disabled={isSubmitting}>
@@ -487,5 +498,14 @@ export function ExpenseFormModal({
         />
       </Box>
     </NeoModal>
+    <DiscardChangesConfirm
+      open={confirmDiscard}
+      onCancel={() => setConfirmDiscard(false)}
+      onConfirm={() => {
+        setConfirmDiscard(false);
+        onClose();
+      }}
+    />
+    </>
   );
 }

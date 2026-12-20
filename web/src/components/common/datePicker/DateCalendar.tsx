@@ -47,6 +47,7 @@ interface DateCalendarProps {
   max?: string;
   labelledBy: string;
   onClose?: () => void;
+  selectionMode?: "single" | "range";
 }
 
 export function DateCalendar({
@@ -63,6 +64,7 @@ export function DateCalendar({
   max,
   labelledBy,
   onClose,
+  selectionMode = "range",
 }: DateCalendarProps) {
   const theme = useTheme();
   const isDark = theme.palette.mode === "dark";
@@ -162,7 +164,7 @@ export function DateCalendar({
 
   return (
     <Box>
-      <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 1, mb: { xs: 0.25, sm: 1.5 } }}>
+      <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 1, mb: { xs: 0.25, sm: 1.5 }, px: { xs: 0.5, sm: 0 } }}>
         <IconButton
           size="small"
           aria-label="Bulan sebelumnya"
@@ -261,13 +263,19 @@ export function DateCalendar({
                     disabled={isDisabled}
                     tabIndex={isFocused ? 0 : -1}
                     aria-label={`${formatLongDate(iso)}${
-                      isEndpoint
-                        ? isStart
-                          ? ", awal rentang"
-                          : ", akhir rentang"
-                        : isInRange
-                          ? ", dalam rentang"
+                      selectionMode === "single"
+                        ? isInRange
+                          ? ", dipilih"
                           : ""
+                        : isEndpoint
+                          ? isStart && isEnd
+                            ? ", awal dan akhir rentang"
+                            : isStart
+                              ? ", awal rentang"
+                              : ", akhir rentang"
+                          : isInRange
+                            ? ", dalam rentang"
+                            : ""
                     }`}
                     aria-current={isToday ? "date" : undefined}
                     onMouseEnter={() => onHoverDate?.(iso)}

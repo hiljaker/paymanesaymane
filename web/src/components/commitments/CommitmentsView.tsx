@@ -309,7 +309,9 @@ export function CommitmentsView() {
       {budgetsQuery.data && budgets.length === 0 ? (
         <Alert severity="info">
           Belum ada anggaran. Pemasukan tetap bisa dicatat, tetapi tagihan butuh anggaran.{" "}
-          <NextLink href="/dashboard">Buat anggaran di Beranda</NextLink>.
+          <NextLink href="/dashboard" style={{ color: "inherit", fontWeight: 800, textDecoration: "underline" }}>
+            Buat anggaran di Beranda
+          </NextLink>.
         </Alert>
       ) : null}
 
@@ -346,6 +348,16 @@ export function CommitmentsView() {
               {upcoming.map((occurrence) => {
                 const key = `${occurrence.plannedItemId}:${occurrence.date}`;
                 const label = OCCURRENCE_STATUS_LABELS[occurrence.status] ?? occurrence.status;
+                const dayDiff = today
+                  ? Math.round(
+                      (Date.parse(`${occurrence.date}T00:00:00`) - Date.parse(`${today}T00:00:00`)) / 86_400_000,
+                    )
+                  : Number.POSITIVE_INFINITY;
+                const isNear =
+                  occurrence.direction === "expense" &&
+                  (occurrence.status === "PLANNED" || occurrence.status === "OVERDUE") &&
+                  dayDiff >= 0 &&
+                  dayDiff <= 3;
                 return (
                   <Box
                     component="li"
@@ -353,6 +365,7 @@ export function CommitmentsView() {
                     sx={{
                       border: "2px solid",
                       borderColor: "text.primary",
+                      ...(isNear ? { borderLeft: `6px solid ${tokens.colors.yellow.dark}` } : {}),
                       borderRadius: "12px",
                       p: 1.25,
                       backgroundColor: "background.default",

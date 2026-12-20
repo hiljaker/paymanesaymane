@@ -105,9 +105,9 @@ export function NeoDatePicker({
     maxWidth: "100%",
     p: { xs: 0.75, sm: 2 },
     "@media (max-width: 399.95px)": {
-      width: "max(calc(100vw - 24px), 318px)",
+      width: "max(calc(100vw - 16px), 318px)",
       maxWidth: "none",
-      mx: "calc(50% - max(50vw - 12px, 159px))",
+      mx: "calc(50% - max(50vw - 8px, 159px))",
       px: "0.5px",
       py: 0.5,
     },
@@ -137,8 +137,9 @@ export function NeoDatePicker({
         max={max}
         labelledBy={dialogTitleId}
         onClose={closePicker}
+        selectionMode="single"
       />
-      <Box sx={{ display: "flex", justifyContent: "flex-end", mt: { xs: 0.5, sm: 1.5 } }}>
+      <Box sx={{ display: "flex", justifyContent: { xs: "center", sm: "flex-end" }, mt: { xs: 0.5, sm: 1.5 }, px: { xs: 0.75, sm: 0 } }}>
         <Typography variant="body2" color="text.secondary" sx={{ fontWeight: 700, fontSize: "0.78rem" }}>
           Ketuk atau gunakan keyboard untuk memilih tanggal.
         </Typography>

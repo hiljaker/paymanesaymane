@@ -109,11 +109,11 @@ export const STATUS_LABELS: Record<string, string> = {
 };
 
 export const BADGE_LABELS: Record<string, string> = {
-  first_closure: "Langkah Pertama",
-  rhythm_week: "Minggu Rapi",
-  streak_3: "3 Minggu Beruntun",
-  streak_8: "8 Minggu Beruntun",
-  closed_50: "50 Hari Ditinjau",
+  first_closure: "Langkah pertama",
+  rhythm_week: "Minggu rapi",
+  streak_3: "3 minggu beruntun",
+  streak_8: "8 minggu beruntun",
+  closed_50: "50 hari ditinjau",
 };
 
 export function badgeLabel(code: string): string {

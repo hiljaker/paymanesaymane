@@ -19,6 +19,7 @@ import { NeoButton } from "@/components/common/NeoButton";
 import { NeoCurrencyInput } from "@/components/common/NeoCurrencyInput";
 import { NeoDateRangePicker, type DateRangePreset } from "@/components/common/NeoDateRangePicker";
 import { NeoModal } from "@/components/common/NeoModal";
+import { DiscardChangesConfirm } from "@/components/common/DiscardChangesConfirm";
 import { getErrorMessage } from "@/lib/api/client";
 import { inclusiveDayCount, monthEnd } from "@/lib/utils/dateRange";
 import {
@@ -80,6 +81,7 @@ interface BudgetFormModalProps {
 
 export function BudgetFormModal({ open, budget, onClose, onSubmit }: BudgetFormModalProps) {
   const [serverError, setServerError] = useState<string | null>(null);
+  const [confirmDiscard, setConfirmDiscard] = useState(false);
   const [appliedTemplate, setAppliedTemplate] = useState<string | null>(null);
   const isEdit = Boolean(budget);
   const {
@@ -166,17 +168,26 @@ export function BudgetFormModal({ open, budget, onClose, onSubmit }: BudgetFormM
     }
   });
 
+  const closeGuarded = () => {
+    if (isDirty) {
+      setConfirmDiscard(true);
+      return;
+    }
+    onClose();
+  };
+
   return (
+    <>
     <NeoModal
       open={open}
       title={isEdit ? "Ubah Anggaran" : "Buat Anggaran"}
-      onClose={onClose}
+      onClose={closeGuarded}
       maxWidth="sm"
       fullScreenOnMobile
       preventAccidentalClose={isDirty}
       actions={
         <>
-          <NeoButton tone="outline" onClick={onClose} disabled={isSubmitting}>
+          <NeoButton tone="outline" onClick={closeGuarded} disabled={isSubmitting}>
             Batal
           </NeoButton>
           <NeoButton onClick={() => void submit()} disabled={isSubmitting}>
@@ -358,5 +369,14 @@ export function BudgetFormModal({ open, budget, onClose, onSubmit }: BudgetFormM
         />
       </Box>
     </NeoModal>
+    <DiscardChangesConfirm
+      open={confirmDiscard}
+      onCancel={() => setConfirmDiscard(false)}
+      onConfirm={() => {
+        setConfirmDiscard(false);
+        onClose();
+      }}
+    />
+    </>
   );
 }

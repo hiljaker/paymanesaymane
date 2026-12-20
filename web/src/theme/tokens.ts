@@ -15,7 +15,7 @@ export const tokens = {
     blue: { light: "#89CFF0", dark: "#79C0FF" },
     gray: { light: "#F3F4F6", dark: "#2A2A33" },
     ink: { light: "#000000", dark: "#FFFFFF" },
-    textSecondary: { light: "#475569", dark: "#A1A1AA" },
+    textSecondary: { light: "#475569", dark: "#B8B8C2" },
     hairline: { light: "#E5E7EB", dark: "#3F3F46" },
     danger: { light: "#B91C1C", dark: "#FF6B7A" },
   },

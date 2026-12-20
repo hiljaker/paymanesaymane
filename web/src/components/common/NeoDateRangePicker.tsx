@@ -207,6 +207,7 @@ export function NeoDateRangePicker({
             gap: 1,
             mb: { xs: 0.5, sm: 1 },
             pb: { xs: 0.5, sm: 0 },
+            px: { xs: 0.75, sm: 0 },
           }}
         >
           {resolvedPresets.map((preset) => (
@@ -237,7 +238,7 @@ export function NeoDateRangePicker({
         aria-live="polite"
         variant="body2"
         color="text.secondary"
-        sx={{ fontWeight: 700, fontSize: "0.78rem", mb: { xs: 0.5, sm: 1 } }}
+        sx={{ fontWeight: 700, fontSize: "0.78rem", mb: { xs: 0.5, sm: 1 }, px: { xs: 0.75, sm: 0 } }}
       >
         {activeField === "end" && draftStart
           ? "Pilih tanggal akhir."
@@ -270,9 +271,9 @@ export function NeoDateRangePicker({
     maxWidth: "100%",
     p: { xs: 0.75, sm: 2 },
     "@media (max-width: 399.95px)": {
-      width: "max(calc(100vw - 24px), 318px)",
+      width: "max(calc(100vw - 16px), 318px)",
       maxWidth: "none",
-      mx: "calc(50% - max(50vw - 12px, 159px))",
+      mx: "calc(50% - max(50vw - 8px, 159px))",
       px: "0.5px",
       py: 0.5,
     },

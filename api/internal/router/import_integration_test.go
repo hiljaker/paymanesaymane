@@ -189,6 +189,20 @@ func TestImportFlowIntegration(t *testing.T) {
 		t.Fatalf("discard again = %d %s", rec.Code, rec.Body.String())
 	}
 
+	// Resume batch previewed: pemilik bisa melanjutkan, pengguna lain 404.
+	rec = doJSON(t, app.engine, http.MethodGet, "/api/v1/imports/"+batchID, nil, authRequest(owner))
+	if rec.Code != http.StatusOK {
+		t.Fatalf("resume previewed = %d %s", rec.Code, rec.Body.String())
+	}
+	resumed := mustData[testImportUpload](t, rec)
+	if resumed.ID != batchID || resumed.Status != "previewed" || len(resumed.SampleRows) != 3 || resumed.Columns[0] != "Tanggal" {
+		t.Fatalf("unexpected resumed batch: %+v", resumed)
+	}
+	rec = doJSON(t, app.engine, http.MethodGet, "/api/v1/imports/"+batchID, nil, authRequest(other))
+	if rec.Code != http.StatusNotFound {
+		t.Fatalf("other resume = %d %s", rec.Code, rec.Body.String())
+	}
+
 	// Commit dengan Idempotency-Key; double commit key sama tidak menggandakan.
 	commitBody := map[string]any{
 		"mapping": mandiriMapping(), "rowNumbers": []int{1, 2, 3}, "category": "Food",

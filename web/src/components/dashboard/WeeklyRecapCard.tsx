@@ -12,9 +12,10 @@ import { formatCompactDate } from "@/lib/utils/format";
 
 interface WeeklyRecapCardProps {
   progress: Progress;
+  embedded?: boolean;
 }
 
-export function WeeklyRecapCard({ progress }: WeeklyRecapCardProps) {
+export function WeeklyRecapCard({ progress, embedded = false }: WeeklyRecapCardProps) {
   const { week } = progress;
   const [collapsed, setCollapsed] = useState(false);
 
@@ -26,9 +27,18 @@ export function WeeklyRecapCard({ progress }: WeeklyRecapCardProps) {
   const hasReviewHistory = progress.totalClosedDays > 0;
 
   return (
-    <NeoCard tone="paper" component="section" aria-labelledby="recap-heading" sx={{ p: 2.5 }}>
+    <NeoCard
+      tone="paper"
+      component="section"
+      aria-labelledby="recap-heading"
+      sx={
+        embedded
+          ? { p: 0, border: "none", boxShadow: "none", backgroundColor: "transparent" }
+          : { p: 2.5 }
+      }
+    >
       <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 1, flexWrap: "wrap" }}>
-        <Typography id="recap-heading" component="h2" variant="h4">
+        <Typography id="recap-heading" component={embedded ? "h3" : "h2"} variant="h4">
           Rapor mingguan
         </Typography>
         <NeoButton
@@ -47,10 +57,6 @@ export function WeeklyRecapCard({ progress }: WeeklyRecapCardProps) {
           component="ul"
           sx={{ m: 0, mt: 1.25, pl: 2.5, display: "grid", gap: 0.5 }}
         >
-          <Typography component="li" variant="body2">
-            Minggu {formatCompactDate(week.startDate)}–{formatCompactDate(week.endDate)}: {week.closedCount} dari{" "}
-            {week.targetDays} hari ditinjau.
-          </Typography>
           {progress.currentWeeklyStreak > 0 ? (
             <Typography component="li" variant="body2">
               Rentetan mingguan saat ini {progress.currentWeeklyStreak} minggu; terpanjang{" "}

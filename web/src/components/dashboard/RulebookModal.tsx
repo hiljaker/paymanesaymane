@@ -1,5 +1,6 @@
 "use client";
 
+import ExpandMoreOutlinedIcon from "@mui/icons-material/ExpandMoreOutlined";
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
 
@@ -20,7 +21,7 @@ const sections = [
   {
     question: "Pintasan keyboard",
     answer:
-      "N membuka Catat Pengeluaran. Ctrl/⌘ + Enter menyimpan form yang terbuka. Esc menutup dialog dan picker kalender; pada form yang sudah diedit, Esc dan klik di luar tidak menutup agar isian tidak hilang, gunakan tombol Batal. Kalender bisa dioperasikan dengan panah, PageUp/PageDown, Home/End, Enter, dan Spasi.",
+      "N membuka Catat Pengeluaran. Ctrl/⌘ + Enter menyimpan form yang terbuka. Esc menutup dialog dan picker kalender; pada form yang sudah diedit, Esc dan klik di luar tidak menutup, sedangkan tombol X atau Batal akan meminta konfirmasi sebelum membuang perubahan. Kalender bisa dioperasikan dengan panah, PageUp/PageDown, Home/End, Enter, dan Spasi.",
   },
   {
     question: "Apa itu jatah dasar dan sisa dibawa?",
@@ -75,6 +76,7 @@ export function RulebookModal({ open, onClose }: RulebookModalProps) {
               borderColor: "text.primary",
               borderRadius: "12px",
               "&[open]": { backgroundColor: "background.default" },
+              "&[open] .rulebook-chevron": { transform: "rotate(180deg)" },
             }}
           >
             <Typography
@@ -94,6 +96,14 @@ export function RulebookModal({ open, onClose }: RulebookModalProps) {
                 {index + 1}.
               </Box>
               {section.question}
+              <Box
+                component="span"
+                className="rulebook-chevron"
+                aria-hidden="true"
+                sx={{ ml: "auto", display: "inline-flex", transition: "transform 120ms ease" }}
+              >
+                <ExpandMoreOutlinedIcon fontSize="small" />
+              </Box>
             </Typography>
             <Typography variant="body2" color="text.secondary" sx={{ px: 1.5, pb: 1.5 }}>
               {section.answer}

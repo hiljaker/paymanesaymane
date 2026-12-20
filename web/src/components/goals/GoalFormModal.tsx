@@ -16,6 +16,7 @@ import { NeoButton } from "@/components/common/NeoButton";
 import { NeoCurrencyInput } from "@/components/common/NeoCurrencyInput";
 import { NeoDatePicker } from "@/components/common/NeoDatePicker";
 import { NeoModal } from "@/components/common/NeoModal";
+import { DiscardChangesConfirm } from "@/components/common/DiscardChangesConfirm";
 import { getErrorMessage } from "@/lib/api/client";
 import { addDays, todayLocalDate } from "@/lib/utils/format";
 import type { Budget, Goal, GoalCreateInput } from "@/types/api";
@@ -43,6 +44,7 @@ interface GoalFormModalProps {
 
 export function GoalFormModal({ open, goal, budgets, onClose, onSubmit }: GoalFormModalProps) {
   const [serverError, setServerError] = useState<string | null>(null);
+  const [confirmDiscard, setConfirmDiscard] = useState(false);
   const isEdit = Boolean(goal);
   const {
     control,
@@ -104,17 +106,26 @@ export function GoalFormModal({ open, goal, budgets, onClose, onSubmit }: GoalFo
     }
   });
 
+  const closeGuarded = () => {
+    if (isDirty) {
+      setConfirmDiscard(true);
+      return;
+    }
+    onClose();
+  };
+
   return (
+    <>
     <NeoModal
       open={open}
       title={isEdit ? "Ubah Target" : "Buat Target"}
-      onClose={onClose}
+      onClose={closeGuarded}
       maxWidth="sm"
       fullScreenOnMobile
       preventAccidentalClose={isDirty}
       actions={
         <>
-          <NeoButton tone="outline" onClick={onClose} disabled={isSubmitting}>
+          <NeoButton tone="outline" onClick={closeGuarded} disabled={isSubmitting}>
             Batal
           </NeoButton>
           <NeoButton onClick={() => void submit()} disabled={isSubmitting}>
@@ -217,5 +228,14 @@ export function GoalFormModal({ open, goal, budgets, onClose, onSubmit }: GoalFo
         </Typography>
       </Box>
     </NeoModal>
+    <DiscardChangesConfirm
+      open={confirmDiscard}
+      onCancel={() => setConfirmDiscard(false)}
+      onConfirm={() => {
+        setConfirmDiscard(false);
+        onClose();
+      }}
+    />
+    </>
   );
 }

@@ -1307,6 +1307,31 @@ paths:
   /api/v1/imports/{importId}:
     parameters:
       - $ref: "#/components/parameters/ImportId"
+    get:
+      tags: [Imports]
+      operationId: resumeImport
+      summary: Ambil kembali batch impor yang belum dicatat untuk dilanjutkan
+      responses:
+        "200":
+          description: Batch impor siap dilanjutkan
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: "#/components/schemas/ImportUploadResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/ForbiddenOrigin"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
     delete:
       tags: [Imports]
       operationId: discardImport

@@ -174,6 +174,7 @@ func New(
 
 	protected.POST("/imports", importHandler.Upload)
 	protected.GET("/imports", importHandler.List)
+	protected.GET("/imports/:importId", importHandler.Get)
 	protected.POST("/imports/:importId/preview", importHandler.Preview)
 	protected.POST("/imports/:importId/commit", importHandler.Commit)
 	protected.DELETE("/imports/:importId", importHandler.Discard)

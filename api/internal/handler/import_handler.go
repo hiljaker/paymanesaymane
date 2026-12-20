@@ -150,6 +150,29 @@ func (h *ImportHandler) Upload(c *gin.Context) {
 	})
 }
 
+func (h *ImportHandler) Get(c *gin.Context) {
+	userID, ok := currentUserID(c)
+	if !ok {
+		return
+	}
+	batchID, err := parseUUIDParam(c, "importId")
+	if err != nil {
+		httpapi.Error(c, err)
+		return
+	}
+	result, err := h.imports.Resume(c.Request.Context(), userID, batchID)
+	if err != nil {
+		httpapi.Error(c, err)
+		return
+	}
+	httpapi.Data(c, http.StatusOK, importUploadDTO{
+		ID: result.Batch.ID.String(), BudgetID: result.Batch.BudgetID.String(),
+		Filename: result.Batch.Filename, Status: result.Batch.Status,
+		Columns: result.Batch.Columns, RowCount: result.Batch.RowCount,
+		SampleRows: result.SampleRows, CreatedAt: result.Batch.CreatedAt,
+	})
+}
+
 func (h *ImportHandler) Preview(c *gin.Context) {
 	userID, ok := currentUserID(c)
 	if !ok {

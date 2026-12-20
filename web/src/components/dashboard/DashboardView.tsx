@@ -680,8 +680,20 @@ export function DashboardView() {
                 )}
               </Box>
 
-              {progressQuery.data ? <WeeklyRecapCard progress={progressQuery.data} /> : null}
-              {progressQuery.data ? <StickerBoard badges={progressQuery.data.badges} /> : null}
+              {progressQuery.data ? (
+                <NeoCard component="section" aria-labelledby="review-checks-heading" sx={{ p: 2.5, display: "grid", gap: 2.5 }}>
+                  <Box>
+                    <Typography id="review-checks-heading" component="h2" variant="h4">
+                      Rapor & stiker tinjauan
+                    </Typography>
+                    <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
+                      Ringkasan kebiasaan meninjau dan stiker yang sudah didapat.
+                    </Typography>
+                  </Box>
+                  <WeeklyRecapCard progress={progressQuery.data} embedded />
+                  <StickerBoard badges={progressQuery.data.badges} embedded />
+                </NeoCard>
+              ) : null}
 
               <Box sx={{ display: "flex", gap: 1, flexWrap: "wrap" }}>
                 <NeoButton tone="outline" size="small" onClick={() => setHistoryOpen(true)}>

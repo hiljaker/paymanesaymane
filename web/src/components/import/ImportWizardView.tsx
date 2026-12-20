@@ -28,6 +28,7 @@ import {
   discardImport,
   listAllImportBatches,
   previewImport,
+  resumeImport,
   undoImport,
   uploadImport,
 }
@@ -36,6 +37,7 @@ from "@/lib/api/importApi";
 import { useIsClient } from "@/lib/hooks/useIsClient";
 import { isUnauthorizedError, useMe } from "@/lib/hooks/useMe";
 import {
+  addDays,
   downloadBlob,
   EXPENSE_CATEGORIES,
   categoryLabel,
@@ -145,8 +147,11 @@ export function ImportWizardView() {
   const [actionError, setActionError] = useState<string | null>(null);
   const [undoBatch, setUndoBatch] = useState<ImportBatch | null>(null);
   const [discardBatch, setDiscardBatch] = useState<ImportBatch | null>(null);
+  const [pendingReset, setPendingReset] = useState<"file" | "budget" | null>(null);
   const [dragActive, setDragActive] = useState(false);
   const [liveMessage, setLiveMessage] = useState("");
+  const stepHeadingRef = useRef<HTMLHeadingElement | null>(null);
+  const previousStepRef = useRef<Step>(step);
 
   const me = useMe();
   useEffect(() => {
@@ -154,6 +159,25 @@ export function ImportWizardView() {
       router.replace(currentLoginPath());
     }
   }, [me.isError, me.error, router]);
+
+  useEffect(() => {
+    if (previousStepRef.current === step) {
+      return;
+    }
+    previousStepRef.current = step;
+    const frame = window.requestAnimationFrame(() => {
+      const heading = stepHeadingRef.current;
+      if (!heading) {
+        return;
+      }
+      heading.focus({ preventScroll: true });
+      const card = heading.closest("[data-import-step]");
+      const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      const target = card instanceof HTMLElement ? card : heading;
+      target.scrollIntoView({ behavior: prefersReducedMotion ? "auto" : "smooth", block: "start" });
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [step]);
 
   const ready = Boolean(me.data && today);
   const budgetsQuery = useQuery({ queryKey: ["budgets"], queryFn: listBudgets, enabled: ready });
@@ -347,6 +371,42 @@ export function ImportWizardView() {
     }
   };
 
+  const requestResetWizard = (reason: "file" | "budget") => {
+    if (file || upload || preview || step > 1) {
+      setPendingReset(reason);
+      return;
+    }
+    resetWizard();
+  };
+
+  const handleResume = async (batch: ImportBatch) => {
+    if (pending) {
+      return;
+    }
+    setPending(true);
+    setError(null);
+    try {
+      const resumed = await resumeImport(batch.id);
+      setSelectedBudgetId(resumed.budgetId);
+      window.localStorage.setItem("pmsm_selected_budget", resumed.budgetId);
+      setFile(null);
+      setUpload(resumed);
+      setMapping(guessMapping(resumed.columns));
+      setPreview(null);
+      setPreviewPage(0);
+      setSelectedRows(new Set());
+      setCategory("");
+      setCommitKey("");
+      setSummary(null);
+      setStep(2);
+      setLiveMessage(`Melanjutkan impor ${resumed.filename} dari langkah pemetaan.`);
+    } catch (caught) {
+      setError(getErrorMessage(caught));
+    } finally {
+      setPending(false);
+    }
+  };
+
   const toggleRow = (row: ImportPreviewRow) => {
     if (row.status !== "valid") {
       return;
@@ -506,9 +566,8 @@ export function ImportWizardView() {
               <NeoButton
                 tone="outline"
                 size="small"
-                onClick={resetWizard}
+                onClick={() => requestResetWizard("budget")}
                 sx={{ ml: "auto" }}
-                title="Kembali ke langkah 1; unggahan dan pratinjau saat ini akan dihapus."
               >
                 Ganti anggaran
               </NeoButton>
@@ -530,8 +589,14 @@ export function ImportWizardView() {
       ) : null}
 
       {step === 1 ? (
-        <NeoCard sx={{ p: 2.5 }}>
-          <Typography component="h2" variant="h4" sx={{ mb: 1.5 }}>
+        <NeoCard data-import-step sx={{ p: 2.5, scrollMarginTop: { xs: 76, sm: 80 } }}>
+          <Typography
+            ref={stepHeadingRef}
+            tabIndex={-1}
+            component="h2"
+            variant="h4"
+            sx={{ mb: 1.5, outline: "none", scrollMarginTop: { xs: 76, sm: 80 } }}
+          >
             Unggah file mutasi
           </Typography>
           {budgetsQuery.isLoading ? (
@@ -610,14 +675,16 @@ export function ImportWizardView() {
               <NeoButton
                 type="button"
                 tone="ghost"
-                onClick={() =>
-                  downloadBlob(
-                    new Blob(["Tanggal;Keterangan;Nominal\n21/12/2026;Makan siang;-25000\n22/12/2026;Transport;-15000\n"], {
-                      type: "text/csv;charset=utf-8",
-                    }),
-                    "contoh-mutasi.csv",
-                  )
-                }
+                onClick={() => {
+                  const sampleStart = today ?? todayLocalDate();
+                  const sampleNext = addDays(sampleStart, 1);
+                  const dmy = (iso: string) => {
+                    const [year, month, day] = iso.split("-");
+                    return `${day}/${month}/${year}`;
+                  };
+                  const csv = `Tanggal;Keterangan;Nominal\n${dmy(sampleStart)};Makan siang;-25000\n${dmy(sampleNext)};Transport;-15000\n`;
+                  downloadBlob(new Blob([csv], { type: "text/csv;charset=utf-8" }), "contoh-mutasi.csv");
+                }}
               >
                 Unduh contoh CSV
               </NeoButton>
@@ -639,8 +706,14 @@ export function ImportWizardView() {
       ) : null}
 
       {step === 2 && upload && mapping ? (
-        <NeoCard sx={{ p: 2.5, display: "grid", gap: 2 }}>
-          <Typography component="h2" variant="h4">
+        <NeoCard data-import-step sx={{ p: 2.5, display: "grid", gap: 2, scrollMarginTop: { xs: 76, sm: 80 } }}>
+          <Typography
+            ref={stepHeadingRef}
+            tabIndex={-1}
+            component="h2"
+            variant="h4"
+            sx={{ outline: "none", scrollMarginTop: { xs: 76, sm: 80 } }}
+          >
             Petakan kolom — {upload.filename}
           </Typography>
           <Typography variant="body2" color="text.secondary">
@@ -778,7 +851,7 @@ export function ImportWizardView() {
           </Box>
 
           <Box sx={{ display: "flex", gap: 1.5, flexWrap: "wrap" }}>
-            <NeoButton tone="outline" onClick={resetWizard} disabled={pending}>
+            <NeoButton tone="outline" onClick={() => requestResetWizard("file")} disabled={pending}>
               Ganti File
             </NeoButton>
             <NeoButton onClick={() => void handlePreview()} disabled={pending}>
@@ -789,9 +862,18 @@ export function ImportWizardView() {
       ) : null}
 
       {step === 3 && preview ? (
-        <NeoCard sx={{ p: 2.5, display: "grid", gap: 2 }}>
+        <NeoCard
+          data-import-step
+          sx={{ p: 2.5, display: "grid", gap: 2, overflow: "visible", scrollMarginTop: { xs: 76, sm: 80 } }}
+        >
           <Box sx={{ display: "flex", justifyContent: "space-between", gap: 1.5, flexWrap: "wrap", alignItems: "center" }}>
-            <Typography component="h2" variant="h4">
+            <Typography
+              ref={stepHeadingRef}
+              tabIndex={-1}
+              component="h2"
+              variant="h4"
+              sx={{ outline: "none", scrollMarginTop: { xs: 76, sm: 80 } }}
+            >
               Pratinjau baris{upload ? ` — ${upload.filename}` : ""}
             </Typography>
             <Box sx={{ display: "flex", gap: 1, flexWrap: "wrap", alignItems: "center" }}>
@@ -1061,13 +1143,26 @@ export function ImportWizardView() {
       ) : null}
 
       {step === 4 && summary ? (
-        <NeoCard tone="mint" sx={{ p: 2.5, display: "grid", gap: 1.5, color: "#000000" }}>
-          <Typography component="h2" variant="h4" sx={{ color: "#000000" }}>
+        <NeoCard
+          data-import-step
+          tone="mint"
+          sx={{ p: 2.5, display: "grid", gap: 1.5, color: "#000000", scrollMarginTop: { xs: 76, sm: 80 } }}
+        >
+          <Typography
+            ref={stepHeadingRef}
+            tabIndex={-1}
+            component="h2"
+            variant="h4"
+            sx={{ color: "#000000", outline: "none", scrollMarginTop: { xs: 76, sm: 80 } }}
+          >
             Impor selesai
           </Typography>
+          <Typography variant="body2" sx={{ color: "#000000", fontWeight: 800 }}>
+            Tujuan: {activeBudget?.name ?? "—"}{upload ? ` · File: ${upload.filename}` : ""}
+          </Typography>
           <Typography variant="body1" sx={{ color: "#000000" }}>
-            {summary.createdCount} pengeluaran dibuat dari {summary.totalSelected} baris terpilih; {summary.skippedCount}{" "}
-            baris dilewati.
+            {summary.createdCount} pengeluaran dibuat dari {summary.totalSelected} baris terpilih
+            {summary.skippedCount > 0 ? `; ${summary.skippedCount} baris dilewati` : ""}.
           </Typography>
           <Box sx={{ display: "flex", gap: 1.5, flexWrap: "wrap" }}>
             <NeoButton
@@ -1078,6 +1173,9 @@ export function ImportWizardView() {
                   behavior: prefersReducedMotion ? "auto" : "smooth",
                   block: "start",
                 });
+                window.setTimeout(() => {
+                  document.getElementById("import-history-heading")?.focus({ preventScroll: true });
+                }, 0);
               }}
             >
               Lihat riwayat impor
@@ -1092,9 +1190,14 @@ export function ImportWizardView() {
         </NeoCard>
       ) : null}
 
-      <NeoCard component="section" id="import-history" aria-labelledby="import-history-heading" sx={{ p: 2.5 }}>
+      <NeoCard
+        component="section"
+        id="import-history"
+        aria-labelledby="import-history-heading"
+        sx={{ p: 2.5, scrollMarginTop: { xs: 76, sm: 84 } }}
+      >
         <Box sx={{ display: "flex", justifyContent: "space-between", gap: 1, alignItems: "center", mb: 1.5, flexWrap: "wrap" }}>
-          <Typography id="import-history-heading" component="h2" variant="h4">
+          <Typography id="import-history-heading" component="h2" variant="h4" tabIndex={-1} sx={{ outline: "none" }}>
             Riwayat impor
           </Typography>
           <NeoBadge tone="gray">{historyQuery.data?.length ?? 0} impor</NeoBadge>
@@ -1165,15 +1268,26 @@ export function ImportWizardView() {
                     Batalkan Impor
                   </NeoButton>
                 ) : batch.status === "uploaded" || batch.status === "previewed" ? (
-                  <NeoButton
-                    size="small"
-                    tone="outline"
-                    onClick={() => setDiscardBatch(batch)}
-                    disabled={pending}
-                    aria-label={`Hapus impor ${batch.filename} dari riwayat (${statusLabel[batch.status]}, ${formatCompactDate(batch.createdAt.slice(0, 10))}, ${batch.id.slice(0, 8)})`}
-                  >
-                    Hapus
-                  </NeoButton>
+                  <Box sx={{ display: "flex", gap: 1, flexWrap: "wrap" }}>
+                    <NeoButton
+                      size="small"
+                      tone="secondary"
+                      onClick={() => void handleResume(batch)}
+                      disabled={pending || upload?.id === batch.id}
+                      aria-label={`Lanjutkan impor ${batch.filename} (${statusLabel[batch.status]}, ${formatCompactDate(batch.createdAt.slice(0, 10))}, ${batch.id.slice(0, 8)})`}
+                    >
+                      Lanjutkan
+                    </NeoButton>
+                    <NeoButton
+                      size="small"
+                      tone="outline"
+                      onClick={() => setDiscardBatch(batch)}
+                      disabled={pending || upload?.id === batch.id}
+                      aria-label={`Hapus impor ${batch.filename} dari riwayat (${statusLabel[batch.status]}, ${formatCompactDate(batch.createdAt.slice(0, 10))}, ${batch.id.slice(0, 8)})`}
+                    >
+                      Hapus
+                    </NeoButton>
+                  </Box>
                 ) : null}
               </Box>
             ))}
@@ -1206,6 +1320,22 @@ export function ImportWizardView() {
         isLoading={pending}
         onCancel={() => setDiscardBatch(null)}
         onConfirm={() => void handleDiscard()}
+      />
+      <NeoConfirmModal
+        open={pendingReset !== null}
+        title={pendingReset === "file" ? "Ganti file mutasi?" : "Ganti anggaran?"}
+        message={
+          pendingReset === "file"
+            ? "File, pemetaan, pratinjau, dan pilihan baris saat ini akan dihapus."
+            : "Kembali ke langkah 1 untuk memilih anggaran lain? Semua unggahan, pemetaan, dan pratinjau saat ini akan dihapus."
+        }
+        confirmLabel={pendingReset === "file" ? "Ganti File" : "Ganti Anggaran"}
+        isLoading={false}
+        onCancel={() => setPendingReset(null)}
+        onConfirm={() => {
+          setPendingReset(null);
+          resetWizard();
+        }}
       />
     </Box>
   );

@@ -11,17 +11,16 @@ describe("WeeklyRecapCard", () => {
     const user = userEvent.setup();
     render(<WeeklyRecapCard progress={progressFixture} />);
 
-    expect(screen.getByText(/1 dari 5 hari ditinjau/)).toBeInTheDocument();
     expect(screen.getByText("Rentetan terpanjang 1 minggu.")).toBeInTheDocument();
     expect(screen.queryByText(/Rentetan mingguan saat ini 0 minggu/)).not.toBeInTheDocument();
     expect(screen.getByText(/Total 1 hari ditinjau/)).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "Sembunyikan" }));
-    expect(screen.queryByText(/1 dari 5 hari ditinjau/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Total 1 hari ditinjau/)).not.toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Rapor mingguan" })).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "Tampilkan" }));
-    expect(screen.getByText(/1 dari 5 hari ditinjau/)).toBeInTheDocument();
+    expect(screen.getByText(/Total 1 hari ditinjau/)).toBeInTheDocument();
   });
 
   it("hides when week is not applicable", () => {

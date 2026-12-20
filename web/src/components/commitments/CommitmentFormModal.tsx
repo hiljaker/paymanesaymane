@@ -16,6 +16,7 @@ import { NeoButton } from "@/components/common/NeoButton";
 import { NeoCurrencyInput } from "@/components/common/NeoCurrencyInput";
 import { NeoDatePicker } from "@/components/common/NeoDatePicker";
 import { NeoModal } from "@/components/common/NeoModal";
+import { DiscardChangesConfirm } from "@/components/common/DiscardChangesConfirm";
 import { getErrorMessage } from "@/lib/api/client";
 import { EXPENSE_CATEGORIES, FREQUENCY_LABELS, categoryLabel, todayLocalDate } from "@/lib/utils/format";
 import type { Budget, PlannedItem, PlannedItemCreateInput } from "@/types/api";
@@ -69,6 +70,7 @@ export function CommitmentFormModal({
   onSubmit,
 }: CommitmentFormModalProps) {
   const [serverError, setServerError] = useState<string | null>(null);
+  const [confirmDiscard, setConfirmDiscard] = useState(false);
   const [showOptional, setShowOptional] = useState(false);
   const isEdit = Boolean(item);
   const {
@@ -84,8 +86,8 @@ export function CommitmentFormModal({
     resolver: zodResolver(schema),
     mode: "onTouched",
     defaultValues: {
-      direction: "expense",
-      budgetId: defaultBudgetId ?? "",
+      direction: budgets.length === 0 ? "income" : "expense",
+      budgetId: budgets.length === 0 ? "" : (defaultBudgetId ?? budgets[0]?.id ?? ""),
       name: "",
       amount: undefined,
       category: "Bills",
@@ -119,8 +121,8 @@ export function CommitmentFormModal({
       return;
     }
     reset({
-      direction: "expense",
-      budgetId: defaultBudgetId ?? budgets[0]?.id ?? "",
+      direction: budgets.length === 0 ? "income" : "expense",
+      budgetId: budgets.length === 0 ? "" : (defaultBudgetId ?? budgets[0]?.id ?? ""),
       name: "",
       amount: undefined,
       category: "Bills",
@@ -165,17 +167,26 @@ export function CommitmentFormModal({
     }
   });
 
+  const closeGuarded = () => {
+    if (isDirty) {
+      setConfirmDiscard(true);
+      return;
+    }
+    onClose();
+  };
+
   return (
+    <>
     <NeoModal
       open={open}
       title={isEdit ? "Ubah Komitmen" : "Tambah Komitmen"}
-      onClose={onClose}
+      onClose={closeGuarded}
       maxWidth="sm"
       fullScreenOnMobile
       preventAccidentalClose={isDirty}
       actions={
         <>
-          <NeoButton tone="outline" onClick={onClose} disabled={isSubmitting}>
+          <NeoButton tone="outline" onClick={closeGuarded} disabled={isSubmitting}>
             Batal
           </NeoButton>
           <NeoButton onClick={() => void submit()} disabled={isSubmitting}>
@@ -203,9 +214,16 @@ export function CommitmentFormModal({
                 label="Jenis"
                 {...field}
                 error={Boolean(errors.direction)}
-                helperText={errors.direction?.message ?? "Tagihan mengurangi anggaran; pemasukan hanya informasi."}
+                helperText={
+                  errors.direction?.message ??
+                  (budgets.length === 0
+                    ? "Belum ada anggaran; pemasukan tetap bisa dicatat."
+                    : "Tagihan mengurangi anggaran; pemasukan hanya informasi.")
+                }
               >
-                <MenuItem value="expense">Tagihan</MenuItem>
+                <MenuItem value="expense" disabled={!isEdit && budgets.length === 0}>
+                  Tagihan
+                </MenuItem>
                 <MenuItem value="income">Pemasukan</MenuItem>
               </TextField>
             )}
@@ -369,5 +387,14 @@ export function CommitmentFormModal({
         </Typography>
       </Box>
     </NeoModal>
+    <DiscardChangesConfirm
+      open={confirmDiscard}
+      onCancel={() => setConfirmDiscard(false)}
+      onConfirm={() => {
+        setConfirmDiscard(false);
+        onClose();
+      }}
+    />
+    </>
   );
 }

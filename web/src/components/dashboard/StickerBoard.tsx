@@ -13,9 +13,10 @@ import { tokens } from "@/theme/tokens";
 
 interface StickerBoardProps {
   badges: Badge[];
+  embedded?: boolean;
 }
 
-export function StickerBoard({ badges }: StickerBoardProps) {
+export function StickerBoard({ badges, embedded = false }: StickerBoardProps) {
   const theme = useTheme();
   const isDark = theme.palette.mode === "dark";
   const mint = isDark ? tokens.colors.mint.dark : tokens.colors.mint.light;
@@ -29,16 +30,20 @@ export function StickerBoard({ badges }: StickerBoardProps) {
     <Box
       component="section"
       aria-labelledby="sticker-heading"
-      sx={{
-        border: "2.5px solid",
-        borderColor: "text.primary",
-        borderRadius: "16px",
-        backgroundColor: surface,
-        boxShadow: tokens.shadows.lg,
-        p: 2.5,
-      }}
+      sx={
+        embedded
+          ? { border: "none", backgroundColor: "transparent", boxShadow: "none", p: 0 }
+          : {
+              border: "2.5px solid",
+              borderColor: "text.primary",
+              borderRadius: "16px",
+              backgroundColor: surface,
+              boxShadow: tokens.shadows.lg,
+              p: 2.5,
+            }
+      }
     >
-      <Typography id="sticker-heading" component="h2" variant="h4">
+      <Typography id="sticker-heading" component={embedded ? "h3" : "h2"} variant="h4">
         Stiker tinjauan
       </Typography>
       <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5, mb: 1.75 }}>
