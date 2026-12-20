@@ -1,6 +1,6 @@
 # Domain — Review Rhythm, PWA Offline & Push Reminder
 
-> Status: reviewed (bagian rhythm) · PWA/push dilengkapi di PMSM-11 · Depends on: Budget Engine, Expense
+> Status: reviewed · Depends on: Budget Engine, Expense
 
 ## 1. Review rhythm
 
@@ -69,20 +69,79 @@ Badge tidak pernah memberi hadiah karena pengeluaran rendah; hanya karena perila
 
 ## 2. PWA installable & offline queue
 
-*(Ringkas; detail perilaku dan edge case dilengkapi PMSM-11 bersama ADR-0007.)*
+### 2.1 Installability
 
-- PWA installable: manifest, ikon 192/512/maskable/apple, service worker app shell, shortcut "Catat".
-- Mutasi offline (catat/edit/hapus expense, Tutup Buku) disimpan di IndexedDB sebagai antrean berisi `Idempotency-Key` buatan klien; dikirim berurutan saat online.
-- Replay idempoten: API menyimpan `(userId, key, endpoint)` + hash request + response; replay sama mengembalikan response tersimpan; payload berbeda dengan key sama → `409 IDEMPOTENCY_KEY_REUSED`.
-- Konflik (budget ditutup, 404, validasi) tidak menghapus antrean diam-diam; UI menjelaskan dan meminta keputusan pengguna.
-- Draft form dan antrean tidak memuat data sensitif di luar fakta yang dimasukkan pengguna.
+- Manifest (`/manifest.webmanifest`), ikon 192/512/maskable/apple, `display: standalone`, nama PayManeSayMane, theme color mengikuti The Sticker Ledger.
+- Service worker (`/sw.js`, `Cache-Control: no-cache, no-store, must-revalidate`) meng-cache app shell & aset statis; API GET tidak di-cache sebagai sumber kebenaran. Saat offline, UI menampilkan data terakhir di memori + banner status offline.
+- Shortcut "Catat" membuka quick-add; install prompt hanya muncul setelah pengguna mendapat nilai (≥ 3 Tutup Buku atau 1 minggu pemakaian), bisa ditolak dan diingat 30 hari. iOS mendapat panduan "Tambahkan ke Layar Utama".
+
+### 2.2 Antrean mutasi offline
+
+- Mutasi yang boleh diantrekan: buat/edit/hapus expense, buat/hapus DayClosure. Setiap item antrean disimpan di IndexedDB:
+  `{ key: UUIDv4 (Idempotency-Key), method, endpoint, body, createdAt, attempts, lastError? }`.
+- Pengiriman berurutan (satu in-flight); sukses → item dihapus; error jaringan/5xx → retry dengan backoff, item tetap.
+- Error validasi/konflik (400/404/409) menandai item `failed` dan tidak dihapus otomatis; UI menjelaskan alasan dan memberi pilihan (edit ulang, buang dengan konfirmasi).
+- `401` menghentikan replay dan meminta login ulang tanpa membuang antrean.
+- `Idempotency-Key` juga dikirim pada mutasi online yang rentan retry (commit impor, pay occurrence, goal contribution, closure).
+
+### 2.3 Idempotensi API
+
+- Tabel `idempotency_keys`: unique `(user_id, key, endpoint)`, menyimpan `request_hash`, `response_status`, `response_body`, `created_at`; TTL pembersihan ≥ 30 hari.
+- Replay dengan hash sama mengembalikan response tersimpan (tanpa efek baru); hash berbeda → `409 IDEMPOTENCY_KEY_REUSED`.
+- Endpoint pendukung: `POST/PATCH/DELETE` expense, `POST/DELETE` day-closure, `POST` import commit, `POST` goal contribution, `POST` occurrence pay.
+- Operasi yang sudah idempoten secara alami (mis. closure tanggal sama, pay occurrence sama) tetap mengembalikan state terkini; idempotency record mencegah efek ganda saat retry jaringan.
+
+### 2.4 Edge cases offline
+
+| Kasus | Perilaku |
+| --- | --- |
+| Dua tab mengirim antrean yang sama | Key sama → hanya satu efek; tab lain menerima respons tersimpan. |
+| Offline saat membuat expense lalu budget ditutup di tab lain | Replay → `409 BUDGET_ALREADY_CLOSED`; item `failed`, UI menjelaskan. |
+| Offline lalu login ulang (session kedaluwarsa) | `401` menghentikan replay; antrean tetap setelah login. |
+| Draft form tertutup | Draft versi localStorage; tidak memuat token. |
+| Antrean melebihi batas wajar (mis. 200 item) | UI memperingatkan; semua tetap tersimpan sampai pengguna menyelesaikan. |
+| Service worker versi baru | `skipWaiting` terkontrol; cache lama dibersihkan saat activate. |
 
 ## 3. Web push reminder
 
-*(Ringkas; detail dilengkapi PMSM-11.)*
+### 3.1 Fakta yang disimpan
 
-- Preferensi pengguna: `dailyCloseEnabled` + `dailyCloseTime`, `billReminderEnabled` + `billReminderDays` (H-1/H), `weeklyRecapEnabled`, `quietHoursStart/End`, `timezone` (default `Asia/Jakarta`).
-- Langganan push disimpan (endpoint + keys); izin diminta setelah gesture eksplisit; iOS hanya untuk PWA yang ditambahkan ke Home Screen.
-- Scheduler berjalan tiap 30–60 detik (in-process dengan `RUN_WORKER=true` atau `cmd/worker`) dan mengambil advisory lock agar hanya satu leader.
-- `notification_log` unik per `(userId, kind, occurrenceKey)` mencegah notifikasi ganda; subscription yang gagal permanen (404/410) dinonaktifkan.
-- Keterbatasan Render free (instance tidur) berarti pengiriman reminder dapat tertunda sampai instance bangun; dicatat di runbook.
+- `push_subscriptions`: `id`, `user_id`, `endpoint` (unik per user), `p256dh`, `auth`, `user_agent`, `created_at`, `disabled_at`, `disabled_reason`.
+- `notification_preferences` (satu baris per user): `daily_close_enabled` (default false), `daily_close_time` (default `20:00`), `bill_reminder_enabled` (default false), `bill_reminder_days` (array unik dari `{0,1}`, default `{1}`; 1 = H-1, 0 = hari H), `weekly_recap_enabled` (default false), `quiet_hours_start`/`quiet_hours_end` (opsional, `HH:MM`, rentang boleh melewati tengah malam), `timezone` (IANA, default `Asia/Jakarta`).
+- `notification_log`: unique `(user_id, kind, occurrence_key)`; mencatat `status` (`pending`/`sent`/`failed`/`suppressed`), `attempt_count`, `sent_at`, `last_error`.
+
+### 3.2 Jenis & jadwal
+
+| Kind | Syarat kirim | occurrence_key |
+| --- | --- | --- |
+| `daily_close` | Preferensi aktif; waktu lokal ≥ `daily_close_time`; belum ada DayClosure untuk tanggal lokal itu; tanggal masih hari berjalan. | `YYYY-MM-DD` |
+| `bill_due` | Preferensi aktif; ada occurrence `expense` belum dibayar/dilewati pada tanggal `today + d` untuk `d ∈ bill_reminder_days`; jam lokal ≥ 08:00. | `<plannedItemId>:<occurrenceDate>:<d>` |
+| `weekly_recap` | Preferensi aktif; hari Minggu lokal, jam ≥ 19:00; minggu applicable (ada hari aktif). | `<weekStartDate>` |
+| `test` | Diminta pengguna lewat `POST /api/v1/push/test`. | UUID permintaan |
+
+- Pengingat hanya dikirim ke subscription aktif; bila ada beberapa subscription, semua dikirimi dan log tetap satu per occurrence.
+- Quiet hours: jika waktu evaluasi berada di dalam `[quiet_hours_start, quiet_hours_end)` (menangani rentang lewat tengah malam), pengiriman ditunda sampai quiet hours berakhir selama occurrence masih relevan dan belum lewat hari. Tidak ada log `sent` saat ditunda.
+
+### 3.3 Scheduler
+
+- Tick tiap 30–60 detik. Setiap tick mencoba `pg_try_advisory_lock` dengan kunci tetap; hanya leader yang memproses.
+- Untuk setiap user dengan preferensi aktif, hitung due notifications di timezone user; kirim via Web Push (VAPID); buat/ubah baris `notification_log` secara atomik (insert `pending` atau langsung `sent` dengan unique key; percobaan ulang memperbarui baris yang sama, maksimum 3 attempt).
+- Respons 404/410 dari push service → subscription `disabled_at` diisi; kegagalan jaringan dicatat `failed` dan di-retry tick berikutnya.
+- Mode proses: in-process saat `RUN_WORKER=true` (default produksi) atau `cmd/worker` terpisah; keduanya memakai fungsi yang sama.
+- Batasan: Render free sleep menunda tick sampai instance bangun; ketepatan waktu bukan SLA.
+
+### 3.4 Edge cases push
+
+| Kasus | Perilaku |
+| --- | --- |
+| Izin notifikasi ditolak | UI menampilkan status; preferensi tidak bisa diaktifkan sampai izin diberikan. |
+| Browser tidak mendukung Push API | UI menampilkan pesan tidak didukung; fitur lain tetap jalan. |
+| iOS belum di-add ke Home Screen | UI menampilkan panduan; web push iOS 16.4+ hanya untuk PWA home screen. |
+| User menutup buku sebelum reminder terkirim | Scheduler melewati `daily_close` (closure sudah ada). |
+| User membayar tagihan sebelum H-1 | Occurrence berstatus `PAID`; `bill_due` tidak dikirim. |
+| Dua instance API hidup | Advisory lock memastikan satu leader; unique log mencegah kirim ganda. |
+| Timezone tidak valid | Ditolak `400 INVALID_TIMEZONE`. |
+| Quiet hours melewati tengah malam (22:00–06:00) | Ditangani sebagai rentang melingkar; kirim setelah 06:00 bila masih relevan. |
+| Subscription kedaluwarsa (410) | Dinonaktifkan; tidak dicoba lagi. |
+| Preferensi diubah di tengah hari | Tick berikutnya memakai preferensi terbaru. |
+| Notifikasi uji | Selalu dikirim ke subscription aktif (kecuali quiet hours? **tidak**; test diabaikan quiet hours agar pengguna bisa memverifikasi). |
