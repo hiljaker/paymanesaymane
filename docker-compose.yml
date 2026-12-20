@@ -1,0 +1,20 @@
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: paymanesaymane-db
+    environment:
+      POSTGRES_USER: paymanesaymane
+      POSTGRES_PASSWORD: paymanesaymane
+      POSTGRES_DB: paymanesaymane
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - pmsm_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U paymanesaymane -d paymanesaymane"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  pmsm_pgdata:

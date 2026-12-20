@@ -1,0 +1,29 @@
+#!/bin/sh
+set -eu
+
+staged=$(git diff --cached --name-only --diff-filter=ACM || true)
+[ -n "$staged" ] || exit 0
+
+if printf '%s\n' "$staged" | grep -Eq '^api/.*\.go$'; then
+  echo "pre-commit: gofmt + go vet (api)"
+  files=$(printf '%s\n' "$staged" | grep -E '^api/.*\.go$' | sed 's#^api/##')
+  if [ -n "$files" ]; then
+    unformatted=$(cd api && printf '%s\n' "$files" | xargs gofmt -l)
+    if [ -n "$unformatted" ]; then
+      echo "pre-commit: file Go belum diformat:" >&2
+      echo "$unformatted" >&2
+      exit 1
+    fi
+  fi
+  (cd api && go vet ./...)
+fi
+
+if printf '%s\n' "$staged" | grep -Eq '^web/'; then
+  if [ -d web/node_modules ]; then
+    echo "pre-commit: eslint + typecheck (web)"
+    (cd web && pnpm lint && pnpm typecheck)
+  else
+    echo "pre-commit: web/node_modules belum ada; jalankan 'make web-install' dulu" >&2
+    exit 1
+  fi
+fi

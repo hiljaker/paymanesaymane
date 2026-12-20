@@ -1,0 +1,5 @@
+#!/bin/sh
+set -eu
+
+echo "pre-push: menjalankan verifikasi lengkap (make verify)"
+make verify

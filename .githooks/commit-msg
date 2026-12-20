@@ -1,0 +1,17 @@
+#!/bin/sh
+set -eu
+
+msg_file="$1"
+first_line=$(head -n 1 "$msg_file")
+
+# Allow merge/revert commits created by git tooling.
+case "$first_line" in
+  Merge\ *|Revert\ *) exit 0 ;;
+esac
+
+pattern='^(feat|fix|docs|refactor|test|chore|style|perf|ci|build)\(PMSM-[0-9]+\): .+'
+if ! printf '%s' "$first_line" | grep -Eq "$pattern"; then
+  echo "commit-msg: format wajib 'type(PMSM-123): ringkasan' (1 task = 1 commit)" >&2
+  echo "diterima: $(cat "$msg_file")" >&2
+  exit 1
+fi
