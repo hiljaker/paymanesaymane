@@ -1,0 +1,97 @@
+"use client";
+
+import { useState } from "react";
+
+import NextLink from "next/link";
+import { useRouter } from "next/navigation";
+
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useForm } from "react-hook-form";
+import { z } from "zod";
+
+import Alert from "@mui/material/Alert";
+import Box from "@mui/material/Box";
+import MuiButton from "@mui/material/Button";
+import TextField from "@mui/material/TextField";
+import Typography from "@mui/material/Typography";
+
+import { AuthShell } from "@/components/auth/AuthShell";
+import { NeoButton } from "@/components/common/NeoButton";
+import { loginUser } from "@/lib/api/authApi";
+import { getErrorMessage } from "@/lib/api/client";
+import { meQueryKey } from "@/lib/hooks/useMe";
+
+const loginSchema = z.object({
+  email: z.string().email("Format email tidak valid."),
+  password: z.string().min(1, "Kata sandi wajib diisi."),
+});
+
+type LoginValues = z.infer<typeof loginSchema>;
+
+export default function LoginPage() {
+  const router = useRouter();
+  const queryClient = useQueryClient();
+  const [serverError, setServerError] = useState<string | null>(null);
+  const {
+    register,
+    handleSubmit,
+    formState: { errors },
+  } = useForm<LoginValues>({
+    resolver: zodResolver(loginSchema),
+    defaultValues: { email: "", password: "" },
+  });
+
+  const mutation = useMutation({
+    mutationFn: (values: LoginValues) => loginUser(values.email, values.password),
+    onSuccess: (result) => {
+      queryClient.setQueryData(meQueryKey, result.user);
+      router.replace("/dashboard");
+    },
+    onError: (error) => setServerError(getErrorMessage(error)),
+  });
+
+  return (
+    <AuthShell title="Masuk ke buku kasmu" description="Lanjutkan mencatat dan meninjau anggaran harian.">
+      <Box component="form" noValidate onSubmit={handleSubmit((values) => mutation.mutate(values))} sx={{ display: "grid", gap: 2 }}>
+        {serverError ? (
+          <Alert severity="error" role="alert">
+            {serverError}
+          </Alert>
+        ) : null}
+        <TextField
+          label="Email"
+          type="email"
+          autoComplete="email"
+          fullWidth
+          {...register("email")}
+          error={Boolean(errors.email)}
+          helperText={errors.email?.message}
+        />
+        <TextField
+          label="Kata sandi"
+          type="password"
+          autoComplete="current-password"
+          fullWidth
+          {...register("password")}
+          error={Boolean(errors.password)}
+          helperText={errors.password?.message}
+        />
+        <NeoButton type="submit" disabled={mutation.isPending} fullWidth>
+          {mutation.isPending ? "Memeriksa..." : "Masuk"}
+        </NeoButton>
+      </Box>
+      <Box sx={{ mt: 2.5, display: "flex", flexDirection: "column", gap: 1 }}>
+        <MuiButton component={NextLink} href="/auth/forgot-password" variant="text" size="small" sx={{ alignSelf: "flex-start", minHeight: 44 }}>
+          Lupa kata sandi?
+        </MuiButton>
+        <Typography variant="body2" color="text.secondary">
+          Belum punya akun?{" "}
+          <MuiButton component={NextLink} href="/auth/register" variant="text" size="small">
+            Daftar sekarang
+          </MuiButton>
+        </Typography>
+      </Box>
+    </AuthShell>
+  );
+}

@@ -1,0 +1,164 @@
+"use client";
+
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
+
+import type { DayState, Week } from "@/types/api";
+import { formatShortDate } from "@/lib/utils/format";
+import { ON_COLOR_INK, tokens } from "@/theme/tokens";
+
+interface RitmeStripProps {
+  week: Week;
+  referenceDate: string;
+}
+
+interface DayVisual {
+  label: string;
+  shortLabel: string;
+  background: string;
+  color: string;
+}
+
+function dayState(day: DayState, referenceDate: string): DayVisual {
+  const isToday = day.date === referenceDate;
+  if (day.closed) {
+    return { label: "ditutup", shortLabel: "Tutup", background: tokens.colors.mint.light, color: ON_COLOR_INK };
+  }
+  if (!day.isEligible) {
+    return { label: "libur", shortLabel: "Libur", background: "transparent", color: "text.secondary" };
+  }
+  if (day.date > referenceDate) {
+    return { label: "akan datang", shortLabel: "Nanti", background: "transparent", color: "text.secondary" };
+  }
+  if (day.hasExpense) {
+    return {
+      label: isToday ? "hari ini ada pengeluaran" : "ada pengeluaran",
+      shortLabel: "Belanja",
+      background: tokens.colors.yellow.light,
+      color: ON_COLOR_INK,
+    };
+  }
+  if (day.date < referenceDate) {
+    return { label: "terlewat", shortLabel: "Lewat", background: tokens.colors.gray.light, color: ON_COLOR_INK };
+  }
+  return {
+    label: isToday ? "hari ini" : "belum ditinjau",
+    shortLabel: isToday ? "Hari ini" : "Belum",
+    background: "transparent",
+    color: "text.secondary",
+  };
+}
+
+export function RitmeStrip({ week, referenceDate }: RitmeStripProps) {
+  if (!week.applicable) {
+    return (
+      <Box
+        sx={{
+          border: "2px dashed",
+          borderColor: "text.primary",
+          borderRadius: "16px",
+          p: 2.5,
+          height: "100%",
+          display: "flex",
+          alignItems: "center",
+        }}
+      >
+        <Typography variant="body2" color="text.secondary">
+          Belum ada minggu aktif untuk dinilai. Buat anggaran yang mencakup minggu ini untuk mulai menjaga ritme.
+        </Typography>
+      </Box>
+    );
+  }
+
+  const remaining = Math.max(0, week.targetDays - week.closedCount);
+
+  return (
+    <Box
+      component="section"
+      aria-labelledby="ritme-heading"
+      sx={{
+        border: "2.5px solid",
+        borderColor: "text.primary",
+        borderRadius: "16px",
+        boxShadow: tokens.shadows.lg,
+        backgroundColor: "background.paper",
+        p: 2.5,
+        height: "100%",
+        display: "flex",
+        flexDirection: "column",
+        gap: 1.5,
+      }}
+    >
+      <Box sx={{ display: "flex", justifyContent: "space-between", gap: 1, alignItems: "baseline", flexWrap: "wrap" }}>
+        <Typography id="ritme-heading" component="h2" variant="h4">
+          Ritme minggu ini
+        </Typography>
+        <Typography
+          variant="body2"
+          sx={{ fontFamily: tokens.fonts.mono, fontWeight: 700, color: "text.primary", fontVariantNumeric: "tabular-nums" }}
+        >
+          {week.closedCount}/{week.targetDays} hari
+        </Typography>
+      </Box>
+
+      <Box
+        component="ol"
+        aria-label="Tujuh hari minggu ini"
+        sx={{ listStyle: "none", m: 0, p: 0, display: "grid", gridTemplateColumns: "repeat(7, minmax(0, 1fr))", gap: 0.75 }}
+      >
+        {week.days.map((day) => {
+          const state = dayState(day, referenceDate);
+          const isToday = day.date === referenceDate;
+          const isTransparent = state.background === "transparent";
+          return (
+            <Box
+              component="li"
+              key={day.date}
+              aria-label={`${formatShortDate(day.date)}: ${state.label}`}
+              title={state.label}
+              className={!day.isEligible ? "hatch" : undefined}
+              sx={{
+                border: isToday ? "2.5px solid #000000" : "2px solid",
+                borderColor: isToday ? "#000000" : "text.primary",
+                borderRadius: "10px",
+                backgroundColor: isTransparent ? "transparent" : state.background,
+                color: isTransparent ? "text.primary" : state.color,
+                boxShadow: isToday ? tokens.shadows.sm : "none",
+                minHeight: 64,
+                p: 0.5,
+                display: "flex",
+                flexDirection: "column",
+                alignItems: "center",
+                justifyContent: "center",
+                gap: 0.2,
+                textAlign: "center",
+              }}
+            >
+              <Typography component="span" sx={{ fontSize: "0.65rem", fontWeight: 800, lineHeight: 1.1 }}>
+                {formatShortDate(day.date).split(",")[0]}
+              </Typography>
+              <Typography
+                component="span"
+                sx={{ fontFamily: tokens.fonts.mono, fontSize: "0.68rem", fontWeight: 700, lineHeight: 1.1, fontVariantNumeric: "tabular-nums" }}
+              >
+                {day.date.slice(8)}
+              </Typography>
+              <Typography component="span" sx={{ fontSize: "0.5rem", fontWeight: 800, lineHeight: 1.1 }}>
+                {state.shortLabel}
+              </Typography>
+            </Box>
+          );
+        })}
+      </Box>
+
+      <Typography variant="body2" color="text.secondary">
+        {week.achieved
+          ? "Minggu ini rapi. Target review tercapai."
+          : `${remaining} hari lagi untuk mencapai target minggu rapi.`}
+      </Typography>
+      <Typography variant="caption" color="text.secondary" component="p" sx={{ mt: "auto" }}>
+        Tutup = sudah ditinjau · Belanja = ada pengeluaran · Lewat = terlewat · Libur = bukan hari aktif
+      </Typography>
+    </Box>
+  );
+}

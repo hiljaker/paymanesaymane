@@ -1,0 +1,629 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import NextLink from "next/link";
+import { useRouter } from "next/navigation";
+
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+
+import Alert from "@mui/material/Alert";
+import Box from "@mui/material/Box";
+import Skeleton from "@mui/material/Skeleton";
+import Typography from "@mui/material/Typography";
+
+import { NeoBadge } from "@/components/common/NeoBadge";
+import { NeoButton } from "@/components/common/NeoButton";
+import { NeoCard } from "@/components/common/NeoCard";
+import { NeoConfirmModal } from "@/components/common/NeoConfirmModal";
+import { BudgetFormModal } from "@/components/dashboard/BudgetFormModal";
+import { BudgetHistoryModal } from "@/components/dashboard/BudgetHistoryModal";
+import { BudgetSelector } from "@/components/dashboard/BudgetSelector";
+import { ExpenseFormModal } from "@/components/dashboard/ExpenseFormModal";
+import { ExpenseImpactDialog } from "@/components/dashboard/ExpenseImpactDialog";
+import { ExpenseList } from "@/components/dashboard/ExpenseList";
+import { RitmeStrip } from "@/components/dashboard/RitmeStrip";
+import { RulebookModal } from "@/components/dashboard/RulebookModal";
+import { SafeToSpendHero } from "@/components/dashboard/SafeToSpendHero";
+import { StickerBoard } from "@/components/dashboard/StickerBoard";
+import { TimelineStrip } from "@/components/dashboard/TimelineStrip";
+import { TutupBukuCard } from "@/components/dashboard/TutupBukuCard";
+import { WeeklyRecapCard } from "@/components/dashboard/WeeklyRecapCard";
+import { InstallPrompt } from "@/components/pwa/InstallPrompt";
+import {
+  completeBudget,
+  createBudget,
+  deleteBudget,
+  getBudgetState,
+  listBudgets,
+  updateBudget,
+} from "@/lib/api/budgetApi";
+import { getErrorMessage } from "@/lib/api/client";
+import { createExpense, deleteExpense, listExpenses, updateExpense } from "@/lib/api/expenseApi";
+import { createDayClosure, deleteDayClosure, getProgress } from "@/lib/api/rhythmApi";
+import { useIsClient } from "@/lib/hooks/useIsClient";
+import { isUnauthorizedError, useMe } from "@/lib/hooks/useMe";
+import { formatLongDate, todayLocalDate } from "@/lib/utils/format";
+import type { Budget, BudgetCreateInput, Expense, ExpenseCreateInput, ExpenseImpact } from "@/types/api";
+
+const SELECTED_BUDGET_KEY = "pmsm_selected_budget";
+
+export function DashboardView() {
+  const router = useRouter();
+  const queryClient = useQueryClient();
+  const isClient = useIsClient();
+  const today = isClient ? todayLocalDate() : null;
+  const [selectedBudgetId, setSelectedBudgetId] = useState<string | null>(() => {
+    if (typeof window === "undefined") {
+      return null;
+    }
+    return window.localStorage.getItem(SELECTED_BUDGET_KEY);
+  });
+  const [actionError, setActionError] = useState<string | null>(null);
+  const [liveMessage, setLiveMessage] = useState("");
+  const [pendingShortcut, setPendingShortcut] = useState<boolean>(() => {
+    if (typeof window === "undefined") {
+      return false;
+    }
+    return new URLSearchParams(window.location.search).get("action") === "record";
+  });
+
+  const [budgetForm, setBudgetForm] = useState<{ open: boolean; budget: Budget | null }>({ open: false, budget: null });
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const [rulebookOpen, setRulebookOpen] = useState(false);
+  const [expenseForm, setExpenseForm] = useState<{ open: boolean; expense: Expense | null }>({ open: false, expense: null });
+  const [impact, setImpact] = useState<ExpenseImpact | null>(null);
+  const [deletingExpense, setDeletingExpense] = useState<Expense | null>(null);
+  const [deletingBudget, setDeletingBudget] = useState<Budget | null>(null);
+  const [completingBudget, setCompletingBudget] = useState<Budget | null>(null);
+
+  const me = useMe();
+  useEffect(() => {
+    if (me.isError && isUnauthorizedError(me.error)) {
+      router.replace("/auth/login");
+    }
+  }, [me.isError, me.error, router]);
+
+  const ready = Boolean(me.data && today);
+  const budgetsQuery = useQuery({
+    queryKey: ["budgets"],
+    queryFn: listBudgets,
+    enabled: ready,
+  });
+  const budgets = budgetsQuery.data ?? [];
+  const hasStoredSelection = Boolean(selectedBudgetId && budgets.some((budget) => budget.id === selectedBudgetId));
+  const activeBudgetId = hasStoredSelection ? selectedBudgetId : (budgets[0]?.id ?? null);
+  const selectedBudget = budgets.find((budget) => budget.id === activeBudgetId) ?? null;
+  const hasBudgetSelection = Boolean(activeBudgetId && today && me.data);
+
+  const selectBudget = (budgetId: string) => {
+    setSelectedBudgetId(budgetId);
+    window.localStorage.setItem(SELECTED_BUDGET_KEY, budgetId);
+  };
+
+  const stateQuery = useQuery({
+    queryKey: ["budget-state", activeBudgetId, today],
+    queryFn: () => getBudgetState(activeBudgetId ?? "", today ?? ""),
+    enabled: hasBudgetSelection,
+  });
+  const expensesQuery = useQuery({
+    queryKey: ["expenses", activeBudgetId],
+    queryFn: () => listExpenses(activeBudgetId ?? ""),
+    enabled: hasBudgetSelection,
+  });
+  const progressQuery = useQuery({
+    queryKey: ["progress", today],
+    queryFn: () => getProgress(today ?? ""),
+    enabled: ready,
+  });
+
+  useEffect(() => {
+    if (!isClient) {
+      return;
+    }
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("action") !== "record") {
+      return;
+    }
+    params.delete("action");
+    const query = params.toString();
+    window.history.replaceState(null, "", `${window.location.pathname}${query ? `?${query}` : ""}`);
+  }, [isClient]);
+
+  useEffect(() => {
+    if (!pendingShortcut || budgetsQuery.isLoading || !me.data) {
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      if (selectedBudget && selectedBudget.closedAt === null) {
+        setExpenseForm({ open: true, expense: null });
+      } else if (budgets.length === 0) {
+        setBudgetForm({ open: true, budget: null });
+      } else {
+        setActionError("Shortcut Catat membutuhkan anggaran aktif yang belum ditutup.");
+      }
+      setPendingShortcut(false);
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, [pendingShortcut, budgetsQuery.isLoading, me.data, selectedBudget, budgets.length]);
+
+  const anyOverlayOpen =
+    budgetForm.open ||
+    historyOpen ||
+    rulebookOpen ||
+    expenseForm.open ||
+    impact !== null ||
+    deletingExpense !== null ||
+    deletingBudget !== null ||
+    completingBudget !== null ||
+    pendingShortcut;
+
+  useEffect(() => {
+    if (!isClient || anyOverlayOpen || !today || !selectedBudget || selectedBudget.closedAt !== null) {
+      return;
+    }
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey) {
+        return;
+      }
+      if (event.key.toLowerCase() !== "n") {
+        return;
+      }
+      const target = event.target as HTMLElement | null;
+      if (
+        target &&
+        (target.isContentEditable || target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.tagName === "SELECT")
+      ) {
+        return;
+      }
+      event.preventDefault();
+      setExpenseForm({ open: true, expense: null });
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [isClient, anyOverlayOpen, today, selectedBudget]);
+
+  const invalidateBudgetData = async () => {
+    await Promise.all([
+      queryClient.invalidateQueries({ queryKey: ["budgets"] }),
+      queryClient.invalidateQueries({ queryKey: ["budget-state"] }),
+      queryClient.invalidateQueries({ queryKey: ["expenses"] }),
+      queryClient.invalidateQueries({ queryKey: ["progress"] }),
+    ]);
+  };
+
+  const closureMutation = useMutation({
+    mutationFn: async (action: "close" | "undo") => {
+      if (action === "close") {
+        await createDayClosure(today ?? "", today ?? "");
+        return;
+      }
+      await deleteDayClosure(today ?? "");
+    },
+    onSuccess: async (_, action) => {
+      setLiveMessage(
+        action === "close"
+          ? "Tutup Buku berhasil. Hari ini sudah ditandai ditinjau."
+          : "Tutup Buku dibuka lagi. Hari ini belum ditandai ditinjau.",
+      );
+      await queryClient.invalidateQueries({ queryKey: ["progress"] });
+    },
+    onError: (error) => setActionError(getErrorMessage(error)),
+  });
+
+  const handleBudgetSubmit = async (input: BudgetCreateInput) => {
+    setActionError(null);
+    const editing = budgetForm.budget;
+    const saved = editing
+      ? await updateBudget(editing.id, input)
+      : await createBudget(input);
+    await queryClient.invalidateQueries({ queryKey: ["budgets"] });
+    if (!editing) {
+      selectBudget(saved.id);
+    }
+    setBudgetForm({ open: false, budget: null });
+  };
+
+  const handleExpenseSubmit = async (input: ExpenseCreateInput) => {
+    if (!activeBudgetId) {
+      throw new Error("Pilih anggaran terlebih dahulu.");
+    }
+    const editing = expenseForm.expense;
+    const result = editing
+      ? await updateExpense(editing.id, input)
+      : await createExpense(activeBudgetId, input);
+    await invalidateBudgetData();
+    setExpenseForm({ open: false, expense: null });
+    setLiveMessage(editing ? "Perubahan pengeluaran tersimpan." : "Pengeluaran tersimpan.");
+    if (result.impact) {
+      setImpact(result.impact);
+    }
+  };
+
+  const confirmDeleteExpense = async () => {
+    if (!deletingExpense || !today) {
+      return;
+    }
+    setActionError(null);
+    try {
+      const result = await deleteExpense(deletingExpense.id, today);
+      await invalidateBudgetData();
+      setDeletingExpense(null);
+      setLiveMessage("Pengeluaran dihapus dan jatah dihitung ulang.");
+      if (result.impact) {
+        setImpact(result.impact);
+      }
+    } catch (error) {
+      setActionError(getErrorMessage(error));
+    }
+  };
+
+  const confirmDeleteBudget = async () => {
+    if (!deletingBudget) {
+      return;
+    }
+    setActionError(null);
+    try {
+      await deleteBudget(deletingBudget.id);
+      await invalidateBudgetData();
+      if (deletingBudget.id === activeBudgetId) {
+        setSelectedBudgetId(null);
+        window.localStorage.removeItem(SELECTED_BUDGET_KEY);
+      }
+      setDeletingBudget(null);
+    } catch (error) {
+      setActionError(getErrorMessage(error));
+    }
+  };
+
+  const confirmCompleteBudget = async () => {
+    if (!completingBudget || !today) {
+      return;
+    }
+    setActionError(null);
+    try {
+      await completeBudget(completingBudget.id, today);
+      await invalidateBudgetData();
+      setCompletingBudget(null);
+    } catch (error) {
+      setActionError(getErrorMessage(error));
+    }
+  };
+
+  if (!today || me.isLoading) {
+    return (
+      <Box component="main" id="konten-utama" sx={{ maxWidth: 1200, mx: "auto", px: { xs: 2, sm: 3 }, py: 4 }}>
+        <Skeleton variant="rounded" height={180} />
+        <Skeleton variant="rounded" height={280} sx={{ mt: 3 }} />
+      </Box>
+    );
+  }
+
+  if (me.isError && !isUnauthorizedError(me.error)) {
+    return (
+      <Box component="main" id="konten-utama" sx={{ maxWidth: 1200, mx: "auto", px: { xs: 2, sm: 3 }, py: 4 }}>
+        <Alert severity="error" role="alert">
+          Gagal memuat sesi: {getErrorMessage(me.error)}
+        </Alert>
+      </Box>
+    );
+  }
+
+  if (!me.data) {
+    return (
+      <Box component="main" id="konten-utama" sx={{ maxWidth: 1200, mx: "auto", px: { xs: 2, sm: 3 }, py: 4 }}>
+        <Typography variant="body1" color="text.secondary">
+          Mengarahkan ke halaman masuk...
+        </Typography>
+      </Box>
+    );
+  }
+
+  const canMutate = selectedBudget !== null && selectedBudget.closedAt === null;
+  const periodRunning =
+    selectedBudget !== null && today >= selectedBudget.startDate && today <= selectedBudget.endDate;
+  const closedToday =
+    progressQuery.data?.week.days.find((day) => day.date === today)?.closed ?? false;
+
+  let closeDisabledNote: string | undefined;
+  if (selectedBudget?.closedAt) {
+    closeDisabledNote = "Periode anggaran sudah ditutup.";
+  } else if (selectedBudget && today < selectedBudget.startDate) {
+    closeDisabledNote = "Periode anggaran belum dimulai.";
+  } else if (selectedBudget && today > selectedBudget.endDate) {
+    closeDisabledNote = "Periode anggaran sudah berakhir.";
+  }
+
+  const stateLoading = budgetsQuery.isLoading || (hasBudgetSelection && stateQuery.isLoading);
+  const stateError = stateQuery.isError ? getErrorMessage(stateQuery.error) : null;
+
+  return (
+    <Box
+      component="main"
+      id="konten-utama"
+      sx={{ maxWidth: 1200, mx: "auto", px: { xs: 2, sm: 3 }, pt: { xs: 3, md: 4 }, pb: 2 }}
+    >
+      <InstallPrompt />
+
+      <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", gap: 2, flexWrap: "wrap", mb: 3 }}>
+        <Box>
+          <Typography variant="overline" color="text.secondary">
+            {formatLongDate(today)}
+          </Typography>
+          <Typography component="h1" variant="h2">
+            Ringkasan Harian
+          </Typography>
+        </Box>
+        <Box sx={{ display: "flex", gap: 1, flexWrap: "wrap" }}>
+          <NeoButton tone="outline" size="small" onClick={() => setRulebookOpen(true)}>
+            Aturan Engine
+          </NeoButton>
+          <NeoButton tone="outline" size="small" onClick={() => setHistoryOpen(true)}>
+            Riwayat Siklus
+          </NeoButton>
+        </Box>
+      </Box>
+
+      {actionError ? (
+        <Alert severity="error" role="alert" sx={{ mb: 2 }} onClose={() => setActionError(null)}>
+          {actionError}
+        </Alert>
+      ) : null}
+
+      <Box role="status" aria-live="polite" className="sr-only">
+        {liveMessage}
+      </Box>
+
+      {budgetsQuery.isError ? (
+        <Alert
+          severity="error"
+          role="alert"
+          action={
+            <NeoButton tone="outline" size="small" onClick={() => void budgetsQuery.refetch()}>
+              Coba lagi
+            </NeoButton>
+          }
+        >
+          Gagal memuat anggaran: {getErrorMessage(budgetsQuery.error)}
+        </Alert>
+      ) : budgetsQuery.isLoading ? (
+        <Skeleton variant="rounded" height={64} />
+      ) : budgets.length === 0 ? (
+        <NeoCard tone="warm" sx={{ p: { xs: 3, sm: 5 }, textAlign: "center" }}>
+          <NeoBadge tone="yellow">Langkah pertama</NeoBadge>
+          <Typography component="h2" variant="h2" sx={{ mt: 2, fontSize: { xs: "1.6rem", sm: "2rem" } }}>
+            Buat anggaran pertamamu.
+          </Typography>
+          <Typography variant="body1" color="text.secondary" sx={{ mt: 1, mx: "auto", maxWidth: 560 }}>
+            Tiga langkah, selesai: buat anggaran, catat pengeluaran pertama, lalu tutup buku hari ini.
+          </Typography>
+          <Box
+            component="ol"
+            sx={{
+              mt: 2.5,
+              mx: "auto",
+              maxWidth: 460,
+              pl: 0,
+              listStyle: "none",
+              display: "grid",
+              gap: 1,
+              textAlign: "left",
+            }}
+          >
+            {["Buat anggaran: nama, total uang, periode, hari aktif.", "Catat pengeluaran pertamamu.", "Tutup Buku untuk menutup hari dan mulai ritme."].map(
+              (step, index) => (
+                <Box
+                  component="li"
+                  key={step}
+                  sx={{
+                    display: "flex",
+                    alignItems: "center",
+                    gap: 1.25,
+                    border: "2px solid #000000",
+                    borderRadius: "12px",
+                    backgroundColor: "#FFFFFF",
+                    color: "#000000",
+                    px: 1.5,
+                    py: 1,
+                    fontWeight: 700,
+                    fontSize: "0.85rem",
+                  }}
+                >
+                  <NeoBadge tone="yellow">{index + 1}</NeoBadge>
+                  {step}
+                </Box>
+              ),
+            )}
+          </Box>
+          <Box sx={{ mt: 3, display: "flex", gap: 1.5, justifyContent: "center", flexWrap: "wrap" }}>
+            <NeoButton onClick={() => setBudgetForm({ open: true, budget: null })}>Buat Anggaran Pertama</NeoButton>
+            <NeoButton component={NextLink} href="/settings" tone="outline">
+              Buka Pengaturan
+            </NeoButton>
+          </Box>
+        </NeoCard>
+      ) : (
+        <>
+          <BudgetSelector
+            budgets={budgets}
+            activeBudgetId={activeBudgetId}
+            selectedBudget={selectedBudget}
+            periodRunning={periodRunning}
+            onSelect={selectBudget}
+            onCreate={() => setBudgetForm({ open: true, budget: null })}
+            onEdit={() => {
+              if (selectedBudget) {
+                setBudgetForm({ open: true, budget: selectedBudget });
+              }
+            }}
+            onComplete={() => {
+              if (selectedBudget) {
+                setCompletingBudget(selectedBudget);
+              }
+            }}
+            onDelete={() => {
+              if (selectedBudget) {
+                setDeletingBudget(selectedBudget);
+              }
+            }}
+          />
+
+          {stateLoading ? (
+            <Box sx={{ display: "grid", gap: 2 }}>
+              <Skeleton variant="rounded" height={290} />
+              <Skeleton variant="rounded" height={180} />
+            </Box>
+          ) : stateError ? (
+            <Alert
+              severity="error"
+              role="alert"
+              action={
+                <NeoButton tone="outline" size="small" onClick={() => void stateQuery.refetch()}>
+                  Coba lagi
+                </NeoButton>
+              }
+            >
+              Gagal memuat state anggaran: {stateError}
+            </Alert>
+          ) : stateQuery.data ? (
+            <Box sx={{ display: "grid", gap: 3 }}>
+              <SafeToSpendHero
+                state={stateQuery.data}
+                canMutate={canMutate}
+                onRecordExpense={() => setExpenseForm({ open: true, expense: null })}
+              />
+
+              <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", md: "1fr 1fr" }, gap: 2.5 }}>
+                <TutupBukuCard
+                  closedToday={closedToday}
+                  enabled={canMutate && periodRunning && Boolean(progressQuery.data)}
+                  disabledNote={closeDisabledNote}
+                  pending={closureMutation.isPending}
+                  onCloseToday={() => closureMutation.mutate("close")}
+                  onUndoToday={() => closureMutation.mutate("undo")}
+                />
+                {progressQuery.data ? (
+                  <RitmeStrip week={progressQuery.data.week} referenceDate={today} />
+                ) : (
+                  <Skeleton variant="rounded" height={190} />
+                )}
+              </Box>
+
+              {progressQuery.isError ? (
+                <Alert
+                  severity="error"
+                  role="alert"
+                  action={
+                    <NeoButton tone="outline" size="small" onClick={() => void progressQuery.refetch()}>
+                      Coba lagi
+                    </NeoButton>
+                  }
+                >
+                  Gagal memuat ritme mingguan: {getErrorMessage(progressQuery.error)}
+                </Alert>
+              ) : null}
+
+              {progressQuery.data ? <WeeklyRecapCard progress={progressQuery.data} /> : null}
+
+              <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", lg: "1.15fr 0.85fr" }, gap: 2.5, alignItems: "start" }}>
+                <TimelineStrip timeline={stateQuery.data.timeline} referenceDate={today} />
+                {expensesQuery.isLoading ? (
+                  <Skeleton variant="rounded" height={260} />
+                ) : expensesQuery.isError ? (
+                  <Alert
+                    severity="error"
+                    role="alert"
+                    action={
+                      <NeoButton tone="outline" size="small" onClick={() => void expensesQuery.refetch()}>
+                        Coba lagi
+                      </NeoButton>
+                    }
+                  >
+                    Gagal memuat pengeluaran: {getErrorMessage(expensesQuery.error)}
+                  </Alert>
+                ) : (
+                  <ExpenseList
+                    expenses={expensesQuery.data ?? []}
+                    canMutate={canMutate}
+                    onEdit={(expense) => setExpenseForm({ open: true, expense })}
+                    onDelete={(expense) => setDeletingExpense(expense)}
+                  />
+                )}
+              </Box>
+
+              {progressQuery.data ? <StickerBoard badges={progressQuery.data.badges} /> : null}
+            </Box>
+          ) : null}
+        </>
+      )}
+
+      <BudgetFormModal
+        open={budgetForm.open}
+        budget={budgetForm.budget}
+        onClose={() => setBudgetForm({ open: false, budget: null })}
+        onSubmit={handleBudgetSubmit}
+      />
+      <BudgetHistoryModal
+        open={historyOpen}
+        budgets={budgets}
+        currentBudgetId={activeBudgetId}
+        onSelect={(budgetId) => {
+          selectBudget(budgetId);
+          setHistoryOpen(false);
+        }}
+        onClose={() => setHistoryOpen(false)}
+      />
+      <RulebookModal open={rulebookOpen} onClose={() => setRulebookOpen(false)} />
+      <ExpenseFormModal
+        open={expenseForm.open}
+        expense={expenseForm.expense}
+        referenceDate={today}
+        onClose={() => setExpenseForm({ open: false, expense: null })}
+        onSubmit={handleExpenseSubmit}
+      />
+      <ExpenseImpactDialog open={Boolean(impact)} impact={impact} onClose={() => setImpact(null)} />
+      <NeoConfirmModal
+        open={Boolean(deletingExpense)}
+        title="Hapus pengeluaran?"
+        message={
+          deletingExpense
+            ? `Pengeluaran ${deletingExpense.note || deletingExpense.category} akan dihapus dan jatah dihitung ulang. Tindakan ini tidak bisa dibatalkan.`
+            : ""
+        }
+        confirmLabel="Hapus Pengeluaran"
+        onCancel={() => setDeletingExpense(null)}
+        onConfirm={() => {
+          void confirmDeleteExpense();
+        }}
+      />
+      <NeoConfirmModal
+        open={Boolean(deletingBudget)}
+        title="Hapus anggaran?"
+        message={
+          deletingBudget
+            ? `Anggaran "${deletingBudget.name}" beserta seluruh pengeluaran dan tutup bukunya akan dihapus permanen.`
+            : ""
+        }
+        confirmLabel="Hapus Anggaran"
+        onCancel={() => setDeletingBudget(null)}
+        onConfirm={() => {
+          void confirmDeleteBudget();
+        }}
+      />
+      <NeoConfirmModal
+        open={Boolean(completingBudget)}
+        title="Tutup periode anggaran?"
+        message={
+          completingBudget
+            ? `Setelah "${completingBudget.name}" ditutup, pengeluaran dan konfigurasinya tidak dapat diubah lagi.`
+            : ""
+        }
+        confirmLabel="Tutup Periode"
+        tone="primary"
+        onCancel={() => setCompletingBudget(null)}
+        onConfirm={() => {
+          void confirmCompleteBudget();
+        }}
+      />
+    </Box>
+  );
+}

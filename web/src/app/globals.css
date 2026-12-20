@@ -1,47 +1,67 @@
 :root {
-  color-scheme: light;
-  --canvas: #fffdf7;
-  --ink: #000000;
-  --surface: #ffffff;
-  --secondary: #475569;
+  --font-plus-jakarta: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-jetbrains-mono: "Fira Code", monospace;
 }
 
 * {
   box-sizing: border-box;
 }
 
-html,
+html {
+  scroll-behavior: smooth;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
 body {
   margin: 0;
   padding: 0;
-  background: var(--canvas);
-  color: var(--ink);
-  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  line-height: 1.5;
+  min-height: 100vh;
 }
 
-main {
-  max-width: 72rem;
-  margin: 0 auto;
-  padding: 3rem 1.5rem;
+img,
+svg {
+  display: block;
 }
 
-h1 {
-  max-width: 18ch;
-  font-size: clamp(2rem, 5vw, 3.25rem);
-  line-height: 1.1;
-  letter-spacing: -0.03em;
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
 }
 
-p {
-  max-width: 62ch;
-  color: var(--secondary);
+.hatch {
+  background-image: repeating-linear-gradient(
+    45deg,
+    transparent,
+    transparent 4px,
+    rgba(0, 0, 0, 0.08) 4px,
+    rgba(0, 0, 0, 0.08) 8px
+  );
 }
 
-p:first-child {
-  margin-bottom: 0.5rem;
-  color: var(--ink);
-  font-weight: 800;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
+@media (forced-colors: active) {
+  .skip-link:focus {
+    outline: 3px solid Highlight;
+    outline-offset: 2px;
+  }
 }

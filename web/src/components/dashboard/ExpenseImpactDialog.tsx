@@ -1,0 +1,96 @@
+"use client";
+
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
+
+import { NeoButton } from "@/components/common/NeoButton";
+import { NeoModal } from "@/components/common/NeoModal";
+import type { ExpenseImpact } from "@/types/api";
+import { formatIDR, formatShortDate } from "@/lib/utils/format";
+import { tokens } from "@/theme/tokens";
+
+interface ExpenseImpactDialogProps {
+  open: boolean;
+  impact: ExpenseImpact | null;
+  onClose: () => void;
+}
+
+export function ExpenseImpactDialog({ open, impact, onClose }: ExpenseImpactDialogProps) {
+  if (!impact) {
+    return null;
+  }
+  const { before, after, nextActiveDay } = impact;
+  const rows = [
+    { label: "Aman dibelanjakan hari ini", before: before.safeToSpendToday, after: after.safeToSpendToday },
+    { label: "Sisa anggaran", before: before.remainingBudget, after: after.remainingBudget },
+    { label: "Terpakai hari ini", before: before.todaySpent, after: after.todaySpent },
+  ];
+
+  return (
+    <NeoModal
+      open={open}
+      title="Tersimpan. Ini dampaknya."
+      onClose={onClose}
+      maxWidth="sm"
+      actions={
+        <NeoButton onClick={onClose} tone="primary">
+          Tutup
+        </NeoButton>
+      }
+    >
+      <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+        Dihitung pada {formatShortDate(impact.referenceDate)}. Angka sebelum dan sesudah memakai aturan engine yang
+        sama.
+      </Typography>
+      <Box component="dl" sx={{ m: 0, display: "grid", gap: 1.5 }}>
+        {rows.map((row) => (
+          <Box
+            key={row.label}
+            sx={{
+              display: "grid",
+              gridTemplateColumns: { xs: "1fr", sm: "1.1fr 1fr 1fr" },
+              gap: 1,
+              alignItems: "center",
+              border: "2px solid",
+              borderColor: "text.primary",
+              borderRadius: "12px",
+              p: 1.25,
+              backgroundColor: "background.default",
+            }}
+          >
+            <Typography component="dt" variant="body2" sx={{ fontWeight: 700 }}>
+              {row.label}
+            </Typography>
+            <Typography
+              component="dd"
+              sx={{ m: 0, fontFamily: tokens.fonts.mono, fontSize: "0.85rem", color: "text.secondary" }}
+            >
+              Sebelum: {formatIDR(row.before)}
+            </Typography>
+            <Typography component="dd" sx={{ m: 0, fontFamily: tokens.fonts.mono, fontSize: "0.9rem", fontWeight: 700 }}>
+              Sesudah: {formatIDR(row.after)}
+            </Typography>
+          </Box>
+        ))}
+      </Box>
+      {nextActiveDay ? (
+        <Box
+          sx={{
+            mt: 2,
+            backgroundColor: tokens.colors.warm.light,
+            color: "#000000",
+            border: "2px solid #000000",
+            borderRadius: "12px",
+            boxShadow: tokens.shadows.sm,
+            p: 1.5,
+          }}
+        >
+          <Typography variant="body2" sx={{ fontWeight: 700, color: "#000000" }}>
+            Jatah hari aktif berikutnya ({formatShortDate(nextActiveDay.date)}): {formatIDR(nextActiveDay.allocationBefore)}{" "}
+            → {formatIDR(nextActiveDay.allocationAfter)}
+          </Typography>
+        </Box>
+      ) : null}
+    </NeoModal>
+  );
+}
