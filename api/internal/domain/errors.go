@@ -20,4 +20,5 @@ var (
 	ErrNilBudget              = errors.New("anggaran tidak boleh nil")
 	ErrInvalidReferenceDate   = errors.New("tanggal referensi tidak valid")
 	ErrInvalidReservedAmount  = errors.New("jumlah reservasi tidak boleh negatif")
+	ErrInvalidClosureDate     = errors.New("tanggal tutup buku tidak valid")
 )
