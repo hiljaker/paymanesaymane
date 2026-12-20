@@ -100,6 +100,8 @@ export function ExpenseFormModal({
     getValues,
     handleSubmit,
     reset,
+    setError,
+    clearErrors,
     watch,
     formState: { errors, isSubmitting },
   } = useForm<ExpenseValues>({
@@ -178,9 +180,11 @@ export function ExpenseFormModal({
   const handleInlinePreview = async () => {
     const currentAmount = getValues("amount");
     if (typeof currentAmount !== "number" || !Number.isFinite(currentAmount) || currentAmount <= 0) {
-      setServerError("Nominal harus lebih dari 0.");
+      setPreview(null);
+      setError("amount", { type: "manual", message: "Nominal harus lebih dari 0." });
       return;
     }
+    clearErrors("amount");
     if (!budgetId) {
       setServerError("Pilih anggaran aktif terlebih dahulu.");
       return;
@@ -297,6 +301,7 @@ export function ExpenseFormModal({
               value={field.value}
               onValueChange={(value) => {
                 field.onChange(value);
+                clearErrors("amount");
                 setPreview(null);
                 setPreviewError(null);
               }}

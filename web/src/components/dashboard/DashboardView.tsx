@@ -22,7 +22,6 @@ import { ExpenseFormModal } from "@/components/dashboard/ExpenseFormModal";
 import { ExpenseImpactDialog } from "@/components/dashboard/ExpenseImpactDialog";
 import { ExpenseList } from "@/components/dashboard/ExpenseList";
 import { RitmeStrip } from "@/components/dashboard/RitmeStrip";
-import { RulebookButton } from "@/components/dashboard/RulebookButton";
 import { SafeToSpendHero } from "@/components/dashboard/SafeToSpendHero";
 import { SpendPreviewModal } from "@/components/dashboard/SpendPreviewModal";
 import { StickerBoard } from "@/components/dashboard/StickerBoard";
@@ -66,7 +65,10 @@ export function DashboardView() {
     if (typeof window === "undefined") {
       return false;
     }
-    return new URLSearchParams(window.location.search).get("action") === "record";
+    return (
+      new URLSearchParams(window.location.search).get("action") === "record" ||
+      window.sessionStorage.getItem("pmsm_pending_record") === "1"
+    );
   });
 
   const [budgetForm, setBudgetForm] = useState<{ open: boolean; budget: Budget | null }>({ open: false, budget: null });
@@ -154,46 +156,11 @@ export function DashboardView() {
       } else {
         setActionError("Shortcut Catat membutuhkan anggaran aktif yang belum ditutup.");
       }
+      window.sessionStorage.removeItem("pmsm_pending_record");
       setPendingShortcut(false);
     }, 0);
     return () => window.clearTimeout(timer);
   }, [pendingShortcut, budgetsQuery.isLoading, me.data, selectedBudget, budgets.length]);
-
-  const anyOverlayOpen =
-    budgetForm.open ||
-    historyOpen ||
-    expenseForm.open ||
-    previewState.open ||
-    impact !== null ||
-    deletingExpense !== null ||
-    deletingBudget !== null ||
-    completingBudget !== null ||
-    pendingShortcut;
-
-  useEffect(() => {
-    if (!isClient || anyOverlayOpen || !today || !selectedBudget || selectedBudget.closedAt !== null) {
-      return;
-    }
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey) {
-        return;
-      }
-      if (event.key.toLowerCase() !== "n") {
-        return;
-      }
-      const target = event.target as HTMLElement | null;
-      if (
-        target &&
-        (target.isContentEditable || target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.tagName === "SELECT")
-      ) {
-        return;
-      }
-      event.preventDefault();
-      setExpenseForm({ open: true, expense: null });
-    };
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [isClient, anyOverlayOpen, today, selectedBudget]);
 
   const invalidateBudgetData = async () => {
     await Promise.all([
@@ -618,8 +585,7 @@ export function DashboardView() {
               {progressQuery.data ? <WeeklyRecapCard progress={progressQuery.data} /> : null}
               {progressQuery.data ? <StickerBoard badges={progressQuery.data.badges} /> : null}
 
-              <Box sx={{ display: "flex", gap: 1, flexWrap: "wrap" }}>
-                <RulebookButton />
+              <Box>
                 <NeoButton tone="outline" size="small" onClick={() => setHistoryOpen(true)}>
                   Riwayat Siklus
                 </NeoButton>

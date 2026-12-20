@@ -172,6 +172,7 @@ export function BudgetFormModal({ open, budget, onClose, onSubmit }: BudgetFormM
       onClose={onClose}
       maxWidth="sm"
       fullScreenOnMobile
+      preventAccidentalClose
       actions={
         <>
           <NeoButton tone="outline" onClick={onClose} disabled={isSubmitting}>
@@ -183,18 +184,33 @@ export function BudgetFormModal({ open, budget, onClose, onSubmit }: BudgetFormM
         </>
       }
     >
-      <Box component="form" noValidate onSubmit={submit} sx={{ display: "grid", gap: 2 }}>
+      <Box
+        component="form"
+        noValidate
+        onSubmit={submit}
+        sx={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 2 }}
+      >
         {serverError ? (
           <Alert severity="error" role="alert">
             {serverError}
           </Alert>
         ) : null}
         {!isEdit ? (
-          <Box>
+          <Box sx={{ minWidth: 0 }}>
             <Typography variant="overline" color="text.secondary" component="p" sx={{ mb: 0.75 }}>
               Template awal
             </Typography>
-            <Box sx={{ display: "flex", gap: 1, flexWrap: "wrap" }}>
+            <Box
+              sx={{
+                display: "flex",
+                gap: 1,
+                flexWrap: "nowrap",
+                overflowX: "auto",
+                pb: 0.5,
+                minWidth: 0,
+                maxWidth: "100%",
+              }}
+            >
               {BUDGET_PRESETS.map((preset) => (
                 <NeoButton
                   key={preset.id}
@@ -202,6 +218,7 @@ export function BudgetFormModal({ open, budget, onClose, onSubmit }: BudgetFormM
                   size="small"
                   aria-pressed={appliedTemplate === preset.id}
                   onClick={() => applyPreset(preset)}
+                  sx={{ flexShrink: 0, whiteSpace: "nowrap" }}
                 >
                   {preset.label}
                 </NeoButton>

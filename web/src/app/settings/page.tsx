@@ -196,11 +196,16 @@ export default function SettingsPage() {
           component="nav"
           aria-label="Bagian pengaturan"
           sx={{
-            display: "grid",
-            gridTemplateColumns: { xs: "repeat(2, minmax(0, 1fr))", lg: "minmax(0, 1fr)" },
+            display: "flex",
+            flexDirection: { xs: "row", lg: "column" },
+            alignItems: { lg: "stretch" },
             gap: 1,
-            position: { lg: "sticky" },
-            top: { lg: 88 },
+            overflowX: { xs: "auto", lg: "visible" },
+            position: "sticky",
+            top: { xs: 66, lg: 88 },
+            zIndex: { xs: 5, lg: "auto" },
+            py: { xs: 0.5, lg: 0 },
+            backgroundColor: "background.default",
           }}
         >
           {[
@@ -218,6 +223,8 @@ export default function SettingsPage() {
               sx={{
                 display: "flex",
                 alignItems: "center",
+                flexShrink: 0,
+                whiteSpace: "nowrap",
                 minHeight: 44,
                 px: 1.5,
                 border: "2px solid",
@@ -269,8 +276,8 @@ export default function SettingsPage() {
           Ekspor data
         </Typography>
         <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5, mb: 1.5 }}>
-          Cadangan JSON memuat profil, anggaran, pengeluaran, dan tutup buku. CSV per anggaran memuat kolom tanggal,
-          kategori, nominal, dan catatan.
+          Cadangan JSON memuat profil, anggaran, pengeluaran, tutup buku, komitmen, target, setoran, riwayat impor, dan
+          preferensi notifikasi. CSV per anggaran memuat kolom tanggal, kategori, nominal, dan catatan.
         </Typography>
         {exportError ? (
           <Alert severity="error" role="alert" sx={{ mb: 1.5 }}>

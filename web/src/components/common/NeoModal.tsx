@@ -23,6 +23,8 @@ interface NeoModalProps {
   maxWidth?: "xs" | "sm" | "md";
   closeLabel?: string;
   fullScreenOnMobile?: boolean;
+  /** Cegah tutup tak sengaja lewat backdrop/Escape saat form berisi input; tombol Batal dan X tetap menutup. */
+  preventAccidentalClose?: boolean;
 }
 
 export function NeoModal({
@@ -34,6 +36,7 @@ export function NeoModal({
   maxWidth = "sm",
   closeLabel = "Tutup dialog",
   fullScreenOnMobile = false,
+  preventAccidentalClose = false,
 }: NeoModalProps) {
   const theme = useTheme();
   const isCompact = useMediaQuery(theme.breakpoints.down("sm"));
@@ -42,7 +45,15 @@ export function NeoModal({
   return (
     <Dialog
       open={open}
-      onClose={onClose}
+      onClose={(_event, reason) => {
+        if (
+          preventAccidentalClose &&
+          (reason === "backdropClick" || reason === "escapeKeyDown")
+        ) {
+          return;
+        }
+        onClose();
+      }}
       fullWidth
       maxWidth={maxWidth}
       fullScreen={isFullScreen}
@@ -59,10 +70,18 @@ export function NeoModal({
                 borderRadius: 0,
                 border: "none",
                 boxShadow: "none",
+                "& .MuiDialogTitle-root": {
+                  px: 2,
+                  pt: 1.5,
+                  pb: 1,
+                },
                 "& .MuiDialogActions-root": {
                   borderTop: "1.5px solid",
                   borderColor: "divider",
-                  pt: 1.5,
+                  px: 2,
+                  pt: 1.25,
+                  pb: 1.5,
+                  gap: 1,
                 },
               },
             }
@@ -78,7 +97,7 @@ export function NeoModal({
         </IconButton>
       </DialogTitle>
       <DialogContent sx={isFullScreen ? { px: 2 } : undefined}>
-        <Box sx={{ pt: 2.5 }}>{children}</Box>
+        <Box sx={{ pt: { xs: 1.5, sm: 2.5 } }}>{children}</Box>
       </DialogContent>
       {actions ? <DialogActions>{actions}</DialogActions> : null}
     </Dialog>

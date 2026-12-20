@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useLayoutEffect, useRef } from "react";
 
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
@@ -21,6 +21,7 @@ export function TimelineStrip({ timeline, referenceDate }: TimelineStripProps) {
   const isDark = theme.palette.mode === "dark";
   const todayRef = useRef<HTMLLIElement | null>(null);
   const stripRef = useRef<HTMLDivElement | null>(null);
+  const didInitialScrollRef = useRef(false);
   const remainingActiveDays = timeline.filter(
     (day) => day.isEligible && day.date >= referenceDate,
   ).length;
@@ -38,7 +39,7 @@ export function TimelineStrip({ timeline, referenceDate }: TimelineStripProps) {
     });
   };
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const strip = stripRef.current;
     const today = todayRef.current;
     if (!strip || !today) {
@@ -46,8 +47,13 @@ export function TimelineStrip({ timeline, referenceDate }: TimelineStripProps) {
     }
     const prefersReducedMotion =
       typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const target = today.offsetLeft - 4;
-    strip.scrollTo({ left: Math.max(0, target), behavior: prefersReducedMotion ? "auto" : "smooth" });
+    const target = Math.max(0, today.offsetLeft - 4);
+    if (!didInitialScrollRef.current || prefersReducedMotion) {
+      strip.scrollLeft = target;
+    } else {
+      strip.scrollTo({ left: target, behavior: "smooth" });
+    }
+    didInitialScrollRef.current = true;
   }, [referenceDate]);
 
   return (

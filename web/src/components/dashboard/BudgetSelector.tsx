@@ -52,7 +52,16 @@ export function BudgetSelector({
           label="Anggaran aktif"
           value={activeBudgetId ?? ""}
           onChange={(event) => onSelect(event.target.value)}
-          sx={{ flex: "1 1 110px", minWidth: 0 }}
+          sx={{
+            flex: "1 1 110px",
+            minWidth: 0,
+            "@media (max-width: 359.95px)": { flexBasis: "100%" },
+            "& .MuiSelect-select": {
+              overflow: "hidden",
+              textOverflow: "ellipsis",
+              whiteSpace: "nowrap",
+            },
+          }}
         >
           {budgets.map((budget) => (
             <MenuItem key={budget.id} value={budget.id}>

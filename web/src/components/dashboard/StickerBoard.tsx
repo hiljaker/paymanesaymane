@@ -39,7 +39,7 @@ export function StickerBoard({ badges }: StickerBoardProps) {
       }}
     >
       <Typography id="sticker-heading" component="h2" variant="h4">
-        Stiker review
+        Stiker tinjauan
       </Typography>
       <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5, mb: 1.75 }}>
         Bukti kebiasaan meninjau, bukan mata uang dan bukan hadiah karena belanja sedikit.

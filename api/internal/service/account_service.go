@@ -14,6 +14,8 @@ import (
 
 	"github.com/hiljaker/paymanesaymane/api/internal/domain/budget"
 	"github.com/hiljaker/paymanesaymane/api/internal/domain/expense"
+	"github.com/hiljaker/paymanesaymane/api/internal/domain/goal"
+	"github.com/hiljaker/paymanesaymane/api/internal/domain/planned"
 	"github.com/hiljaker/paymanesaymane/api/internal/domain/value"
 	"github.com/hiljaker/paymanesaymane/api/internal/pkg/apperror"
 	"github.com/hiljaker/paymanesaymane/api/internal/platform/password"
@@ -21,10 +23,15 @@ import (
 )
 
 type ExportData struct {
-	ExportedAt  time.Time
-	Budgets     []budget.Budget
-	Expenses    []expense.Expense
-	DayClosures []value.LocalDate
+	ExportedAt              time.Time
+	Budgets                 []budget.Budget
+	Expenses                []expense.Expense
+	DayClosures             []value.LocalDate
+	PlannedItems            []planned.Item
+	Goals                   []goal.Goal
+	GoalContributions       []goal.Contribution
+	ImportBatches           []repository.ImportBatch
+	NotificationPreferences []repository.NotificationPreferences
 }
 
 type AccountService struct {
@@ -52,11 +59,38 @@ func (s *AccountService) Export(ctx context.Context, userID uuid.UUID) (ExportDa
 	if err != nil {
 		return ExportData{}, apperror.Internal(err)
 	}
+	plannedItems, err := s.store.ListPlannedItemsByUser(ctx, userID)
+	if err != nil {
+		return ExportData{}, apperror.Internal(err)
+	}
+	goals, err := s.store.ListGoalsByUser(ctx, userID)
+	if err != nil {
+		return ExportData{}, apperror.Internal(err)
+	}
+	contributions, err := s.store.ListGoalContributionsByUser(ctx, userID)
+	if err != nil {
+		return ExportData{}, apperror.Internal(err)
+	}
+	importBatches, err := s.store.ListImportBatchesByUser(ctx, userID, nil, 10000, 0)
+	if err != nil {
+		return ExportData{}, apperror.Internal(err)
+	}
+	preferences := make([]repository.NotificationPreferences, 0, 1)
+	if pref, err := s.store.GetNotificationPreferences(ctx, userID); err == nil {
+		preferences = append(preferences, pref)
+	} else if !errors.Is(err, repository.ErrNotFound) {
+		return ExportData{}, apperror.Internal(err)
+	}
 	return ExportData{
-		ExportedAt:  s.now().UTC(),
-		Budgets:     budgets,
-		Expenses:    expenses,
-		DayClosures: closures,
+		ExportedAt:              s.now().UTC(),
+		Budgets:                 budgets,
+		Expenses:                expenses,
+		DayClosures:             closures,
+		PlannedItems:            plannedItems,
+		Goals:                   goals,
+		GoalContributions:       contributions,
+		ImportBatches:           importBatches,
+		NotificationPreferences: preferences,
 	}, nil
 }
 

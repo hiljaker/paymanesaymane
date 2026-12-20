@@ -5,7 +5,6 @@ import { usePathname } from "next/navigation";
 
 import AccountBalanceWalletOutlinedIcon from "@mui/icons-material/AccountBalanceWalletOutlined";
 import AddIcon from "@mui/icons-material/Add";
-import FileUploadOutlinedIcon from "@mui/icons-material/FileUploadOutlined";
 import FlagOutlinedIcon from "@mui/icons-material/FlagOutlined";
 import ReceiptLongOutlinedIcon from "@mui/icons-material/ReceiptLongOutlined";
 import SettingsOutlinedIcon from "@mui/icons-material/SettingsOutlined";
@@ -15,11 +14,11 @@ import { useMe } from "@/lib/hooks/useMe";
 import { ON_COLOR_INK, tokens } from "@/theme/tokens";
 
 const MOBILE_NAV_ITEMS = [
-  { href: "/dashboard", label: "Beranda", icon: AccountBalanceWalletOutlinedIcon },
-  { href: "/commitments", label: "Komitmen", icon: ReceiptLongOutlinedIcon },
-  { href: "/goals", label: "Target", icon: FlagOutlinedIcon },
-  { href: "/import", label: "Impor", icon: FileUploadOutlinedIcon },
-  { href: "/settings", label: "Setelan", icon: SettingsOutlinedIcon },
+  { href: "/dashboard", label: "Beranda", icon: AccountBalanceWalletOutlinedIcon, center: false },
+  { href: "/commitments", label: "Komitmen", icon: ReceiptLongOutlinedIcon, center: false },
+  { href: "/dashboard?action=record", label: "Catat", icon: AddIcon, center: true },
+  { href: "/goals", label: "Target", icon: FlagOutlinedIcon, center: false },
+  { href: "/settings", label: "Setelan", icon: SettingsOutlinedIcon, center: false },
 ] as const;
 
 export function MobileBottomNav() {
@@ -34,41 +33,8 @@ export function MobileBottomNav() {
     <>
     <Box
       aria-hidden="true"
-      sx={{ display: { xs: "block", sm: "none" }, height: "calc(128px + env(safe-area-inset-bottom))" }}
+      sx={{ display: { xs: "block", sm: "none" }, height: "calc(72px + env(safe-area-inset-bottom))" }}
     />
-    <Box
-      component={NextLink}
-      href="/dashboard?action=record"
-      aria-label="Catat Pengeluaran"
-      onClick={(event) => {
-        if (pathname === "/dashboard") {
-          event.preventDefault();
-          window.dispatchEvent(new Event("pmsm:record-expense"));
-        }
-      }}
-      sx={{
-        display: { xs: "flex", sm: "none" },
-        alignItems: "center",
-        gap: 0.5,
-        position: "fixed",
-        right: 16,
-        bottom: "calc(74px + env(safe-area-inset-bottom))",
-        zIndex: 1095,
-        minHeight: 48,
-        px: 1.5,
-        border: "2.5px solid #000000",
-        borderRadius: "14px",
-        backgroundColor: tokens.colors.yellow.light,
-        color: ON_COLOR_INK,
-        boxShadow: tokens.shadows.lg,
-        fontWeight: 800,
-        fontSize: "0.8rem",
-        textDecoration: "none",
-      }}
-    >
-      <AddIcon fontSize="small" aria-hidden="true" />
-      Catat
-    </Box>
     <Box
       component="nav"
       aria-label="Navigasi utama mobile"
@@ -85,14 +51,25 @@ export function MobileBottomNav() {
       }}
     >
       {MOBILE_NAV_ITEMS.map((item) => {
-        const isActive = pathname === item.href;
+        const isActive = !item.center && pathname === item.href;
         const Icon = item.icon;
         return (
           <Box
             key={item.href}
             component={NextLink}
             href={item.href}
+            aria-label={item.center ? "Catat Pengeluaran" : undefined}
             aria-current={isActive ? "page" : undefined}
+            onClick={(event) => {
+              if (item.center) {
+                if (pathname === "/dashboard") {
+                  event.preventDefault();
+                  window.dispatchEvent(new Event("pmsm:record-expense"));
+                } else {
+                  window.sessionStorage.setItem("pmsm_pending_record", "1");
+                }
+              }
+            }}
             sx={{
               flex: "1 1 0",
               minWidth: 0,
@@ -103,12 +80,16 @@ export function MobileBottomNav() {
               justifyContent: "center",
               gap: 0.25,
               px: 0.25,
-              color: isActive ? ON_COLOR_INK : "text.primary",
-              backgroundColor: isActive ? tokens.colors.yellow.light : "transparent",
+              color: item.center ? ON_COLOR_INK : isActive ? ON_COLOR_INK : "text.primary",
+              backgroundColor: item.center
+                ? "secondary.main"
+                : isActive
+                  ? tokens.colors.yellow.light
+                  : "transparent",
               borderRight: "1.5px solid",
               borderColor: "divider",
               textDecoration: "none",
-              fontWeight: isActive ? 900 : 700,
+              fontWeight: item.center || isActive ? 900 : 700,
               fontSize: "0.72rem",
               lineHeight: 1.1,
               textAlign: "center",

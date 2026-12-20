@@ -428,7 +428,7 @@ export function ImportWizardView() {
           {!budgetsQuery.isLoading && budgets.length === 0 ? (
             <Alert severity="info">
               Belum ada anggaran.{" "}
-              <NextLink href="/dashboard">Buat anggaran dulu di Dashboard</NextLink>.
+              <NextLink href="/dashboard">Buat anggaran dulu di Beranda</NextLink>.
             </Alert>
           ) : null}
         </Box>
@@ -809,7 +809,7 @@ export function ImportWizardView() {
               Impor File Lain
             </NeoButton>
             <NeoButton component={NextLink} href="/dashboard">
-              Lihat di Dashboard
+              Lihat di Beranda
             </NeoButton>
           </Box>
         </NeoCard>

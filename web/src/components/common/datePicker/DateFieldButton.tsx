@@ -2,6 +2,7 @@
 
 import type { ReactNode } from "react";
 
+import CalendarTodayOutlinedIcon from "@mui/icons-material/CalendarTodayOutlined";
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
 
@@ -111,7 +112,13 @@ export function DateFieldButton({
           {displayValue}
         </Typography>
       </Box>
-      {endAdornment}
+      {endAdornment ?? (
+        <CalendarTodayOutlinedIcon
+          fontSize="small"
+          aria-hidden="true"
+          sx={{ flexShrink: 0, color: "text.secondary" }}
+        />
+      )}
     </Box>
   );
 }

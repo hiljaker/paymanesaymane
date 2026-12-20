@@ -4,6 +4,7 @@ package router_test
 
 import (
 	"encoding/csv"
+	"encoding/json"
 	"net/http"
 	"strings"
 	"testing"
@@ -74,6 +75,11 @@ func TestExportDeleteAccountAndIDORIntegration(t *testing.T) {
 		DayClosures []struct {
 			Date string `json:"date"`
 		} `json:"dayClosures"`
+		PlannedItems            []json.RawMessage `json:"plannedItems"`
+		Goals                   []json.RawMessage `json:"goals"`
+		GoalContributions       []json.RawMessage `json:"goalContributions"`
+		ImportBatches           []json.RawMessage `json:"importBatches"`
+		NotificationPreferences []json.RawMessage `json:"notificationPreferences"`
 	}](t, rec)
 	if otherExport.User.Email != otherEmail || len(otherExport.Budgets) != 0 || len(otherExport.Expenses) != 0 || len(otherExport.DayClosures) != 0 {
 		t.Fatalf("other export should be empty: %+v", otherExport)
@@ -111,6 +117,11 @@ func TestExportDeleteAccountAndIDORIntegration(t *testing.T) {
 		DayClosures []struct {
 			Date string `json:"date"`
 		} `json:"dayClosures"`
+		PlannedItems            []json.RawMessage `json:"plannedItems"`
+		Goals                   []json.RawMessage `json:"goals"`
+		GoalContributions       []json.RawMessage `json:"goalContributions"`
+		ImportBatches           []json.RawMessage `json:"importBatches"`
+		NotificationPreferences []json.RawMessage `json:"notificationPreferences"`
 	}](t, rec)
 	if ownerExport.ExportedAt == "" || ownerExport.User.Email != ownerEmail {
 		t.Fatalf("unexpected export header: %+v", ownerExport)
@@ -120,6 +131,10 @@ func TestExportDeleteAccountAndIDORIntegration(t *testing.T) {
 	}
 	if ownerExport.DayClosures[0].Date != "2026-12-21" || ownerExport.Expenses[0].Note != "Makan, \"enak\"" {
 		t.Fatalf("unexpected export content: %+v", ownerExport)
+	}
+	if ownerExport.PlannedItems == nil || ownerExport.Goals == nil || ownerExport.GoalContributions == nil ||
+		ownerExport.ImportBatches == nil || ownerExport.NotificationPreferences == nil {
+		t.Fatalf("export must include all collection fields: %s", rec.Body.String())
 	}
 
 	// CSV per budget.

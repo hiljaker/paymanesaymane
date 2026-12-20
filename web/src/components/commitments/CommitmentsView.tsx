@@ -298,7 +298,7 @@ export function CommitmentsView() {
       {budgetsQuery.data && budgets.length === 0 ? (
         <Alert severity="info">
           Belum ada anggaran. Pemasukan tetap bisa dicatat, tetapi tagihan butuh anggaran.{" "}
-          <NextLink href="/dashboard">Buat anggaran di Dashboard</NextLink>.
+          <NextLink href="/dashboard">Buat anggaran di Beranda</NextLink>.
         </Alert>
       ) : null}
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import NextLink from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -59,6 +59,40 @@ export function Header() {
 
   const activeMode = isClient ? mode : "light";
   const isAuthRoute = pathname.startsWith("/auth/");
+
+  useEffect(() => {
+    if (!user) {
+      return;
+    }
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey) {
+        return;
+      }
+      if (event.key.toLowerCase() !== "n") {
+        return;
+      }
+      const target = event.target as HTMLElement | null;
+      if (
+        target &&
+        (target.isContentEditable ||
+          target.tagName === "INPUT" ||
+          target.tagName === "TEXTAREA" ||
+          target.tagName === "SELECT" ||
+          target.closest('[role="dialog"]'))
+      ) {
+        return;
+      }
+      event.preventDefault();
+      if (pathname === "/dashboard") {
+        window.dispatchEvent(new Event("pmsm:record-expense"));
+      } else {
+        window.sessionStorage.setItem("pmsm_pending_record", "1");
+        router.push("/dashboard");
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [pathname, router, user]);
 
   return (
     <Box
@@ -214,6 +248,13 @@ export function Header() {
                     {user.email}
                   </Typography>
                 </Box>
+                <MenuItem
+                  component={NextLink}
+                  href="/import"
+                  onClick={() => setAccountMenuAnchor(null)}
+                >
+                  Impor Mutasi
+                </MenuItem>
                 <MenuItem
                   component={NextLink}
                   href="/settings"

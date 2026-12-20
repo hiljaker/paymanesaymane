@@ -44,7 +44,7 @@ export function NeoConfirmModal({
       maxWidth="xs"
       actions={
         <>
-          <NeoButton tone="outline" onClick={onCancel} disabled={isLoading}>
+          <NeoButton tone="outline" onClick={onCancel} disabled={isLoading} autoFocus>
             {cancelLabel}
           </NeoButton>
           <NeoButton tone={tone} onClick={onConfirm} disabled={isLoading}>

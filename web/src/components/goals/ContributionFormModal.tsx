@@ -103,6 +103,7 @@ function ContributionContent({
       onClose={onClose}
       maxWidth="sm"
       fullScreenOnMobile
+      preventAccidentalClose
       actions={
         <>
           <NeoButton tone="outline" onClick={onClose} disabled={isSubmitting}>

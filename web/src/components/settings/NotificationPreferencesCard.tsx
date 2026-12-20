@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 
@@ -75,6 +75,54 @@ function PreferencesForm({ initial }: { initial: NotificationPreferences }) {
   const [pushError, setPushError] = useState<string | null>(null);
   const [pushNotice, setPushNotice] = useState<string | null>(null);
   const [subscriptionId, setSubscriptionId] = useState<string | null>(null);
+  const [deviceStatus, setDeviceStatus] = useState<"checking" | "active" | "inactive" | "unsupported">("checking");
+
+  useEffect(() => {
+    let cancelled = false;
+    const detectDeviceSubscription = async () => {
+      if (!("serviceWorker" in navigator) || !("PushManager" in window)) {
+        if (!cancelled) {
+          setDeviceStatus("unsupported");
+        }
+        return;
+      }
+      try {
+        const registration = await navigator.serviceWorker.ready;
+        const subscription = await registration.pushManager.getSubscription();
+        if (!subscription) {
+          if (!cancelled) {
+            setDeviceStatus("inactive");
+          }
+          return;
+        }
+        const p256dh = subscription.getKey("p256dh");
+        const auth = subscription.getKey("auth");
+        if (!p256dh || !auth) {
+          if (!cancelled) {
+            setDeviceStatus("inactive");
+          }
+          return;
+        }
+        const saved = await subscribePush({
+          endpoint: subscription.endpoint,
+          keys: { p256dh: bufferToBase64(p256dh), auth: bufferToBase64(auth) },
+          userAgent: navigator.userAgent,
+        });
+        if (!cancelled) {
+          setSubscriptionId(saved.id);
+          setDeviceStatus("active");
+        }
+      } catch {
+        if (!cancelled) {
+          setDeviceStatus("inactive");
+        }
+      }
+    };
+    void detectDeviceSubscription();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const savePreferences = async () => {
     setSaving(true);
@@ -143,6 +191,7 @@ function PreferencesForm({ initial }: { initial: NotificationPreferences }) {
         userAgent: navigator.userAgent,
       });
       setSubscriptionId(saved.id);
+      setDeviceStatus("active");
       setPushNotice("Notifikasi aktif untuk perangkat ini.");
     } catch (error) {
       setPushError(getErrorMessage(error));
@@ -167,6 +216,7 @@ function PreferencesForm({ initial }: { initial: NotificationPreferences }) {
         }
       }
       setSubscriptionId(null);
+      setDeviceStatus("inactive");
       setPushNotice("Notifikasi dinonaktifkan untuk perangkat ini.");
     } catch (error) {
       setPushError(getErrorMessage(error));
@@ -215,9 +265,18 @@ function PreferencesForm({ initial }: { initial: NotificationPreferences }) {
         </NeoButton>
       </Box>
       <Box sx={{ borderTop: "2px dashed", borderColor: "text.primary", pt: 2, display: "grid", gap: 1.5 }}>
-        <Typography variant="body2" sx={{ fontWeight: 800 }}>Perangkat ini</Typography>
+        <Typography variant="body2" sx={{ fontWeight: 800 }}>
+          Perangkat ini:{" "}
+          {deviceStatus === "checking"
+            ? "memeriksa status..."
+            : deviceStatus === "active"
+              ? "notifikasi aktif"
+              : deviceStatus === "unsupported"
+                ? "tidak didukung browser ini"
+                : "belum aktif"}
+        </Typography>
         <Typography variant="body2" color="text.secondary">
-          Aktifkan notifikasi setelah menekan tombol (izin browser diminta eksplisit). Di iPhone/iPad, fitur ini hanya bekerja setelah aplikasi ditambahkan ke Layar Utama.
+          Aktifkan notifikasi setelah menekan tombol (izin browser diminta eksplisit). Pengingat baru terkirim setelah perangkat ini aktif. Di iPhone/iPad, fitur ini hanya bekerja setelah aplikasi ditambahkan ke Layar Utama.
         </Typography>
         {pushError ? <Alert severity="error" role="alert">{pushError}</Alert> : null}
         {pushNotice ? <Alert severity="success" role="status">{pushNotice}</Alert> : null}
@@ -225,10 +284,20 @@ function PreferencesForm({ initial }: { initial: NotificationPreferences }) {
           <NeoButton tone="secondary" onClick={() => void enablePush()} disabled={pushBusy}>
             {pushBusy ? "Memproses..." : "Aktifkan Notifikasi di Perangkat Ini"}
           </NeoButton>
-          <NeoButton tone="outline" onClick={() => void disablePush()} disabled={pushBusy}>
+          <NeoButton
+            tone="outline"
+            onClick={() => void disablePush()}
+            disabled={pushBusy || deviceStatus !== "active"}
+          >
             Matikan di perangkat ini
           </NeoButton>
-          <NeoButton tone="outline" onClick={() => void sendTest()} disabled={pushBusy}>Kirim Notifikasi Uji</NeoButton>
+          <NeoButton
+            tone="outline"
+            onClick={() => void sendTest()}
+            disabled={pushBusy || deviceStatus !== "active"}
+          >
+            Kirim Notifikasi Uji
+          </NeoButton>
         </Box>
       </Box>
     </Box>

@@ -1737,7 +1737,17 @@ components:
 
     ExportData:
       type: object
-      required: [exportedAt, user, budgets, expenses, dayClosures]
+      required:
+        - exportedAt
+        - user
+        - budgets
+        - expenses
+        - dayClosures
+        - plannedItems
+        - goals
+        - goalContributions
+        - importBatches
+        - notificationPreferences
       properties:
         exportedAt:
           type: string
@@ -1756,6 +1766,56 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/ExportClosure"
+        plannedItems:
+          type: array
+          items:
+            $ref: "#/components/schemas/PlannedItem"
+        goals:
+          type: array
+          items:
+            $ref: "#/components/schemas/ExportGoal"
+        goalContributions:
+          type: array
+          items:
+            $ref: "#/components/schemas/Contribution"
+        importBatches:
+          type: array
+          items:
+            $ref: "#/components/schemas/ImportBatch"
+        notificationPreferences:
+          type: array
+          items:
+            $ref: "#/components/schemas/NotificationPreferences"
+
+    ExportGoal:
+      type: object
+      required: [id, name, targetAmount, targetDate, contributionPerPeriod, status, createdAt, updatedAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        targetAmount:
+          type: integer
+          format: int64
+        targetDate:
+          type: string
+          format: date
+        contributionPerPeriod:
+          type: integer
+          format: int64
+        budgetId:
+          type: [string, "null"]
+          format: uuid
+        status:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
 
     RegisterRequest:
       type: object

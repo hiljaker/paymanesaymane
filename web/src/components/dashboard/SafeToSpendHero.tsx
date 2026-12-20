@@ -6,6 +6,7 @@ import { useTheme } from "@mui/material/styles";
 
 import { NeoBadge, type BadgeTone } from "@/components/common/NeoBadge";
 import { NeoButton } from "@/components/common/NeoButton";
+import { RulebookButton } from "@/components/dashboard/RulebookButton";
 import type { BudgetState } from "@/types/api";
 import { formatIDR, formatLongDate, STATUS_LABELS } from "@/lib/utils/format";
 import { ON_COLOR_INK, tokens } from "@/theme/tokens";
@@ -56,17 +57,18 @@ export function SafeToSpendHero({ state, canMutate, onRecordExpense, onPreview }
   ];
   const noteParts: string[] = [];
   if (state.reservedAmount > 0) {
-    noteParts.push(`Cadangan ${formatIDR(state.reservedAmount)} sudah dikurangkan.`);
-  }
-  if (carryAdjustment !== 0) {
-    noteParts.push(
-      `Jatah hari ini ${formatIDR(state.todayAllocation)} = jatah dasar ${formatIDR(baseAllocation)} ${carryAdjustment > 0 ? "+" : "−"} sisa dibawa ${formatIDR(Math.abs(carryAdjustment))}.`,
-    );
-  } else {
-    noteParts.push(`Jatah hari ini ${formatIDR(state.todayAllocation)}.`);
+    noteParts.push(`Cadangan ${formatIDR(state.reservedAmount)} dikurangkan.`);
   }
   if (remainingActiveDays > 0) {
-    noteParts.push(`Sisa anggaran ${formatIDR(state.remainingBudget)} untuk ${remainingActiveDays} hari aktif tersisa.`);
+    const carryText =
+      carryAdjustment > 0
+        ? ` + sisa dibawa ${formatIDR(carryAdjustment)}`
+        : carryAdjustment < 0
+          ? ` − sisa dibawa ${formatIDR(Math.abs(carryAdjustment))}`
+          : "";
+    noteParts.push(
+      `Jatah dasar ${formatIDR(baseAllocation)}${carryText} · ${remainingActiveDays} hari aktif tersisa.`,
+    );
   } else {
     noteParts.push("Tidak ada hari aktif tersisa dalam periode ini.");
   }
@@ -136,6 +138,9 @@ export function SafeToSpendHero({ state, canMutate, onRecordExpense, onPreview }
         }}
       >
         {noteText}
+        <Box sx={{ mt: 0.5 }}>
+          <RulebookButton tone="outline" label="Kenapa angka ini?" />
+        </Box>
       </Box>
 
       <Box

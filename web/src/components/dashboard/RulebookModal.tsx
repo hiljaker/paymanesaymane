@@ -18,6 +18,11 @@ const sections = [
       "Angka dihitung dari sisa anggaran setelah komitmen dan setoran target. Setiap pengeluaran, pembayaran tagihan, atau perubahan anggaran menghitung ulang angka hari ini dan hari aktif berikutnya.",
   },
   {
+    question: "Apa itu jatah dasar dan sisa dibawa?",
+    answer:
+      "Jatah dasar adalah bagian rata-rata dari total anggaran untuk hari aktif. Sisa dibawa adalah jatah hari sebelumnya yang belum terpakai dan ditambahkan ke hari ini. Keduanya dijumlahkan menjadi jatah hari ini.",
+  },
+  {
     question: "Apa beda Bawa sisa dan Bagi ulang?",
     answer:
       "Bawa sisa membawa jatah yang tidak dipakai ke hari aktif berikutnya. Bagi ulang membagi sisa anggaran ke semua hari aktif yang tersisa. Mode bisa diubah selama periode masih terbuka.",
