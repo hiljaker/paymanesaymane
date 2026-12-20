@@ -14,6 +14,11 @@ async function clickButton(page: Page, name: string, scope?: string) {
   await root.getByRole("button", { name, exact: true }).first().click();
 }
 
+async function expectNoHorizontalOverflow(page: Page) {
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+  expect(overflow, `horizontal overflow ${overflow}px`).toBeLessThanOrEqual(1);
+}
+
 test("halaman publik bebas pelanggaran axe critical/serious", async ({ page }) => {
   for (const route of ["/", "/auth/login", "/auth/register", "/privacy"]) {
     await page.goto(route, { waitUntil: "networkidle" });
@@ -62,4 +67,13 @@ test("alur inti register, budget, quick-add, tutup buku, pengaturan, dan axe hal
   await expect(page.getByRole("heading", { name: "Notifikasi & pengingat" })).toBeVisible();
   await clickButton(page, "Simpan Preferensi Notifikasi");
   await expect(page.getByText("Preferensi notifikasi tersimpan.")).toBeVisible();
+
+  // Halaman utama tidak boleh melebar horizontal dan bebas pelanggaran axe di viewport mobile.
+  await page.setViewportSize({ width: 390, height: 844 });
+  for (const route of ["/dashboard", "/commitments", "/goals", "/import", "/settings"]) {
+    await page.goto(route, { waitUntil: "networkidle" });
+    await expect(page.locator("main")).toBeVisible();
+    await expectNoHorizontalOverflow(page);
+    await expectNoSeriousAxe(page);
+  }
 });

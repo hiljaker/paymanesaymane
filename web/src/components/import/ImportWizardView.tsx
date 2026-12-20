@@ -362,7 +362,7 @@ export function ImportWizardView() {
     <Box
       component="main"
       id="konten-utama"
-      sx={{ maxWidth: 1100, mx: "auto", px: { xs: 2, sm: 3 }, pt: { xs: 3, md: 4 }, pb: 3, display: "grid", gap: 2.5 }}
+      sx={{ maxWidth: 1100, mx: "auto", px: { xs: 2, sm: 3 }, pt: { xs: 3, md: 4 }, pb: 3, display: "grid", gap: 2.5, gridTemplateColumns: "minmax(0, 1fr)" }}
     >
       <Box sx={{ display: "flex", justifyContent: "space-between", gap: 2, alignItems: "flex-end", flexWrap: "wrap" }}>
         <Box>

@@ -19,15 +19,18 @@ export function TimelineStrip({ timeline, referenceDate }: TimelineStripProps) {
   const theme = useTheme();
   const isDark = theme.palette.mode === "dark";
   const todayRef = useRef<HTMLLIElement | null>(null);
+  const stripRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
+    const strip = stripRef.current;
+    const today = todayRef.current;
+    if (!strip || !today) {
+      return;
+    }
     const prefersReducedMotion =
       typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    todayRef.current?.scrollIntoView({
-      behavior: prefersReducedMotion ? "auto" : "smooth",
-      block: "nearest",
-      inline: "center",
-    });
+    const target = today.offsetLeft - strip.clientWidth / 2 + today.clientWidth / 2;
+    strip.scrollTo({ left: Math.max(0, target), behavior: prefersReducedMotion ? "auto" : "smooth" });
   }, [referenceDate]);
 
   return (
@@ -41,6 +44,8 @@ export function TimelineStrip({ timeline, referenceDate }: TimelineStripProps) {
         backgroundColor: "background.paper",
         boxShadow: tokens.shadows.lg,
         p: 2.5,
+        minWidth: 0,
+        maxWidth: "100%",
       }}
     >
       <Typography id="timeline-heading" component="h2" variant="h4" sx={{ mb: 1.5 }}>
@@ -48,6 +53,9 @@ export function TimelineStrip({ timeline, referenceDate }: TimelineStripProps) {
       </Typography>
       <Box
         component="ol"
+        ref={stripRef}
+        tabIndex={0}
+        aria-labelledby="timeline-heading"
         sx={{
           display: "flex",
           gap: 1.25,
@@ -58,6 +66,10 @@ export function TimelineStrip({ timeline, referenceDate }: TimelineStripProps) {
           pl: 0,
           listStyle: "none",
           scrollbarWidth: "thin",
+          position: "relative",
+          width: "100%",
+          maxWidth: "100%",
+          minWidth: 0,
         }}
       >
         {timeline.map((day) => {

@@ -174,7 +174,7 @@ export function GoalsView() {
     <Box
       component="main"
       id="konten-utama"
-      sx={{ maxWidth: 1200, mx: "auto", px: { xs: 2, sm: 3 }, pt: { xs: 3, md: 4 }, pb: 3, display: "grid", gap: 3 }}
+      sx={{ maxWidth: 1200, mx: "auto", px: { xs: 2, sm: 3 }, pt: { xs: 3, md: 4 }, pb: 3, display: "grid", gap: 3, gridTemplateColumns: "minmax(0, 1fr)" }}
     >
       <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", gap: 2, flexWrap: "wrap" }}>
         <Box>
@@ -207,7 +207,7 @@ export function GoalsView() {
       ) : null}
 
       {goalsQuery.isLoading ? (
-        <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", md: "1fr 1fr" }, gap: 2.5 }}>
+        <Box sx={{ display: "grid", gridTemplateColumns: { xs: "minmax(0, 1fr)", md: "repeat(2, minmax(0, 1fr))" }, gap: 2.5 }}>
           <Skeleton variant="rounded" height={230} />
           <Skeleton variant="rounded" height={230} />
         </Box>
@@ -238,7 +238,7 @@ export function GoalsView() {
           </Box>
         </NeoCard>
       ) : (
-        <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", md: "1fr 1fr" }, gap: 2.5, alignItems: "start" }}>
+        <Box sx={{ display: "grid", gridTemplateColumns: { xs: "minmax(0, 1fr)", md: "repeat(2, minmax(0, 1fr))" }, gap: 2.5, alignItems: "start" }}>
           {goals.map((goal) => {
             const percent = Math.max(0, Math.min(100, goal.progress.progressBps / 100));
             const archived = goal.status === "ARCHIVED";
