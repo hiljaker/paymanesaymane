@@ -42,6 +42,7 @@ satu angka jujur untuk dibelanjakan hari ini, dihitung deterministik dari fakta 
 | `15-acceptance.md` | Skenario acceptance | draft (M7) |
 | `16-runbook.md` | Operasi & insiden | draft (M7) |
 | `17-case-study.md` | Cerita portofolio berbasis bukti | draft (M7) |
+| `accessibility-checklist.md` | Checklist WCAG 2.1 AA & hasil axe | reviewed |
 | `adr/` | Keputusan teknis | accepted/proposed |
 | `99-references.md` | Sumber riset | reviewed |
 
