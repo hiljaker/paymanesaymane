@@ -72,9 +72,20 @@ type GetExpenseByIDForUserParams struct {
 	UserID uuid.UUID
 }
 
-func (q *Queries) GetExpenseByIDForUser(ctx context.Context, arg GetExpenseByIDForUserParams) (Expense, error) {
+type GetExpenseByIDForUserRow struct {
+	ID         uuid.UUID
+	BudgetID   uuid.UUID
+	Amount     int64
+	OccurredOn time.Time
+	Category   string
+	Note       string
+	CreatedAt  time.Time
+	UpdatedAt  time.Time
+}
+
+func (q *Queries) GetExpenseByIDForUser(ctx context.Context, arg GetExpenseByIDForUserParams) (GetExpenseByIDForUserRow, error) {
 	row := q.db.QueryRow(ctx, getExpenseByIDForUser, arg.ID, arg.UserID)
-	var i Expense
+	var i GetExpenseByIDForUserRow
 	err := row.Scan(
 		&i.ID,
 		&i.BudgetID,
@@ -96,15 +107,26 @@ WHERE b.user_id = $1
 ORDER BY e.occurred_on, e.created_at, e.id
 `
 
-func (q *Queries) ListAllExpensesByUser(ctx context.Context, userID uuid.UUID) ([]Expense, error) {
+type ListAllExpensesByUserRow struct {
+	ID         uuid.UUID
+	BudgetID   uuid.UUID
+	Amount     int64
+	OccurredOn time.Time
+	Category   string
+	Note       string
+	CreatedAt  time.Time
+	UpdatedAt  time.Time
+}
+
+func (q *Queries) ListAllExpensesByUser(ctx context.Context, userID uuid.UUID) ([]ListAllExpensesByUserRow, error) {
 	rows, err := q.db.Query(ctx, listAllExpensesByUser, userID)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	items := []Expense{}
+	items := []ListAllExpensesByUserRow{}
 	for rows.Next() {
-		var i Expense
+		var i ListAllExpensesByUserRow
 		if err := rows.Scan(
 			&i.ID,
 			&i.BudgetID,
@@ -138,15 +160,26 @@ type ListExpensesByBudgetForUserParams struct {
 	UserID   uuid.UUID
 }
 
-func (q *Queries) ListExpensesByBudgetForUser(ctx context.Context, arg ListExpensesByBudgetForUserParams) ([]Expense, error) {
+type ListExpensesByBudgetForUserRow struct {
+	ID         uuid.UUID
+	BudgetID   uuid.UUID
+	Amount     int64
+	OccurredOn time.Time
+	Category   string
+	Note       string
+	CreatedAt  time.Time
+	UpdatedAt  time.Time
+}
+
+func (q *Queries) ListExpensesByBudgetForUser(ctx context.Context, arg ListExpensesByBudgetForUserParams) ([]ListExpensesByBudgetForUserRow, error) {
 	rows, err := q.db.Query(ctx, listExpensesByBudgetForUser, arg.BudgetID, arg.UserID)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	items := []Expense{}
+	items := []ListExpensesByBudgetForUserRow{}
 	for rows.Next() {
-		var i Expense
+		var i ListExpensesByBudgetForUserRow
 		if err := rows.Scan(
 			&i.ID,
 			&i.BudgetID,

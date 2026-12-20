@@ -35,6 +35,7 @@ type Config struct {
 	AuthRateLimitPerMinute int
 	APIRateLimitPerMinute  int
 	BodyLimitBytes         int64
+	ImportMaxBytes         int64
 	LogLevel               slog.Level
 	AppBaseURL             string
 	ResendAPIKey           string
@@ -117,6 +118,14 @@ func Load() (Config, error) {
 		return Config{}, errors.New("BODY_LIMIT_BYTES harus lebih dari 0")
 	}
 
+	importMaxBytes, err := int64Env("IMPORT_MAX_BYTES", 5<<20)
+	if err != nil {
+		return Config{}, err
+	}
+	if importMaxBytes <= 0 {
+		return Config{}, errors.New("IMPORT_MAX_BYTES harus lebih dari 0")
+	}
+
 	logLevel, err := parseLogLevel(envOrDefault("LOG_LEVEL", "info"))
 	if err != nil {
 		return Config{}, err
@@ -140,6 +149,7 @@ func Load() (Config, error) {
 		AuthRateLimitPerMinute: authRateLimit,
 		APIRateLimitPerMinute:  apiRateLimit,
 		BodyLimitBytes:         bodyLimit,
+		ImportMaxBytes:         importMaxBytes,
 		LogLevel:               logLevel,
 		AppBaseURL:             strings.TrimRight(envOrDefault("APP_BASE_URL", "http://localhost:3000"), "/"),
 		ResendAPIKey:           strings.TrimSpace(os.Getenv("RESEND_API_KEY")),

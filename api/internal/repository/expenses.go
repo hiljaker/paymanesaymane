@@ -5,10 +5,13 @@ import (
 	"errors"
 	"fmt"
 
+	"time"
+
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
 	"github.com/hiljaker/paymanesaymane/api/internal/domain/expense"
+	"github.com/hiljaker/paymanesaymane/api/internal/domain/value"
 	"github.com/hiljaker/paymanesaymane/api/internal/repository/sqlcgen"
 )
 
@@ -33,7 +36,7 @@ func (s *Store) GetExpenseForUser(ctx context.Context, id, userID uuid.UUID) (ex
 		}
 		return expense.Expense{}, fmt.Errorf("get expense: %w", err)
 	}
-	return expenseFromRow(row)
+	return expenseFromColumns(row.ID, row.BudgetID, row.Amount, row.OccurredOn, row.Category, row.Note, row.CreatedAt, row.UpdatedAt)
 }
 
 func (s *Store) ListExpensesByBudget(ctx context.Context, budgetID, userID uuid.UUID) ([]expense.Expense, error) {
@@ -44,7 +47,15 @@ func (s *Store) ListExpensesByBudget(ctx context.Context, budgetID, userID uuid.
 	if err != nil {
 		return nil, fmt.Errorf("list expenses by budget: %w", err)
 	}
-	return expensesFromRows(rows)
+	items := make([]expense.Expense, 0, len(rows))
+	for _, row := range rows {
+		item, err := expenseFromColumns(row.ID, row.BudgetID, row.Amount, row.OccurredOn, row.Category, row.Note, row.CreatedAt, row.UpdatedAt)
+		if err != nil {
+			return nil, err
+		}
+		items = append(items, item)
+	}
+	return items, nil
 }
 
 func (s *Store) ListAllExpensesByUser(ctx context.Context, userID uuid.UUID) ([]expense.Expense, error) {
@@ -52,7 +63,15 @@ func (s *Store) ListAllExpensesByUser(ctx context.Context, userID uuid.UUID) ([]
 	if err != nil {
 		return nil, fmt.Errorf("list all expenses: %w", err)
 	}
-	return expensesFromRows(rows)
+	items := make([]expense.Expense, 0, len(rows))
+	for _, row := range rows {
+		item, err := expenseFromColumns(row.ID, row.BudgetID, row.Amount, row.OccurredOn, row.Category, row.Note, row.CreatedAt, row.UpdatedAt)
+		if err != nil {
+			return nil, err
+		}
+		items = append(items, item)
+	}
+	return items, nil
 }
 
 func (s *Store) UpdateExpense(ctx context.Context, item expense.Expense) error {
@@ -85,14 +104,19 @@ func (s *Store) DeleteExpense(ctx context.Context, id, budgetID uuid.UUID) error
 	return nil
 }
 
-func expensesFromRows(rows []sqlcgen.Expense) ([]expense.Expense, error) {
-	items := make([]expense.Expense, 0, len(rows))
-	for _, row := range rows {
-		item, err := expenseFromRow(row)
-		if err != nil {
-			return nil, err
-		}
-		items = append(items, item)
+func expenseFromColumns(
+	id, budgetID uuid.UUID,
+	amount int64,
+	occurredOn time.Time,
+	category, note string,
+	createdAt, updatedAt time.Time,
+) (expense.Expense, error) {
+	occurred, err := localDateFromTime(occurredOn)
+	if err != nil {
+		return expense.Expense{}, err
 	}
-	return items, nil
+	return expense.New(expense.NewInput{
+		ID: id, BudgetID: budgetID, Amount: value.Money(amount), OccurredOn: occurred,
+		Category: value.ExpenseCategory(category), Note: note, CreatedAt: createdAt, UpdatedAt: updatedAt,
+	})
 }

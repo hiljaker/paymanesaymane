@@ -152,6 +152,11 @@ func RequireAllowedOrigin(allowedOrigins []string) gin.HandlerFunc {
 
 func BodyLimit(maxBytes int64) gin.HandlerFunc {
 	return func(c *gin.Context) {
+		if c.Request.Method == http.MethodPost && c.Request.URL.Path == "/api/v1/imports" {
+			// Upload impor memakai batas IMPORT_MAX_BYTES yang ditegakkan handler.
+			c.Next()
+			return
+		}
 		if c.Request.ContentLength > maxBytes {
 			httpapi.Error(c, apperror.TooLarge("PAYLOAD_TOO_LARGE", "Ukuran body terlalu besar."))
 			return

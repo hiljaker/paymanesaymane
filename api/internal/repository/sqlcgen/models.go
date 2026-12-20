@@ -34,14 +34,16 @@ type DayClosure struct {
 }
 
 type Expense struct {
-	ID         uuid.UUID
-	BudgetID   uuid.UUID
-	Amount     int64
-	OccurredOn time.Time
-	Category   string
-	Note       string
-	CreatedAt  time.Time
-	UpdatedAt  time.Time
+	ID                uuid.UUID
+	BudgetID          uuid.UUID
+	Amount            int64
+	OccurredOn        time.Time
+	Category          string
+	Note              string
+	CreatedAt         time.Time
+	UpdatedAt         time.Time
+	ImportBatchID     pgtype.UUID
+	ImportFingerprint *string
 }
 
 type Goal struct {
@@ -66,6 +68,29 @@ type GoalContribution struct {
 	Note           string
 	IdempotencyKey *string
 	CreatedAt      time.Time
+}
+
+type ImportBatch struct {
+	ID                uuid.UUID
+	UserID            uuid.UUID
+	BudgetID          uuid.UUID
+	Filename          string
+	Status            string
+	Columns           []string
+	RowCount          int
+	CommitKey         *string
+	CommitRequestHash *string
+	CommitResponse    []byte
+	CreatedAt         time.Time
+	UpdatedAt         time.Time
+	CommittedAt       pgtype.Timestamptz
+	UndoneAt          pgtype.Timestamptz
+}
+
+type ImportRow struct {
+	BatchID   uuid.UUID
+	RowNumber int
+	Cells     []byte
 }
 
 type PasswordResetToken struct {
