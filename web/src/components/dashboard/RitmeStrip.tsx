@@ -134,16 +134,16 @@ export function RitmeStrip({ week, referenceDate }: RitmeStripProps) {
                 textAlign: "center",
               }}
             >
-              <Typography component="span" sx={{ fontSize: "0.65rem", fontWeight: 800, lineHeight: 1.1 }}>
+              <Typography component="span" sx={{ fontSize: "0.72rem", fontWeight: 800, lineHeight: 1.15 }}>
                 {formatShortDate(day.date).split(",")[0]}
               </Typography>
               <Typography
                 component="span"
-                sx={{ fontFamily: tokens.fonts.mono, fontSize: "0.68rem", fontWeight: 700, lineHeight: 1.1, fontVariantNumeric: "tabular-nums" }}
+                sx={{ fontFamily: tokens.fonts.mono, fontSize: "0.72rem", fontWeight: 700, lineHeight: 1.15, fontVariantNumeric: "tabular-nums" }}
               >
                 {day.date.slice(8)}
               </Typography>
-              <Typography component="span" sx={{ fontSize: "0.5rem", fontWeight: 800, lineHeight: 1.1 }}>
+              <Typography component="span" sx={{ fontSize: "0.68rem", fontWeight: 800, lineHeight: 1.15 }}>
                 {state.shortLabel}
               </Typography>
             </Box>

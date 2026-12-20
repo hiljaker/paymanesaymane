@@ -303,7 +303,10 @@ export function BudgetFormModal({ open, budget, onClose, onSubmit }: BudgetFormM
               label="Mode alokasi"
               {...field}
               error={Boolean(errors.allocationMode)}
-              helperText={errors.allocationMode?.message ?? "Bisa diubah nanti selama periode masih terbuka."}
+              helperText={
+                errors.allocationMode?.message ??
+                "Bawa sisa: jatah yang tidak dipakai dibawa ke hari aktif berikutnya. Bagi ulang: sisa anggaran dibagi ke hari aktif tersisa. Bisa diubah selama periode terbuka."
+              }
             >
               {Object.entries(ALLOCATION_MODE_LABELS).map(([value, label]) => (
                 <MenuItem key={value} value={value}>

@@ -70,6 +70,27 @@ describe("ExpenseFormModal", () => {
     expect(screen.getByRole("combobox", { name: "Kategori" })).toHaveTextContent("Kesehatan");
   });
 
+  it("validates that the date stays inside the budget period", async () => {
+    const onSubmit = vi.fn().mockResolvedValue(undefined);
+    const user = userEvent.setup();
+    render(
+      <ExpenseFormModal
+        open
+        referenceDate="2026-12-21"
+        periodStartDate="2026-12-01"
+        periodEndDate="2026-12-20"
+        onClose={() => undefined}
+        onSubmit={onSubmit}
+      />,
+    );
+
+    await user.type(screen.getByLabelText(/Nominal/), "10000");
+    await user.click(screen.getByRole("button", { name: "Simpan Pengeluaran" }));
+    expect(await screen.findByText(/Tanggal maksimal 20 Des 2026/)).toBeInTheDocument();
+    expect(onSubmit).not.toHaveBeenCalled();
+    expect(screen.getByRole("button", { name: /Tanggal/ })).toBeInTheDocument();
+  });
+
   it("prefills values when editing an existing expense", () => {
     render(
       <ExpenseFormModal

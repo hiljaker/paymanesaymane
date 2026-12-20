@@ -60,12 +60,13 @@ describe("SpendPreviewModal", () => {
       />,
     );
 
-    expect(screen.getByRole("button", { name: "Catat sebagai Pengeluaran" })).toBeDisabled();
+    expect(screen.queryByRole("button", { name: "Catat sebagai Pengeluaran" })).not.toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Lihat Dampak" }));
     expect(await screen.findByText("Dampak pratinjau")).toBeInTheDocument();
     expect(screen.getByText(/Aman dibelanjakan hari ini/)).toHaveTextContent("33.334");
     expect(screen.getByText(/Aman dibelanjakan hari ini/)).toHaveTextContent("13.334");
     expect(screen.getByText("Sesuai Laju")).toBeInTheDocument();
+    expect(screen.getByText(/Jatah hari aktif berikutnya/)).toHaveTextContent("22 Des");
     expect(screen.getByText(/Jatah hari aktif berikutnya/)).toHaveTextContent("46.667");
 
     await user.click(screen.getByRole("button", { name: "Catat sebagai Pengeluaran" }));
@@ -90,6 +91,6 @@ describe("SpendPreviewModal", () => {
     await user.type(screen.getByLabelText(/Nominal yang ingin dicek/), "150000");
     await user.click(screen.getByRole("button", { name: "Lihat Dampak" }));
     await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent("Periode anggaran sudah ditutup"));
-    expect(screen.getByRole("button", { name: "Catat sebagai Pengeluaran" })).toBeDisabled();
+    expect(screen.queryByRole("button", { name: "Catat sebagai Pengeluaran" })).not.toBeInTheDocument();
   });
 });

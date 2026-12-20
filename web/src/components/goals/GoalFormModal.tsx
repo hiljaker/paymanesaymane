@@ -21,7 +21,7 @@ import { addDays, todayLocalDate } from "@/lib/utils/format";
 import type { Budget, Goal, GoalCreateInput } from "@/types/api";
 
 const schema = z.object({
-  name: z.string().trim().min(1, "Nama goal wajib diisi.").max(100, "Nama maksimal 100 karakter."),
+  name: z.string().trim().min(1, "Nama target wajib diisi.").max(100, "Nama maksimal 100 karakter."),
   targetAmount: z.custom<number>(
     (value) => typeof value === "number" && Number.isFinite(value) && value > 0,
     "Target nominal harus lebih dari 0.",
@@ -106,7 +106,7 @@ export function GoalFormModal({ open, goal, budgets, onClose, onSubmit }: GoalFo
   return (
     <NeoModal
       open={open}
-      title={isEdit ? "Ubah Goal" : "Buat Goal"}
+      title={isEdit ? "Ubah Target" : "Buat Target"}
       onClose={onClose}
       maxWidth="sm"
       actions={
@@ -115,7 +115,7 @@ export function GoalFormModal({ open, goal, budgets, onClose, onSubmit }: GoalFo
             Batal
           </NeoButton>
           <NeoButton onClick={() => void submit()} disabled={isSubmitting}>
-            {isSubmitting ? "Menyimpan..." : isEdit ? "Simpan Perubahan" : "Simpan Goal"}
+            {isSubmitting ? "Menyimpan..." : isEdit ? "Simpan Perubahan" : "Simpan Target"}
           </NeoButton>
         </>
       }
@@ -127,7 +127,7 @@ export function GoalFormModal({ open, goal, budgets, onClose, onSubmit }: GoalFo
           </Alert>
         ) : null}
         <TextField
-          label="Nama goal"
+          label="Nama target"
           {...register("name")}
           error={Boolean(errors.name)}
           helperText={errors.name?.message ?? "Misalnya: Dana Darurat, Liburan akhir tahun."}
@@ -174,7 +174,7 @@ export function GoalFormModal({ open, goal, budgets, onClose, onSubmit }: GoalFo
                 value={field.value}
                 onValueChange={field.onChange}
                 error={Boolean(errors.contributionPerPeriod)}
-                helperText={errors.contributionPerPeriod?.message ?? "Kosongkan bila tanpa reserve otomatis."}
+                helperText={errors.contributionPerPeriod?.message ?? "Kosongkan bila tanpa cadangan otomatis."}
               />
             )}
           />
@@ -185,17 +185,17 @@ export function GoalFormModal({ open, goal, budgets, onClose, onSubmit }: GoalFo
           render={({ field }) => (
             <TextField
               select
-              label="Budget terkait (opsional)"
+              label="Anggaran terkait (opsional)"
               {...field}
               error={Boolean(errors.budgetId)}
               helperText={
                 errors.budgetId?.message ??
                 (selectedBudgetId
-                  ? "Setoran per periode akan mengurangi dana yang bisa dibelanjakan pada budget ini."
-                  : "Goal tanpa budget tidak mengubah reserve anggaran.")
+                  ? "Setoran per periode akan mengurangi dana yang bisa dibelanjakan pada anggaran ini."
+                  : "Target tanpa anggaran tidak mengubah cadangan anggaran.")
               }
             >
-              <MenuItem value="">Tanpa budget</MenuItem>
+              <MenuItem value="">Tanpa anggaran</MenuItem>
               {budgets.map((budget) => (
                 <MenuItem key={budget.id} value={budget.id}>
                   {budget.name}
@@ -205,7 +205,7 @@ export function GoalFormModal({ open, goal, budgets, onClose, onSubmit }: GoalFo
           )}
         />
         <Typography variant="body2" color="text.secondary">
-          Goal tidak membuat expense. Uang yang disisihkan hanya dicatat sebagai setoran dan tidak muncul di daftar
+          Target tidak membuat pengeluaran. Uang yang disisihkan hanya dicatat sebagai setoran dan tidak muncul di daftar
           pengeluaran.
         </Typography>
       </Box>

@@ -13,9 +13,10 @@ interface ExpenseImpactDialogProps {
   open: boolean;
   impact: ExpenseImpact | null;
   onClose: () => void;
+  onRecordAnother?: () => void;
 }
 
-export function ExpenseImpactDialog({ open, impact, onClose }: ExpenseImpactDialogProps) {
+export function ExpenseImpactDialog({ open, impact, onClose, onRecordAnother }: ExpenseImpactDialogProps) {
   if (!impact) {
     return null;
   }
@@ -33,9 +34,16 @@ export function ExpenseImpactDialog({ open, impact, onClose }: ExpenseImpactDial
       onClose={onClose}
       maxWidth="sm"
       actions={
-        <NeoButton onClick={onClose} tone="primary">
-          Tutup
-        </NeoButton>
+        <>
+          {onRecordAnother ? (
+            <NeoButton tone="outline" onClick={onRecordAnother}>
+              Catat Lagi
+            </NeoButton>
+          ) : null}
+          <NeoButton onClick={onClose} tone="primary">
+            Tutup
+          </NeoButton>
+        </>
       }
     >
       <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>

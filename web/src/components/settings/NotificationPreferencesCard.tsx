@@ -121,7 +121,7 @@ function PreferencesForm({ initial }: { initial: NotificationPreferences }) {
       }
       const publicKey = await getVapidPublicKey();
       if (!publicKey) {
-        setPushError("VAPID public key belum tersedia di server.");
+        setPushError("Notifikasi belum bisa diaktifkan karena server belum siap. Coba lagi nanti.");
         return;
       }
       const registration = await navigator.serviceWorker.ready;
@@ -134,7 +134,7 @@ function PreferencesForm({ initial }: { initial: NotificationPreferences }) {
       const p256dh = subscription.getKey("p256dh");
       const auth = subscription.getKey("auth");
       if (!p256dh || !auth) {
-        setPushError("Browser tidak mengembalikan kunci subscription yang lengkap.");
+        setPushError("Gagal mendaftarkan perangkat ini untuk notifikasi. Hapus izin situs lalu aktifkan ulang.");
         return;
       }
       const saved = await subscribePush({
@@ -200,9 +200,9 @@ function PreferencesForm({ initial }: { initial: NotificationPreferences }) {
         <TextField label="Pengingat tagihan H-berapa (hari)" type="number" slotProps={{ htmlInput: { min: 1, max: 7 } }} value={billReminderDays} onChange={(event) => setBillReminderDays(event.target.value)} helperText="1-7 hari sebelum jatuh tempo." sx={{ maxWidth: 240 }} />
         <FormControlLabel control={<Checkbox checked={weeklyRecapEnabled} onChange={(event) => setWeeklyRecapEnabled(event.target.checked)} />} label="Rapor mingguan (Senin pagi)" />
       </Box>
-      <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr 1fr" }, gap: 2 }}>
-        <TextField label="Quiet hours mulai" type="time" value={quietHoursStart} onChange={(event) => setQuietHoursStart(event.target.value)} />
-        <TextField label="Quiet hours selesai" type="time" value={quietHoursEnd} onChange={(event) => setQuietHoursEnd(event.target.value)} />
+      <Box sx={{ display: "grid", gridTemplateColumns: { xs: "minmax(0, 1fr)", sm: "repeat(3, minmax(0, 1fr))" }, gap: 2 }}>
+        <TextField label="Jam tenang mulai" type="time" value={quietHoursStart} onChange={(event) => setQuietHoursStart(event.target.value)} />
+        <TextField label="Jam tenang selesai" type="time" value={quietHoursEnd} onChange={(event) => setQuietHoursEnd(event.target.value)} />
         <TextField select label="Zona waktu" value={timezone} onChange={(event) => setTimezone(event.target.value)}>
           {Array.from(new Set([...TIMEZONES, initial.timezone])).map((zone) => (
             <MenuItem key={zone} value={zone}>{zone}</MenuItem>
@@ -222,11 +222,11 @@ function PreferencesForm({ initial }: { initial: NotificationPreferences }) {
         {pushError ? <Alert severity="error" role="alert">{pushError}</Alert> : null}
         {pushNotice ? <Alert severity="success" role="status">{pushNotice}</Alert> : null}
         <Box sx={{ display: "flex", gap: 1.5, flexWrap: "wrap" }}>
-          <NeoButton onClick={() => void enablePush()} disabled={pushBusy}>
+          <NeoButton tone="secondary" onClick={() => void enablePush()} disabled={pushBusy}>
             {pushBusy ? "Memproses..." : "Aktifkan Notifikasi di Perangkat Ini"}
           </NeoButton>
           <NeoButton tone="outline" onClick={() => void disablePush()} disabled={pushBusy}>Nonaktifkan</NeoButton>
-          <NeoButton tone="secondary" onClick={() => void sendTest()} disabled={pushBusy}>Kirim Notifikasi Uji</NeoButton>
+          <NeoButton tone="outline" onClick={() => void sendTest()} disabled={pushBusy}>Kirim Notifikasi Uji</NeoButton>
         </Box>
       </Box>
     </Box>
@@ -241,7 +241,7 @@ export function NotificationPreferencesCard() {
         Notifikasi & pengingat
       </Typography>
       <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5, mb: 1.5 }}>
-        Pengingat dikirim lewat Web Push setelah kamu mengaktifkannya di perangkat. Quiet hours menahan semua pengingat pada rentang jam tersebut.
+        Pengingat dikirim lewat Web Push setelah kamu mengaktifkannya di perangkat. Jam tenang menahan semua pengingat pada rentang jam tersebut.
       </Typography>
       {query.isLoading ? (
         <Skeleton variant="rounded" height={180} />

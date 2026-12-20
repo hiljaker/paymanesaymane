@@ -17,11 +17,11 @@ const sections = [
     body: "Periode anggaran inklusif dari tanggal mulai sampai tanggal selesai (maksimal 366 hari) dan harus punya minimal satu hari aktif. Hari aktif bisa Setiap hari, Senin–Jumat, Sabtu–Minggu, atau hari pilihan.",
   },
   {
-    title: "Carry Forward",
+    title: "Bawa sisa (Carry Forward)",
     body: "Total anggaran dibagi ke hari aktif. Sisa jatah hari sebelumnya dibawa ke hari aktif berikutnya, dan sisa pembulatan diberikan ke hari aktif paling awal. Jumlah jatah dasar seluruh hari aktif sama persis dengan anggaran.",
   },
   {
-    title: "Rebalance",
+    title: "Bagi ulang (Rebalance)",
     body: "Setiap hari aktif mendapat jatah sebesar sisa anggaran dibagi jumlah hari aktif yang tersisa (dibulatkan ke atas). Jatah harian adalah snapshot; jatah yang tidak dipakai tidak direservasi.",
   },
   {
@@ -30,7 +30,11 @@ const sections = [
   },
   {
     title: "Fakta vs turunan",
-    body: "Database hanya menyimpan fakta: anggaran, pengeluaran, tutup buku, komitmen, dan setoran target. Jatah harian, angka aman, defisit, timeline, dan status selalu dihitung ulang oleh Budget Engine deterministik.",
+    body: "Database hanya menyimpan fakta: anggaran, pengeluaran, tutup buku, komitmen, dan setoran target. Jatah harian, angka aman, defisit, timeline, dan status selalu dihitung ulang oleh mesin anggaran deterministik.",
+  },
+  {
+    title: "Pintasan keyboard",
+    body: "N membuka form Catat Pengeluaran dari dashboard. Ctrl/⌘ + Enter menyimpan form yang sedang terbuka. Esc menutup dialog. Semua tombol dan kalender juga dapat dioperasikan dengan Tab, panah, Home/End, PageUp/PageDown, dan Enter/Space.",
   },
 ];
 
@@ -38,7 +42,7 @@ export function RulebookModal({ open, onClose }: RulebookModalProps) {
   return (
     <NeoModal
       open={open}
-      title="Aturan Budget Engine"
+      title="Aturan Engine"
       onClose={onClose}
       maxWidth="md"
       actions={

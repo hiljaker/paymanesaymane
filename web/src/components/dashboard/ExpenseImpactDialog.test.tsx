@@ -26,6 +26,22 @@ describe("ExpenseImpactDialog", () => {
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
+  it("offers Catat Lagi when onRecordAnother is provided", async () => {
+    const onRecordAnother = vi.fn();
+    const user = userEvent.setup();
+    render(
+      <ExpenseImpactDialog
+        open
+        impact={impactFixture}
+        onClose={() => undefined}
+        onRecordAnother={onRecordAnother}
+      />,
+    );
+
+    await user.click(screen.getByRole("button", { name: "Catat Lagi" }));
+    expect(onRecordAnother).toHaveBeenCalledTimes(1);
+  });
+
   it("renders nothing without impact", () => {
     const { container } = render(<ExpenseImpactDialog open impact={null} onClose={() => undefined} />);
     expect(container).toBeEmptyDOMElement();

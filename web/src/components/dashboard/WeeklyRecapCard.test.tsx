@@ -7,25 +7,21 @@ import { progressFixture } from "@/test/fixtures";
 import { WeeklyRecapCard } from "./WeeklyRecapCard";
 
 describe("WeeklyRecapCard", () => {
-  it("shows three-line summary and can be dismissed with Nanti", async () => {
+  it("shows a three-line summary and can collapse/reopen it without losing it", async () => {
     const user = userEvent.setup();
     render(<WeeklyRecapCard progress={progressFixture} />);
 
     expect(screen.getByText(/1 dari 5 hari ditinjau/)).toBeInTheDocument();
-    expect(screen.getByText(/Streak mingguan saat ini 0 minggu/)).toBeInTheDocument();
+    expect(screen.getByText("Streak terpanjang 1 minggu.")).toBeInTheDocument();
+    expect(screen.queryByText(/Streak mingguan saat ini 0 minggu/)).not.toBeInTheDocument();
     expect(screen.getByText(/Total 1 hari ditinjau/)).toBeInTheDocument();
 
-    await user.click(screen.getByRole("button", { name: "Nanti" }));
-    expect(screen.queryByRole("heading", { name: "Rapor mingguan" })).not.toBeInTheDocument();
-  });
+    await user.click(screen.getByRole("button", { name: "Sembunyikan" }));
+    expect(screen.queryByText(/1 dari 5 hari ditinjau/)).not.toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Rapor mingguan" })).toBeInTheDocument();
 
-  it("expands rincian badge details", async () => {
-    const user = userEvent.setup();
-    render(<WeeklyRecapCard progress={progressFixture} />);
-
-    await user.click(screen.getByRole("button", { name: "Lihat rincian" }));
-    expect(screen.getByText(/Langkah Pertama \(didapat\)/)).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Tutup rincian" })).toHaveAttribute("aria-expanded", "true");
+    await user.click(screen.getByRole("button", { name: "Tampilkan" }));
+    expect(screen.getByText(/1 dari 5 hari ditinjau/)).toBeInTheDocument();
   });
 
   it("hides when week is not applicable", () => {

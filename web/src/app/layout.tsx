@@ -59,6 +59,14 @@ interface RootLayoutProps {
 export default function RootLayout({ children }: RootLayoutProps) {
   return (
     <html lang="id" data-scroll-behavior="smooth" className={`${plusJakarta.variable} ${jetBrainsMono.variable}`}>
+      <head>
+        <script
+          dangerouslySetInnerHTML={{
+            __html:
+              "(function(){try{var s=localStorage.getItem('pmsm_theme');var d=s==='dark'||((s===null||s==='system')&&window.matchMedia('(prefers-color-scheme: dark)').matches);document.documentElement.style.colorScheme=d?'dark':'light';document.documentElement.style.backgroundColor=d?'#121214':'#FFFDF7';}catch(e){}})();",
+          }}
+        />
+      </head>
       <body>
         <AppRouterCacheProvider options={{ key: "mui" }}>
           <AppProviders>{children}</AppProviders>

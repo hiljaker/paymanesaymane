@@ -7,6 +7,7 @@ import Typography from "@mui/material/Typography";
 
 import { NeoButton } from "@/components/common/NeoButton";
 import { NeoCard } from "@/components/common/NeoCard";
+import { useMe } from "@/lib/hooks/useMe";
 
 const sections = [
   {
@@ -32,6 +33,7 @@ const sections = [
 ];
 
 export default function PrivacyPage() {
+  const { data: user } = useMe();
   return (
     <Box
       component="main"
@@ -62,11 +64,11 @@ export default function PrivacyPage() {
       </Box>
 
       <Box sx={{ mt: 3, display: "flex", gap: 1.5, flexWrap: "wrap" }}>
-        <NeoButton component={NextLink} href="/settings" tone="outline">
-          Kelola Data di Pengaturan
-        </NeoButton>
         <NeoButton component={NextLink} href="/" tone="outline">
           Kembali ke Beranda
+        </NeoButton>
+        <NeoButton component={NextLink} href={user ? "/settings" : "/auth/login"} tone="outline">
+          {user ? "Kelola Data di Pengaturan" : "Masuk untuk Mengelola Data"}
         </NeoButton>
       </Box>
     </Box>

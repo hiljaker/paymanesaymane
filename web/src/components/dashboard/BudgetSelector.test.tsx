@@ -27,7 +27,7 @@ const closedBudget: Budget = {
 };
 
 describe("BudgetSelector", () => {
-  it("shows active budget, selects another budget, and triggers toolbar actions", async () => {
+  it("shows active budget, selects another budget, and triggers menu actions", async () => {
     const onSelect = vi.fn();
     const onCreate = vi.fn();
     const onEdit = vi.fn();
@@ -54,17 +54,22 @@ describe("BudgetSelector", () => {
     expect(onSelect).toHaveBeenCalledWith(closedBudget.id);
 
     await user.click(screen.getByRole("button", { name: "Anggaran Baru" }));
-    await user.click(screen.getByRole("button", { name: "Ubah" }));
-    await user.click(screen.getByRole("button", { name: "Tutup Periode" }));
-    await user.click(screen.getByRole("button", { name: "Hapus" }));
-
     expect(onCreate).toHaveBeenCalledTimes(1);
+
+    await user.click(screen.getByRole("button", { name: "Kelola" }));
+    await user.click(screen.getByRole("menuitem", { name: "Ubah" }));
+    await user.click(screen.getByRole("button", { name: "Kelola" }));
+    await user.click(screen.getByRole("menuitem", { name: "Tutup Periode" }));
+    await user.click(screen.getByRole("button", { name: "Kelola" }));
+    await user.click(screen.getByRole("menuitem", { name: "Hapus" }));
+
     expect(onEdit).toHaveBeenCalledTimes(1);
     expect(onComplete).toHaveBeenCalledTimes(1);
     expect(onDelete).toHaveBeenCalledTimes(1);
   });
 
-  it("disables mutating actions and explains read-only state for a closed budget", () => {
+  it("disables mutating menu actions and explains read-only state for a closed budget", async () => {
+    const user = userEvent.setup();
     render(
       <BudgetSelector
         budgets={[openBudget, closedBudget]}
@@ -81,12 +86,15 @@ describe("BudgetSelector", () => {
 
     expect(screen.getByText("Periode ditutup")).toBeInTheDocument();
     expect(screen.getByText(/hanya bisa dibaca dan diekspor/)).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Ubah" })).toBeDisabled();
-    expect(screen.getByRole("button", { name: "Tutup Periode" })).toBeDisabled();
-    expect(screen.getByRole("button", { name: "Hapus" })).toBeEnabled();
+
+    await user.click(screen.getByRole("button", { name: "Kelola" }));
+    expect(screen.getByRole("menuitem", { name: "Ubah" })).toHaveAttribute("aria-disabled", "true");
+    expect(screen.getByRole("menuitem", { name: "Tutup Periode" })).toHaveAttribute("aria-disabled", "true");
+    expect(screen.getByRole("menuitem", { name: "Hapus" })).not.toHaveAttribute("aria-disabled", "true");
   });
 
-  it("disables Tutup Periode when the period is not running", () => {
+  it("disables Tutup Periode when the period is not running", async () => {
+    const user = userEvent.setup();
     render(
       <BudgetSelector
         budgets={[openBudget]}
@@ -101,6 +109,7 @@ describe("BudgetSelector", () => {
       />,
     );
 
-    expect(screen.getByRole("button", { name: "Tutup Periode" })).toBeDisabled();
+    await user.click(screen.getByRole("button", { name: "Kelola" }));
+    expect(screen.getByRole("menuitem", { name: "Tutup Periode" })).toHaveAttribute("aria-disabled", "true");
   });
 });

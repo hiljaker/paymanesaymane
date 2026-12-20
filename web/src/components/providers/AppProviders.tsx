@@ -54,7 +54,13 @@ export function AppProviders({ children }: AppProvidersProps) {
         >
           <Typography variant="body2" color="text.secondary">
             PayManeSayMane membantu mencatat dan membagi anggaran. Bukan nasihat keuangan.{" "}
-            <Link component={NextLink} href="/privacy" color="inherit" underline="always" sx={{ fontWeight: 700 }}>
+            <Link
+              component={NextLink}
+              href="/privacy"
+              color="inherit"
+              underline="always"
+              sx={{ fontWeight: 700, display: "inline-flex", alignItems: "center", minHeight: 44, px: 0.5, mx: -0.5, verticalAlign: "middle" }}
+            >
               Kebijakan Privasi
             </Link>
           </Typography>

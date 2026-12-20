@@ -193,6 +193,32 @@ paths:
         "429":
           $ref: "#/components/responses/RateLimited"
 
+  /api/v1/auth/session:
+    get:
+      tags: [Auth]
+      operationId: getAuthSession
+      summary: Cek sesi tanpa memicu 401 untuk tamu
+      security: []
+      responses:
+        "200":
+          description: Status sesi saat ini; user null bila belum masuk
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: object
+                    required: [authenticated, user]
+                    properties:
+                      authenticated:
+                        type: boolean
+                      user:
+                        anyOf:
+                          - $ref: "#/components/schemas/User"
+                          - type: "null"
+
   /api/v1/auth/logout:
     post:
       tags: [Auth]

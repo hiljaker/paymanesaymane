@@ -18,6 +18,7 @@ import { NeoBadge, type BadgeTone } from "@/components/common/NeoBadge";
 import { NeoButton } from "@/components/common/NeoButton";
 import { NeoCard } from "@/components/common/NeoCard";
 import { NeoConfirmModal } from "@/components/common/NeoConfirmModal";
+import { RulebookButton } from "@/components/dashboard/RulebookButton";
 import { listBudgets } from "@/lib/api/budgetApi";
 import { getErrorMessage } from "@/lib/api/client";
 import {
@@ -64,13 +65,13 @@ const statusTone: Record<ImportBatchStatus, BadgeTone> = {
 const statusLabel: Record<ImportBatchStatus, string> = {
   uploaded: "Terunggah",
   previewed: "Dipratinjau",
-  committed: "Ter-commit",
-  undone: "Di-undo",
+  committed: "Tercatat",
+  undone: "Dibatalkan",
 };
 
 const rowStatusLabel: Record<ImportPreviewRow["status"], string> = {
   valid: "Valid",
-  error: "Error",
+  error: "Tidak valid",
   duplicate: "Duplikat",
   ignored: "Diabaikan",
 };
@@ -269,7 +270,7 @@ export function ImportWizardView() {
     }
     const rowNumbers = [...selectedRows].sort((a, b) => a - b);
     if (rowNumbers.length === 0) {
-      setError("Pilih minimal satu baris valid untuk di-commit.");
+      setError("Pilih minimal satu baris valid untuk dicatat.");
       return;
     }
     setPending(true);
@@ -296,7 +297,7 @@ export function ImportWizardView() {
     setActionError(null);
     try {
       const result = await undoImport(undoBatch.id);
-      setLiveMessage(`Undo batch ${undoBatch.filename}: ${result.deletedCount} pengeluaran dihapus.`);
+      setLiveMessage(`Impor ${undoBatch.filename} dibatalkan: ${result.deletedCount} pengeluaran dihapus.`);
       await invalidateAfterImport();
       setUndoBatch(null);
     } catch (caught) {
@@ -353,9 +354,11 @@ export function ImportWizardView() {
   }
 
   const stepLabel = (n: Step, label: string) => (
-    <NeoBadge tone={step === n ? "yellow" : step > n ? "mint" : "gray"}>
-      {n}. {label}
-    </NeoBadge>
+    <Box component="li" aria-current={step === n ? "step" : undefined}>
+      <NeoBadge tone={step === n ? "yellow" : step > n ? "mint" : "gray"}>
+        {n}. {label}
+      </NeoBadge>
+    </Box>
   );
 
   return (
@@ -373,11 +376,11 @@ export function ImportWizardView() {
             Impor Mutasi CSV/XLS
           </Typography>
           <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5, maxWidth: 650 }}>
-            Unggah mutasi rekening, petakan kolom, pilih baris pengeluaran, lalu commit menjadi pengeluaran. File tidak
+            Unggah mutasi rekening, petakan kolom, pilih baris pengeluaran, lalu catat menjadi pengeluaran. File tidak
             disimpan permanen dan PDF tidak didukung.
           </Typography>
         </Box>
-        <NeoBadge tone="blue">Langkah {step}/4</NeoBadge>
+        <RulebookButton />
       </Box>
 
       {actionError ? (
@@ -390,9 +393,9 @@ export function ImportWizardView() {
       </Box>
 
       <NeoCard sx={{ p: 2 }}>
-        <Box sx={{ display: "flex", gap: 1, flexWrap: "wrap", alignItems: "center" }}>
+        <Box component="ol" aria-label="Tahapan impor" sx={{ listStyle: "none", m: 0, p: 0, display: "flex", gap: 1, flexWrap: "wrap", alignItems: "center" }}>
           {stepLabel(1, "Unggah")}
-          {stepLabel(2, "Petakan")}
+          {stepLabel(2, "Pemetaan")}
           {stepLabel(3, "Pratinjau")}
           {stepLabel(4, "Selesai")}
         </Box>
@@ -753,10 +756,10 @@ export function ImportWizardView() {
               }}
               disabled={pending}
             >
-              Kembali ke Mapping
+              Kembali ke Pemetaan
             </NeoButton>
             <NeoButton onClick={() => void handleCommit()} disabled={pending || selectedRows.size === 0}>
-              {pending ? "Meng-commit..." : `Commit ${selectedRows.size} Baris Terpilih`}
+              {pending ? "Mencatat..." : `Catat ${selectedRows.size} Baris Terpilih`}
             </NeoButton>
           </Box>
         </NeoCard>
@@ -772,6 +775,12 @@ export function ImportWizardView() {
             terpilih: {summary.totalSelected}.
           </Typography>
           <Box sx={{ display: "flex", gap: 1.5, flexWrap: "wrap" }}>
+            <NeoButton
+              tone="outline"
+              onClick={() => document.getElementById("import-history")?.scrollIntoView({ behavior: "smooth", block: "start" })}
+            >
+              Lihat riwayat impor
+            </NeoButton>
             <NeoButton tone="outline" onClick={resetWizard}>
               Impor File Lain
             </NeoButton>
@@ -782,12 +791,12 @@ export function ImportWizardView() {
         </NeoCard>
       ) : null}
 
-      <NeoCard component="section" aria-labelledby="import-history-heading" sx={{ p: 2.5 }}>
+      <NeoCard component="section" id="import-history" aria-labelledby="import-history-heading" sx={{ p: 2.5 }}>
         <Box sx={{ display: "flex", justifyContent: "space-between", gap: 1, alignItems: "center", mb: 1.5, flexWrap: "wrap" }}>
           <Typography id="import-history-heading" component="h2" variant="h4">
             Riwayat impor
           </Typography>
-          <NeoBadge tone="gray">{historyQuery.data?.length ?? 0} batch</NeoBadge>
+          <NeoBadge tone="gray">{historyQuery.data?.length ?? 0} impor</NeoBadge>
         </Box>
         {historyQuery.isLoading ? (
           <Skeleton variant="rounded" height={120} />
@@ -837,7 +846,7 @@ export function ImportWizardView() {
                   </Box>
                   <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
                     {formatCompactDate(batch.createdAt.slice(0, 10))} · {batch.rowCount} baris ·{" "}
-                    {batch.committedAt ? `commit ${formatCompactDate(batch.committedAt.slice(0, 10))}` : "belum commit"}
+                    {batch.committedAt ? `dicatat ${formatCompactDate(batch.committedAt.slice(0, 10))}` : "belum dicatat"}
                   </Typography>
                 </Box>
                 {batch.status === "committed" ? (
@@ -846,9 +855,9 @@ export function ImportWizardView() {
                     tone="danger"
                     onClick={() => setUndoBatch(batch)}
                     disabled={pending}
-                    aria-label={`Undo impor ${batch.filename}`}
+                    aria-label={`Batalkan impor ${batch.filename}`}
                   >
-                    Undo Impor
+                    Batalkan Impor
                   </NeoButton>
                 ) : null}
               </Box>
@@ -859,13 +868,13 @@ export function ImportWizardView() {
 
       <NeoConfirmModal
         open={Boolean(undoBatch)}
-        title="Undo batch impor?"
+        title="Batalkan impor ini?"
         message={
           undoBatch
             ? `Semua pengeluaran hasil impor "${undoBatch.filename}" akan dihapus. Pengeluaran lain tidak berubah. Tindakan ini tidak dapat dibatalkan.`
             : ""
         }
-        confirmLabel="Undo Impor"
+        confirmLabel="Batalkan Impor"
         isLoading={pending}
         onCancel={() => setUndoBatch(null)}
         onConfirm={() => void handleUndo()}

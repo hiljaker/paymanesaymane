@@ -44,7 +44,6 @@ export function DateFieldButton({
       type="button"
       onClick={onClick}
       disabled={disabled}
-      aria-label={`${label}${required ? " (wajib)" : ""}: ${displayValue}`}
       aria-haspopup={hasPopup}
       aria-expanded={expanded}
       aria-invalid={error || undefined}

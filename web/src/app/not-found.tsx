@@ -7,9 +7,11 @@ import Typography from "@mui/material/Typography";
 
 import { NeoButton } from "@/components/common/NeoButton";
 import { NeoCard } from "@/components/common/NeoCard";
+import { useMe } from "@/lib/hooks/useMe";
 import { tokens } from "@/theme/tokens";
 
 export default function NotFound() {
+  const { data: user } = useMe();
   return (
     <Box
       component="main"
@@ -30,8 +32,17 @@ export default function NotFound() {
           <NeoButton component={NextLink} href="/">
             Kembali ke Beranda
           </NeoButton>
-          <NeoButton component={NextLink} href="/dashboard" tone="outline">
-            Buka Dashboard
+          {user ? (
+            <NeoButton component={NextLink} href="/dashboard" tone="outline">
+              Buka Dashboard
+            </NeoButton>
+          ) : (
+            <NeoButton component={NextLink} href="/auth/login" tone="outline">
+              Masuk
+            </NeoButton>
+          )}
+          <NeoButton component={NextLink} href="/privacy" tone="outline">
+            Kebijakan Privasi
           </NeoButton>
         </Box>
       </NeoCard>

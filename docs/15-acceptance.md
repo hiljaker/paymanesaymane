@@ -15,7 +15,7 @@
 | PRD-IMP-01..04 (CSV/XLS, mapping/preview, commit/undo, tanpa PDF) | Terpenuhi | importer tests, integration import, E2E API, wizard /import |
 | PRD-PWA-01..02 (installable, app shell, offline queue) | Terpenuhi | Lighthouse PWA 1.0, SW cache, IndexedDB queue test + browser offline replay |
 | PRD-PUSH-01..02 (subscription, preferensi, scheduler, iOS) | Terpenuhi (simulasi fake sender di test) | integration notification/scheduler, UI settings, VAPID/Resend env |
-| Konsistensi (envelope, 404, UI Indonesia, tanpa hitung engine, WCAG AA) | Terpenuhi | OpenAPI 54/54, review kode, axe 40 scan 0 critical/serious |
+| Konsistensi (envelope, 404, UI Indonesia, tanpa hitung engine, WCAG AA) | Terpenuhi | OpenAPI 55/55, review kode, axe 40 scan 0 critical/serious |
 
 ## Non-functional
 

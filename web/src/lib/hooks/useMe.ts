@@ -2,7 +2,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 
-import { fetchMe } from "@/lib/api/authApi";
+import { fetchSession } from "@/lib/api/authApi";
 import { ApiError } from "@/lib/api/client";
 
 export const meQueryKey = ["me"] as const;
@@ -10,7 +10,13 @@ export const meQueryKey = ["me"] as const;
 export function useMe() {
   return useQuery({
     queryKey: meQueryKey,
-    queryFn: fetchMe,
+    queryFn: async () => {
+      const user = await fetchSession();
+      if (!user) {
+        throw new ApiError(401, "UNAUTHENTICATED", "Sesi tidak ditemukan.");
+      }
+      return user;
+    },
     retry: false,
     staleTime: 30_000,
   });

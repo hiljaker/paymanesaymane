@@ -123,6 +123,7 @@ func New(
 	publicAuth := v1.Group("/auth")
 	publicAuth.POST("/register", authRateLimit, authHandler.Register)
 	publicAuth.POST("/login", authRateLimit, authHandler.Login)
+	publicAuth.GET("/session", authHandler.Session)
 	publicAuth.POST("/password-reset/request", authRateLimit, authHandler.RequestPasswordReset)
 	publicAuth.POST("/password-reset/confirm", authRateLimit, authHandler.ConfirmPasswordReset)
 

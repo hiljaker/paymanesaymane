@@ -322,7 +322,7 @@ Border membawa struktur: 2.5px ink untuk kartu, tombol, input, select; 3px untuk
 
 ### Inputs and Fields
 
-- **Style:** radius 12px, border ink 2.5px, isian paper/obsidian, tanpa fieldset MUI. Padding 12px 16px. Label adalah kicker eksternal, bukan floating label.
+- **Style:** radius 12px, border ink 2.5px, isian paper/obsidian, tanpa fieldset MUI. Padding 12px 16px. Field tanggal memakai kicker eksternal; field teks/select memakai label notched dengan padding atas yang cukup agar tidak terpotong.
 - **Focus:** light mode border tetap ink dan muncul shadow ink 3px. Dark mode border dan shadow berubah ke Signal Yellow. Error mengganti keduanya ke merah.
 - **Error/Disabled:** teks error 0.78rem, weight 700, merah. Helper 4px di bawah field. Input mata uang memakai prefix "Rp ", pemisah ribuan ".", desimal ",", integer-only secara default.
 - **Selects:** border dan radius sama, shadow diam 2px, hover 3px, focus hard shadow 3px. Item menu radius 8px dengan state terpilih kuning hangat.
@@ -336,7 +336,7 @@ Border membawa struktur: 2.5px ink untuk kartu, tombol, input, select; 3px untuk
 
 ### Safe-to-Spend Hero (Signature)
 
-Hero kuning adalah jangkar produk. Kicker menyebut hari, badge status duduk di kanan atas, nominal safe-to-spend adalah tipe terbesar di halaman dalam JetBrains Mono tracking -0.04em. Di bawahnya, catatan dashed putih 2px menjelaskan komitmen/reserve yang sudah dikurangkan, lalu dua atau tiga inset tile putih menampilkan alokasi, pengeluaran hari ini, serta defisit/kontrol. Tile defisit berbalik ke coral saat angkanya negatif; CTA menjadi hitam teks putih dan berbalik disabled abu saat periode tidak aktif. Tidak ada elemen lain di halaman yang boleh bersaing dengan skala hero.
+Hero kuning adalah jangkar produk. Kicker menyebut hari, badge status duduk di kanan atas, nominal safe-to-spend adalah tipe terbesar di halaman dalam JetBrains Mono tracking -0.04em. Di bawahnya, catatan dashed tinta 2px menjelaskan komitmen/cadangan yang sudah dikurangkan, lalu dua atau tiga inset tile menampilkan alokasi, pengeluaran hari ini, serta defisit/kontrol. Tile defisit berbalik ke coral saat angkanya negatif; CTA menjadi hitam teks putih dan berbalik disabled abu saat periode tidak aktif. Tidak ada elemen lain di halaman yang boleh bersaing dengan skala hero.
 
 ### Timeline Day Card (Signature)
 
@@ -350,13 +350,13 @@ Track pill dengan border ink 2.5px, padding dalam 2px, isian subtle canvas. Isia
 
 - **Commitment row:** kartu/baris dengan tanggal jatuh tempo (kicker + angka), nama, nominal mono rata kanan, badge status (biru `Mendatang`, coral `Terlambat`, mint `Terbayar`, abu `Dilewati`), aksi outline "Tandai Dibayar" / "Lewati". Baris mendatang yang dekat (≤ 3 hari) memakai border kiri kuning 4px, bukan mengubah latar.
 - **Goal card:** judul, nominal target mono, sisa target, tanggal target, progress track, dan tombol "Catat Setoran". State overdue memakai badge coral "Lewat Target"; tidak ada ilustrasi atau perayaan berlebihan.
-- **Kalender komitmen:** grid bulan dengan penanda titik/teks; hari ini outline ink, occurrence expense biru, income mint; tanggal dengan tagihan memakai label teks untuk screen reader.
+- **Kalender komitmen:** grid bulan dengan penanda titik/teks; hari ini outline ink, jadwal tagihan biru, pemasukan mint; di mobile diganti agenda daftar; tanggal dengan tagihan memakai label teks untuk screen reader.
 
 ### Import Wizard & Offline/Push States
 
 - **Import wizard:** langkah bernomor sebagai badge pill (1 Unggah, 2 Petakan, 3 Pratinjau, 4 Commit); baris error memakai teks coral + ikon, baris duplikat badge abu "Duplikat", baris terpilih memakai latar warm paper; tombol commit disabled sampai ada baris valid terpilih.
 - **Offline banner:** kartu tipis warm paper dengan border ink 2px dan shadow 2px di atas konten: "Kamu sedang offline. N catatan menunggu dikirim."; item gagal memakai badge coral + tombol "Lihat".
-- **Push preferences:** checkbox/toggle berborder ink dengan label eksternal; quiet hours memakai dua input waktu; pesan izin ditolak berupa alert coral dengan instruksi konkret.
+- **Push preferences:** checkbox/toggle berborder ink dengan label eksternal; jam tenang memakai dua input waktu; pesan izin ditolak berupa alert coral dengan instruksi konkret.
 - **Empty state:** border dashed 2px, ikon SVG sederhana, satu kalimat penjelasan langkah berikutnya + satu CTA.
 
 ## Do's and Don'ts

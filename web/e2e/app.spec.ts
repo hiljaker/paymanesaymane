@@ -14,9 +14,16 @@ async function clickButton(page: Page, name: string, scope?: string) {
   await root.getByRole("button", { name, exact: true }).first().click();
 }
 
-async function expectNoHorizontalOverflow(page: Page) {
+async function expectNoHorizontalOverflow(page: Page, label = "") {
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
-  expect(overflow, `horizontal overflow ${overflow}px`).toBeLessThanOrEqual(1);
+  expect(overflow, `horizontal overflow ${overflow}px${label ? ` at ${label}` : ""}`).toBeLessThanOrEqual(1);
+}
+
+const LEGACY_JARGON = /\b(occurrence|expense|reserve|commit|batch|undo|mapping|quiet hours|exception|skip)\b/i;
+
+async function expectNoLegacyJargon(page: Page, label = "") {
+  const text = await page.locator("body").innerText();
+  expect(text, `jargon Inggris ditemukan di ${label}`).not.toMatch(LEGACY_JARGON);
 }
 
 test("halaman publik bebas pelanggaran axe critical/serious", async ({ page }) => {
@@ -24,6 +31,7 @@ test("halaman publik bebas pelanggaran axe critical/serious", async ({ page }) =
     await page.goto(route, { waitUntil: "networkidle" });
     await expect(page.locator("main")).toBeVisible();
     await expectNoSeriousAxe(page);
+    await expectNoLegacyJargon(page, route);
   }
 });
 
@@ -42,6 +50,10 @@ test("alur inti register, budget, quick-add, tutup buku, pengaturan, dan axe hal
   await expect(page.getByRole("heading", { name: "Buat anggaran pertamamu." })).toBeVisible();
   await clickButton(page, "Buat Anggaran Pertama");
   await page.getByLabel("Nama anggaran").fill("Anggaran E2E");
+  await page.getByRole("button", { name: /Tanggal mulai/ }).click();
+  await expect(page.getByRole("button", { name: "30 hari" })).toBeVisible();
+  await page.getByRole("button", { name: "30 hari" }).click();
+  await expect(page.getByRole("button", { name: /Tanggal mulai/ })).toHaveAccessibleName(/30 hari|Des 2026/);
   await page.getByRole("dialog").getByRole("button", { name: "Buat Anggaran", exact: true }).click();
   await expect(page.getByTestId("safe-to-spend")).toBeVisible();
   await expect(page.getByText("Rp 3.000.000").first()).toBeVisible();
@@ -61,6 +73,7 @@ test("alur inti register, budget, quick-add, tutup buku, pengaturan, dan axe hal
     await page.goto(route, { waitUntil: "networkidle" });
     await expect(page.locator("main")).toBeVisible();
     await expectNoSeriousAxe(page);
+    await expectNoLegacyJargon(page, route);
   }
 
   await page.goto("/settings", { waitUntil: "networkidle" });
@@ -73,7 +86,18 @@ test("alur inti register, budget, quick-add, tutup buku, pengaturan, dan axe hal
   for (const route of ["/dashboard", "/commitments", "/goals", "/import", "/settings"]) {
     await page.goto(route, { waitUntil: "networkidle" });
     await expect(page.locator("main")).toBeVisible();
-    await expectNoHorizontalOverflow(page);
+    await expectNoHorizontalOverflow(page, route);
     await expectNoSeriousAxe(page);
+    await expectNoLegacyJargon(page, `${route} mobile`);
   }
+
+  // Date range picker masuk ke alur (inline di mobile) tanpa overflow.
+  await page.goto("/dashboard", { waitUntil: "networkidle" });
+  await clickButton(page, "Kelola");
+  await page.getByRole("menuitem", { name: "Ubah" }).click();
+  await page.getByRole("button", { name: /Tanggal mulai/ }).click();
+  await expect(page.getByRole("grid")).toBeVisible();
+  await expectNoHorizontalOverflow(page, "range picker inline");
+  await page.getByRole("dialog", { name: /Desember 2026/ }).getByRole("button", { name: "Tutup" }).click();
+  await page.keyboard.press("Escape");
 });

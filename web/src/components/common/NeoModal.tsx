@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { useId } from "react";
 
 import CloseIcon from "@mui/icons-material/Close";
+import Box from "@mui/material/Box";
 import Dialog from "@mui/material/Dialog";
 import DialogActions from "@mui/material/DialogActions";
 import DialogContent from "@mui/material/DialogContent";
@@ -41,7 +42,9 @@ export function NeoModal({
           <CloseIcon fontSize="small" />
         </IconButton>
       </DialogTitle>
-      <DialogContent>{children}</DialogContent>
+      <DialogContent>
+        <Box sx={{ pt: 2.5 }}>{children}</Box>
+      </DialogContent>
       {actions ? <DialogActions>{actions}</DialogActions> : null}
     </Dialog>
   );

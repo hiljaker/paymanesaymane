@@ -17,6 +17,7 @@ import { NeoButton } from "@/components/common/NeoButton";
 import { NeoCard } from "@/components/common/NeoCard";
 import { NeoConfirmModal } from "@/components/common/NeoConfirmModal";
 import { CommitmentFormModal } from "@/components/commitments/CommitmentFormModal";
+import { RulebookButton } from "@/components/dashboard/RulebookButton";
 import { listBudgets } from "@/lib/api/budgetApi";
 import {
   createPlannedItem,
@@ -170,7 +171,7 @@ export function CommitmentsView() {
         setLiveMessage(`${occurrence.name} dilewati.`);
       } else {
         await unskipOccurrence(occurrence.plannedItemId, occurrence.date);
-        setLiveMessage(`Skip ${occurrence.name} dibatalkan.`);
+        setLiveMessage(`Melewati ${occurrence.name} dibatalkan.`);
       }
       await refreshPlanning();
       setPendingAction(null);
@@ -238,16 +239,18 @@ export function CommitmentsView() {
     ? {
         title:
           pendingAction.action === "pay"
-            ? "Tandai occurrence dibayar?"
+            ? pendingAction.occurrence.direction === "income"
+              ? "Tandai pemasukan diterima?"
+              : "Tandai tagihan dibayar?"
             : pendingAction.action === "skip"
-              ? "Lewati occurrence?"
-              : "Batalkan skip?",
+              ? "Lewati jadwal ini?"
+              : "Batalkan melewati jadwal?",
         message:
           pendingAction.action === "pay"
-            ? `Expense ${formatIDR(pendingAction.occurrence.amount)} untuk "${pendingAction.occurrence.name}" tanggal ${formatCompactDate(pendingAction.occurrence.date)} akan dicatat dan reserve dihitung ulang.`
+            ? `${pendingAction.occurrence.direction === "income" ? "Pemasukan" : "Pengeluaran"} ${formatIDR(pendingAction.occurrence.amount)} untuk "${pendingAction.occurrence.name}" tanggal ${formatCompactDate(pendingAction.occurrence.date)} akan dicatat dan cadangan dihitung ulang.`
             : pendingAction.action === "skip"
-              ? `Occurrence "${pendingAction.occurrence.name}" tanggal ${formatCompactDate(pendingAction.occurrence.date)} akan dilewati. Reserve occurrence ini dilepas.`
-              : `Skip occurrence "${pendingAction.occurrence.name}" tanggal ${formatCompactDate(pendingAction.occurrence.date)} akan dibatalkan. Reserve dihitung lagi.`,
+              ? `Jadwal "${pendingAction.occurrence.name}" tanggal ${formatCompactDate(pendingAction.occurrence.date)} akan dilewati. Cadangan jadwal ini dilepas.`
+              : `Melewati jadwal "${pendingAction.occurrence.name}" tanggal ${formatCompactDate(pendingAction.occurrence.date)} akan dibatalkan. Cadangan dihitung lagi.`,
         confirmLabel:
           pendingAction.action === "pay" ? "Tandai Dibayar" : pendingAction.action === "skip" ? "Lewati" : "Batal Lewati",
         tone: pendingAction.action === "skip" ? ("danger" as const) : ("primary" as const),
@@ -273,7 +276,10 @@ export function CommitmentsView() {
             dan tidak mengubah aritmetika anggaran.
           </Typography>
         </Box>
-        <NeoButton onClick={() => setForm({ open: true, item: null })}>Tambah Komitmen</NeoButton>
+        <Box sx={{ display: "flex", gap: 1, flexWrap: "wrap", alignItems: "center" }}>
+          <RulebookButton />
+          <NeoButton onClick={() => setForm({ open: true, item: null })}>Tambah Komitmen</NeoButton>
+        </Box>
       </Box>
 
       {actionError ? (
@@ -302,7 +308,7 @@ export function CommitmentsView() {
             <Typography id="upcoming-heading" component="h2" variant="h4">
               Daftar mendatang (30 hari)
             </Typography>
-            <NeoBadge tone="blue">{upcoming.length} occurrence</NeoBadge>
+            <NeoBadge tone="blue">{upcoming.length} jadwal</NeoBadge>
           </Box>
           {upcomingQuery.isLoading ? (
             <Skeleton variant="rounded" height={200} />
@@ -316,12 +322,12 @@ export function CommitmentsView() {
                 </NeoButton>
               }
             >
-              Gagal memuat occurrence: {getErrorMessage(upcomingQuery.error)}
+              Gagal memuat jadwal: {getErrorMessage(upcomingQuery.error)}
             </Alert>
           ) : upcoming.length === 0 ? (
             <Box sx={{ border: "2px dashed", borderColor: "text.primary", borderRadius: "12px", p: 2.5, textAlign: "center" }}>
               <Typography variant="body2" color="text.secondary">
-                Belum ada occurrence dalam 30 hari ke depan. Tambah komitmen atau sesuaikan tanggal jadwalnya.
+                Belum ada jadwal tagihan atau pemasukan dalam 30 hari ke depan. Tambah komitmen atau sesuaikan tanggal jadwalnya.
               </Typography>
             </Box>
           ) : (
@@ -431,11 +437,13 @@ export function CommitmentsView() {
               Gagal memuat kalender: {getErrorMessage(monthQuery.error)}
             </Alert>
           ) : (
-            <Box
-              component="table"
-              aria-label="Kalender occurrence bulan ini"
-              sx={{ width: "100%", borderCollapse: "separate", borderSpacing: "4px", tableLayout: "fixed" }}
-            >
+            <>
+              <Box sx={{ display: { xs: "none", sm: "block" } }}>
+                <Box
+                  component="table"
+                  aria-label="Kalender jadwal bulan ini"
+                  sx={{ width: "100%", borderCollapse: "separate", borderSpacing: "4px", tableLayout: "fixed" }}
+                >
               <Box component="thead">
                 <Box component="tr">
                   {weekdayHeaders.map((day) => (
@@ -443,7 +451,7 @@ export function CommitmentsView() {
                       component="th"
                       scope="col"
                       key={day}
-                      sx={{ fontSize: "0.65rem", fontWeight: 800, textAlign: "center", color: "text.secondary", py: 0.5 }}
+                      sx={{ fontSize: "0.72rem", fontWeight: 800, textAlign: "center", color: "text.secondary", py: 0.5 }}
                     >
                       {day}
                     </Box>
@@ -465,7 +473,7 @@ export function CommitmentsView() {
                           key={day}
                           aria-label={`${formatCompactDate(day)}: ${
                             dayOccurrences.length === 0
-                              ? "tidak ada occurrence"
+                              ? "tidak ada jadwal"
                               : dayOccurrences
                                   .map(
                                     (occ) =>
@@ -477,7 +485,7 @@ export function CommitmentsView() {
                           }`}
                           sx={{
                             verticalAlign: "top",
-                            height: 62,
+                            height: 74,
                             border: isToday ? "2.5px solid #000000" : "1.5px solid",
                             borderColor: isToday ? "#000000" : "divider",
                             borderRadius: "8px",
@@ -487,7 +495,7 @@ export function CommitmentsView() {
                             overflow: "hidden",
                           }}
                         >
-                          <Typography component="span" sx={{ display: "block", fontSize: "0.7rem", fontWeight: 800 }}>
+                          <Typography component="span" sx={{ display: "block", fontSize: "0.72rem", fontWeight: 800 }}>
                             {Number(day.slice(8))}
                           </Typography>
                           {dayOccurrences.slice(0, 2).map((occ) => (
@@ -496,13 +504,14 @@ export function CommitmentsView() {
                               component="span"
                               title={`${occ.name}: ${OCCURRENCE_STATUS_LABELS[occ.status] ?? occ.status}`}
                               sx={{
-                                display: "block",
-                                fontSize: "0.52rem",
+                                display: "-webkit-box",
+                                WebkitLineClamp: 2,
+                                WebkitBoxOrient: "vertical",
+                                overflow: "hidden",
+                                overflowWrap: "anywhere",
+                                fontSize: "0.68rem",
                                 fontWeight: 700,
                                 lineHeight: 1.25,
-                                whiteSpace: "nowrap",
-                                overflow: "hidden",
-                                textOverflow: "ellipsis",
                                 color: isToday ? ON_COLOR_INK : "text.primary",
                               }}
                             >
@@ -510,7 +519,7 @@ export function CommitmentsView() {
                             </Typography>
                           ))}
                           {dayOccurrences.length > 2 ? (
-                            <Typography component="span" sx={{ display: "block", fontSize: "0.52rem", fontWeight: 800 }}>
+                            <Typography component="span" sx={{ display: "block", fontSize: "0.66rem", fontWeight: 800 }}>
                               +{dayOccurrences.length - 2}
                             </Typography>
                           ) : null}
@@ -520,11 +529,57 @@ export function CommitmentsView() {
                   </Box>
                 ))}
               </Box>
-            </Box>
+                </Box>
+              </Box>
+              <Box
+                component="ul"
+                aria-label="Daftar jadwal bulan ini"
+                sx={{ display: { xs: "grid", sm: "none" }, listStyle: "none", m: 0, p: 0, gap: 1.25 }}
+              >
+                {[...monthOccurrences]
+                  .sort((a, b) => a.date.localeCompare(b.date))
+                  .map((occ) => (
+                    <Box
+                      component="li"
+                      key={`${occ.plannedItemId}:${occ.date}`}
+                      sx={{
+                        border: "2px solid",
+                        borderColor: "text.primary",
+                        borderRadius: "12px",
+                        backgroundColor: "background.default",
+                        boxShadow: tokens.shadows.sm,
+                        p: 1.25,
+                      }}
+                    >
+                      <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 1 }}>
+                        <Box sx={{ minWidth: 0 }}>
+                          <Typography component="p" sx={{ fontWeight: 800, fontSize: "0.9rem", overflowWrap: "anywhere" }}>
+                            {occ.name}
+                          </Typography>
+                          <Typography variant="body2" color="text.secondary">
+                            {formatShortDate(occ.date)} · {DIRECTION_LABELS[occ.direction] ?? occ.direction}
+                          </Typography>
+                        </Box>
+                        <NeoBadge tone={statusTone[occ.status]}>
+                          {OCCURRENCE_STATUS_LABELS[occ.status] ?? occ.status}
+                        </NeoBadge>
+                      </Box>
+                      <Typography
+                        component="p"
+                        sx={{ mt: 0.75, fontFamily: tokens.fonts.mono, fontWeight: 700, fontSize: "0.9rem" }}
+                      >
+                        {formatIDR(occ.amount)}
+                      </Typography>
+                    </Box>
+                  ))}
+                {monthOccurrences.length === 0 ? (
+                  <Typography component="li" variant="body2" color="text.secondary">
+                    Tidak ada jadwal tagihan atau pemasukan bulan ini.
+                  </Typography>
+                ) : null}
+              </Box>
+            </>
           )}
-          <Typography variant="caption" color="text.secondary" component="p" sx={{ mt: 1 }}>
-            Simbol: ✓ terbayar · – dilewati · ! terlambat · · mendatang
-          </Typography>
         </NeoCard>
       </Box>
 
@@ -626,7 +681,7 @@ export function CommitmentsView() {
         title="Hapus item terencana?"
         message={
           deletingItem
-            ? `"${deletingItem.name}" dan exception-nya akan dihapus. Expense yang sudah pernah dibuat tetap tersimpan sebagai fakta.`
+            ? `"${deletingItem.name}" dan jadwalnya akan dihapus. Pengeluaran yang sudah pernah dibuat tetap tersimpan sebagai fakta.`
             : ""
         }
         confirmLabel="Hapus Item"

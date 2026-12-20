@@ -38,7 +38,7 @@ const schema = z
   })
   .superRefine((values, ctx) => {
     if (values.direction === "expense" && values.budgetId.trim() === "") {
-      ctx.addIssue({ code: "custom", path: ["budgetId"], message: "Budget wajib dipilih untuk tagihan." });
+      ctx.addIssue({ code: "custom", path: ["budgetId"], message: "Anggaran wajib dipilih untuk tagihan." });
     }
     if (values.endDate.trim() !== "") {
       if (!/^\d{4}-\d{2}-\d{2}$/.test(values.endDate)) {
@@ -183,10 +183,10 @@ export function CommitmentFormModal({
                 label="Arah"
                 {...field}
                 error={Boolean(errors.direction)}
-                helperText={errors.direction?.message ?? "Tagihan mengurangi budget; pemasukan hanya informasi."}
+                helperText={errors.direction?.message ?? "Tagihan mengurangi anggaran; pemasukan hanya informasi."}
               >
-                <MenuItem value="expense">Tagihan (expense)</MenuItem>
-                <MenuItem value="income">Pemasukan (income)</MenuItem>
+                <MenuItem value="expense">Tagihan</MenuItem>
+                <MenuItem value="income">Pemasukan</MenuItem>
               </TextField>
             )}
           />
@@ -196,15 +196,15 @@ export function CommitmentFormModal({
             render={({ field }) => (
               <TextField
                 select
-                label="Budget terkait"
+                label="Anggaran terkait"
                 {...field}
                 value={direction === "income" ? "" : field.value}
                 disabled={direction === "income"}
                 error={Boolean(errors.budgetId)}
                 helperText={
                   direction === "income"
-                    ? "Pemasukan tidak terikat budget."
-                    : (errors.budgetId?.message ?? "Pilih anggaran yang akan di-reserve.")
+                    ? "Pemasukan tidak terikat anggaran."
+                    : (errors.budgetId?.message ?? "Pilih anggaran yang akan dicadangkan.")
                 }
               >
                 {budgets.map((budget) => (
@@ -321,7 +321,7 @@ export function CommitmentFormModal({
           />
         </Box>
         <Typography variant="body2" color="text.secondary">
-          Occurrence diturunkan otomatis dari jadwal. Tanggal 31 di bulan pendek mengikuti hari terakhir bulan.
+          Jadwal tagihan atau pemasukan diturunkan otomatis dari tanggal mulai. Tanggal 31 di bulan pendek mengikuti hari terakhir bulan.
         </Typography>
       </Box>
     </NeoModal>

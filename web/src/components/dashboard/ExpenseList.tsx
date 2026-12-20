@@ -171,7 +171,7 @@ export function ExpenseList({
         </Box>
       ) : null}
 
-      <Box component="p" aria-live="polite" sx={{ position: "absolute", width: 1, height: 1, overflow: "hidden", clip: "rect(0 0 0 0)", whiteSpace: "nowrap" }}>
+      <Box component="p" aria-live="polite" className="sr-only">
         {hasActiveFilter
           ? `Menampilkan ${visible.length} dari ${filtered.length} pengeluaran yang cocok.`
           : `Menampilkan ${visible.length} dari ${sorted.length} pengeluaran.`}

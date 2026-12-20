@@ -23,9 +23,6 @@ export function AuthShell({ title, description, children }: AuthShellProps) {
         py: { xs: 4, sm: 7 },
       }}
     >
-      <Typography variant="overline" color="text.secondary" sx={{ display: "block", mb: 1 }}>
-        PAYMANESAYMANE
-      </Typography>
       <NeoCard sx={{ p: { xs: 2.5, sm: 4 } }}>
         <Typography component="h1" variant="h2" sx={{ fontSize: { xs: "1.7rem", sm: "2rem" } }}>
           {title}

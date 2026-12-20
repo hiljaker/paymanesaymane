@@ -82,7 +82,13 @@ export default function LoginPage() {
         </NeoButton>
       </Box>
       <Box sx={{ mt: 2.5, display: "flex", flexDirection: "column", gap: 1 }}>
-        <MuiButton component={NextLink} href="/auth/forgot-password" variant="text" size="small" sx={{ alignSelf: "flex-start", minHeight: 44 }}>
+        <MuiButton
+          component={NextLink}
+          href="/auth/forgot-password"
+          variant="text"
+          size="small"
+          sx={{ alignSelf: "flex-start", minHeight: 44, px: 0, justifyContent: "flex-start" }}
+        >
           Lupa kata sandi?
         </MuiButton>
         <Typography variant="body2" color="text.secondary">

@@ -15,11 +15,11 @@ import Skeleton from "@mui/material/Skeleton";
 import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
 
-import { NeoBadge } from "@/components/common/NeoBadge";
 import { NeoButton } from "@/components/common/NeoButton";
 import { NeoCard } from "@/components/common/NeoCard";
 import { NeoModal } from "@/components/common/NeoModal";
 import { NotificationPreferencesCard } from "@/components/settings/NotificationPreferencesCard";
+import { RulebookButton } from "@/components/dashboard/RulebookButton";
 import { deleteAccount, exportAccountData, exportBudgetCsv } from "@/lib/api/accountApi";
 import { changePassword } from "@/lib/api/authApi";
 import { listBudgets } from "@/lib/api/budgetApi";
@@ -50,7 +50,7 @@ type PasswordValues = z.infer<typeof passwordSchema>;
 export default function SettingsPage() {
   const router = useRouter();
   const queryClient = useQueryClient();
-  const { mode, toggleMode } = useThemeStore();
+  const { preference, mode, setPreference } = useThemeStore();
   const me = useMe();
   const isClient = useIsClient();
   const [notice, setNotice] = useState<string | null>(null);
@@ -164,16 +164,19 @@ export default function SettingsPage() {
       id="konten-utama"
       sx={{ maxWidth: 900, mx: "auto", px: { xs: 2, sm: 3 }, pt: { xs: 3, md: 4 }, pb: 3, display: "grid", gap: 2.5, gridTemplateColumns: "minmax(0, 1fr)" }}
     >
-      <Box>
-        <Typography variant="overline" color="text.secondary">
-          AKUN
-        </Typography>
-        <Typography component="h1" variant="h2">
-          Pengaturan
-        </Typography>
-        <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
-          Masuk sebagai {me.data.email}
-        </Typography>
+      <Box sx={{ display: "flex", justifyContent: "space-between", gap: 2, alignItems: "flex-end", flexWrap: "wrap" }}>
+        <Box>
+          <Typography variant="overline" color="text.secondary">
+            AKUN
+          </Typography>
+          <Typography component="h1" variant="h2">
+            Pengaturan
+          </Typography>
+          <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
+            Masuk sebagai {me.data.email}
+          </Typography>
+        </Box>
+        <RulebookButton />
       </Box>
 
       {notice ? (
@@ -187,14 +190,31 @@ export default function SettingsPage() {
           Tampilan
         </Typography>
         <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5, mb: 1.5 }}>
-          Mode terang memakai kanvas ivory hangat; mode gelap adalah edisi obsidian dari sistem yang sama.
+          Mode terang memakai kanvas ivory hangat; mode gelap adalah edisi obsidian dari sistem yang sama. Pilihan
+          sistem mengikuti preferensi perangkat.
         </Typography>
-        <Box sx={{ display: "flex", alignItems: "center", gap: 1.5, flexWrap: "wrap" }}>
-          <NeoBadge tone="blue">Mode {isClient && mode === "dark" ? "gelap" : "terang"}</NeoBadge>
-          <NeoButton tone="outline" size="small" onClick={toggleMode}>
-            Ganti ke mode {isClient && mode === "dark" ? "terang" : "gelap"}
-          </NeoButton>
+        <Box sx={{ display: "flex", alignItems: "center", gap: 1, flexWrap: "wrap" }}>
+          {(
+            [
+              { value: "light", label: "Terang" },
+              { value: "dark", label: "Gelap" },
+              { value: "system", label: "Ikuti sistem" },
+            ] as const
+          ).map((option) => (
+            <NeoButton
+              key={option.value}
+              tone={isClient && preference === option.value ? "primary" : "outline"}
+              size="small"
+              aria-pressed={isClient && preference === option.value}
+              onClick={() => setPreference(option.value)}
+            >
+              {option.label}
+            </NeoButton>
+          ))}
         </Box>
+        <Typography variant="body2" color="text.secondary" sx={{ mt: 1.25 }}>
+          Tampilan aktif: {isClient && mode === "dark" ? "gelap" : "terang"}.
+        </Typography>
       </NeoCard>
 
       <NeoCard sx={{ p: 2.5 }}>

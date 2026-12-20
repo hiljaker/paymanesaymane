@@ -115,7 +115,20 @@ export default function RegisterPage() {
       </Typography>
       <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
         Dengan mendaftar, kamu memahami data disimpan untuk menjalankan aplikasi sesuai{" "}
-        <NextLink href="/privacy" style={{ color: "inherit", fontWeight: 700, textDecoration: "underline" }}>
+        <NextLink
+          href="/privacy"
+          style={{
+            color: "inherit",
+            fontWeight: 700,
+            textDecoration: "underline",
+            display: "inline-flex",
+            alignItems: "center",
+            minHeight: 44,
+            paddingInline: 4,
+            marginInline: -4,
+            verticalAlign: "middle",
+          }}
+        >
           kebijakan privasi
         </NextLink>
         .

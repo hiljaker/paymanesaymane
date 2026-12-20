@@ -69,6 +69,9 @@ export function createNeoTheme(mode: ThemeMode): Theme {
             textDecoration: "none",
           },
           ".skip-link:focus": { top: 12 },
+          "@media (max-width: 599.95px)": {
+            body: { paddingBottom: "calc(64px + env(safe-area-inset-bottom))" },
+          },
           "@media (prefers-reduced-motion: reduce)": {
             "*, *::before, *::after": {
               animationDuration: "0.01ms !important",
@@ -204,7 +207,7 @@ export function createNeoTheme(mode: ThemeMode): Theme {
         },
       },
       MuiDialogContent: {
-        styleOverrides: { root: { padding: "8px 24px 16px" } },
+        styleOverrides: { root: { padding: "16px 24px 20px" } },
       },
       MuiDialogActions: {
         styleOverrides: { root: { padding: "8px 24px 20px", gap: 12, flexWrap: "wrap" } },
@@ -305,10 +308,11 @@ export function createNeoTheme(mode: ThemeMode): Theme {
             fontWeight: 600,
             color: ON_COLOR_INK,
             "& .MuiAlert-icon": { color: ON_COLOR_INK },
-            "&.MuiAlert-standardError": { backgroundColor: coral },
-            "&.MuiAlert-standardSuccess": { backgroundColor: mint },
-            "&.MuiAlert-standardWarning": { backgroundColor: yellow },
-            "&.MuiAlert-standardInfo": { backgroundColor: blue },
+            "& .MuiAlert-message": { color: ON_COLOR_INK },
+            "&.MuiAlert-colorError, &.MuiAlert-standardError": { backgroundColor: coral, color: ON_COLOR_INK },
+            "&.MuiAlert-colorSuccess, &.MuiAlert-standardSuccess": { backgroundColor: mint, color: ON_COLOR_INK },
+            "&.MuiAlert-colorWarning, &.MuiAlert-standardWarning": { backgroundColor: yellow, color: ON_COLOR_INK },
+            "&.MuiAlert-colorInfo, &.MuiAlert-standardInfo": { backgroundColor: blue, color: ON_COLOR_INK },
             "& .MuiAlert-action .MuiIconButton-root": { border: "none", boxShadow: "none", backgroundColor: "transparent" },
           },
         },

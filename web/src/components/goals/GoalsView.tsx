@@ -8,6 +8,8 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 
 import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
+import Menu from "@mui/material/Menu";
+import MenuItem from "@mui/material/MenuItem";
 import Skeleton from "@mui/material/Skeleton";
 import Typography from "@mui/material/Typography";
 
@@ -17,6 +19,7 @@ import { NeoCard } from "@/components/common/NeoCard";
 import { NeoConfirmModal } from "@/components/common/NeoConfirmModal";
 import { ContributionFormModal } from "@/components/goals/ContributionFormModal";
 import { GoalFormModal } from "@/components/goals/GoalFormModal";
+import { RulebookButton } from "@/components/dashboard/RulebookButton";
 import { listBudgets } from "@/lib/api/budgetApi";
 import { getErrorMessage } from "@/lib/api/client";
 import {
@@ -47,6 +50,7 @@ export function GoalsView() {
   const [form, setForm] = useState<{ open: boolean; goal: Goal | null }>({ open: false, goal: null });
   const [contributingGoal, setContributingGoal] = useState<Goal | null>(null);
   const [deletingGoal, setDeletingGoal] = useState<Goal | null>(null);
+  const [goalMenu, setGoalMenu] = useState<{ anchor: HTMLElement; goal: Goal } | null>(null);
   const [pending, setPending] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
   const [liveMessage, setLiveMessage] = useState("");
@@ -109,7 +113,7 @@ export function GoalsView() {
     setActionError(null);
     try {
       await deleteGoal(deletingGoal.id);
-      setLiveMessage(`Goal ${deletingGoal.name} dihapus.`);
+      setLiveMessage(`Target ${deletingGoal.name} dihapus.`);
       await refreshGoals();
       setDeletingGoal(null);
     } catch (error) {
@@ -127,8 +131,8 @@ export function GoalsView() {
       await updateGoal(goal.id, { status: nextStatus });
       setLiveMessage(
         nextStatus === "ARCHIVED"
-          ? `Goal ${goal.name} diarsipkan. Reserve berhenti dihitung.`
-          : `Goal ${goal.name} diaktifkan kembali.`,
+          ? `Target ${goal.name} diarsipkan. Cadangan berhenti dihitung.`
+          : `Target ${goal.name} diaktifkan kembali.`,
       );
       await refreshGoals();
     } catch (error) {
@@ -168,7 +172,7 @@ export function GoalsView() {
   const budgets = budgetsQuery.data ?? [];
   const goals = goalsQuery.data ?? [];
   const budgetName = (budgetId: string | null) =>
-    budgetId ? (budgets.find((budget) => budget.id === budgetId)?.name ?? "Budget tidak ditemukan") : "Tanpa budget";
+    budgetId ? (budgets.find((budget) => budget.id === budgetId)?.name ?? "Anggaran tidak ditemukan") : "Tanpa anggaran";
 
   return (
     <Box
@@ -179,17 +183,20 @@ export function GoalsView() {
       <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", gap: 2, flexWrap: "wrap" }}>
         <Box>
           <Typography variant="overline" color="text.secondary">
-            GOALS & SINKING FUNDS
+            TARGET & DANA TABUNGAN
           </Typography>
           <Typography component="h1" variant="h2">
-            Goals
+            Target
           </Typography>
           <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5, maxWidth: 640 }}>
-            Kumpulkan uang untuk target tertentu. Setoran per periode pada goal yang tertaut budget akan direservasi
+            Kumpulkan uang untuk target tertentu. Setoran per periode pada target yang tertaut anggaran akan dicadangkan
             sehingga tidak dianggap uang belanja.
           </Typography>
         </Box>
-        <NeoButton onClick={() => setForm({ open: true, goal: null })}>Tambah Goal</NeoButton>
+        <Box sx={{ display: "flex", gap: 1, flexWrap: "wrap", alignItems: "center" }}>
+          <RulebookButton />
+          <NeoButton onClick={() => setForm({ open: true, goal: null })}>Tambah Target</NeoButton>
+        </Box>
       </Box>
 
       {actionError ? (
@@ -202,7 +209,7 @@ export function GoalsView() {
       </Box>
       {budgetsQuery.isError ? (
         <Alert severity="error" role="alert">
-          Gagal memuat daftar budget: {getErrorMessage(budgetsQuery.error)}
+          Gagal memuat daftar anggaran: {getErrorMessage(budgetsQuery.error)}
         </Alert>
       ) : null}
 
@@ -221,20 +228,20 @@ export function GoalsView() {
             </NeoButton>
           }
         >
-          Gagal memuat goals: {getErrorMessage(goalsQuery.error)}
+          Gagal memuat target: {getErrorMessage(goalsQuery.error)}
         </Alert>
       ) : goals.length === 0 ? (
         <NeoCard sx={{ p: { xs: 3, sm: 5 }, textAlign: "center" }}>
           <NeoBadge tone="mint">Langkah berikutnya</NeoBadge>
           <Typography component="h2" variant="h2" sx={{ mt: 2, fontSize: { xs: "1.5rem", sm: "1.9rem" } }}>
-            Belum ada goal.
+            Belum ada target.
           </Typography>
           <Typography variant="body1" color="text.secondary" sx={{ mt: 1, maxWidth: 540, mx: "auto" }}>
             Buat target pertama seperti dana darurat atau liburan. Tanggal target yang sudah lewat hanya ditandai
             sebagai lewat target, bukan error.
           </Typography>
           <Box sx={{ mt: 3 }}>
-            <NeoButton onClick={() => setForm({ open: true, goal: null })}>Buat Goal Pertama</NeoButton>
+            <NeoButton onClick={() => setForm({ open: true, goal: null })}>Buat Target Pertama</NeoButton>
           </Box>
         </NeoCard>
       ) : (
@@ -328,12 +335,12 @@ export function GoalsView() {
                       Setoran per periode
                     </Typography>
                     <Typography component="dd" variant="body2" sx={{ m: 0, fontWeight: 700 }}>
-                      {goal.contributionPerPeriod > 0 ? formatIDR(goal.contributionPerPeriod) : "Tanpa reserve"}
+                      {goal.contributionPerPeriod > 0 ? formatIDR(goal.contributionPerPeriod) : "Tanpa cadangan"}
                     </Typography>
                   </Box>
                   <Box sx={{ gridColumn: { sm: "1 / -1" } }}>
                     <Typography component="dt" variant="caption" color="text.secondary" sx={{ fontWeight: 700 }}>
-                      Budget terkait
+                      Anggaran terkait
                     </Typography>
                     <Typography component="dd" variant="body2" sx={{ m: 0, fontWeight: 700 }}>
                       {budgetName(goal.budgetId)}
@@ -350,28 +357,52 @@ export function GoalsView() {
                   >
                     Catat Setoran
                   </NeoButton>
-                  <NeoButton size="small" tone="outline" onClick={() => setForm({ open: true, goal })} disabled={pending}>
-                    Ubah
-                  </NeoButton>
                   <NeoButton
                     size="small"
                     tone="outline"
-                    onClick={() => void handleToggleArchive(goal)}
-                    disabled={pending}
-                    aria-label={`${archived ? "Aktifkan kembali" : "Arsipkan"} ${goal.name}`}
+                    aria-haspopup="menu"
+                    aria-expanded={goalMenu?.goal.id === goal.id}
+                    onClick={(event) => setGoalMenu({ anchor: event.currentTarget, goal })}
                   >
-                    {archived ? "Aktifkan" : "Arsipkan"}
-                  </NeoButton>
-                  <NeoButton
-                    size="small"
-                    tone="danger"
-                    onClick={() => setDeletingGoal(goal)}
-                    disabled={pending}
-                    aria-label={`Hapus goal ${goal.name}`}
-                  >
-                    Hapus
+                    Kelola
                   </NeoButton>
                 </Box>
+                <Menu
+                  anchorEl={goalMenu?.goal.id === goal.id ? goalMenu.anchor : null}
+                  open={goalMenu?.goal.id === goal.id}
+                  onClose={() => setGoalMenu(null)}
+                  anchorOrigin={{ vertical: "bottom", horizontal: "right" }}
+                  transformOrigin={{ vertical: "top", horizontal: "right" }}
+                >
+                  <MenuItem
+                    disabled={pending}
+                    onClick={() => {
+                      setGoalMenu(null);
+                      setForm({ open: true, goal });
+                    }}
+                  >
+                    Ubah
+                  </MenuItem>
+                  <MenuItem
+                    disabled={pending}
+                    onClick={() => {
+                      setGoalMenu(null);
+                      void handleToggleArchive(goal);
+                    }}
+                  >
+                    {archived ? "Aktifkan kembali" : "Arsipkan"}
+                  </MenuItem>
+                  <MenuItem
+                    disabled={pending}
+                    onClick={() => {
+                      setGoalMenu(null);
+                      setDeletingGoal(goal);
+                    }}
+                    sx={{ color: "error.main" }}
+                  >
+                    Hapus
+                  </MenuItem>
+                </Menu>
               </NeoCard>
             );
           })}
@@ -394,13 +425,13 @@ export function GoalsView() {
       />
       <NeoConfirmModal
         open={Boolean(deletingGoal)}
-        title="Hapus goal?"
+        title="Hapus target?"
         message={
           deletingGoal
-            ? `Goal "${deletingGoal.name}" beserta seluruh riwayat setorannya akan dihapus permanen. Pengeluaran dan budget tidak berubah.`
+            ? `Target "${deletingGoal.name}" beserta seluruh riwayat setorannya akan dihapus permanen. Pengeluaran dan anggaran tidak berubah.`
             : ""
         }
-        confirmLabel="Hapus Goal"
+        confirmLabel="Hapus Target"
         isLoading={pending}
         onCancel={() => setDeletingGoal(null)}
         onConfirm={() => void handleDeleteGoal()}

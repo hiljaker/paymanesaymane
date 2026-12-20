@@ -15,7 +15,7 @@ const differentiators = [
   {
     number: "01",
     title: "Komitmen dihitung lebih dulu.",
-    body: "Tagihan berulang dan target tabungan mengurangi dana yang bisa dibagi sebelum angka harian dihitung. Saat kamu menandai komitmen dibayar, reserve-nya berubah menjadi pengeluaran aktual tanpa hitung ganda.",
+    body: "Tagihan berulang dan target tabungan mengurangi dana yang bisa dibagi sebelum angka harian dihitung. Saat kamu menandai komitmen dibayar, cadangannya berubah menjadi pengeluaran aktual tanpa hitung ganda.",
   },
   {
     number: "02",
@@ -150,7 +150,7 @@ export default function LandingPage() {
           <Box
             sx={{
               mt: 2,
-              border: "2px dashed #FFFFFF",
+              border: "2px dashed #000000",
               borderRadius: "10px",
               p: 1.5,
               fontWeight: 600,
@@ -234,8 +234,8 @@ export default function LandingPage() {
               key={item.number}
               sx={{
                 display: "grid",
-                gridTemplateColumns: { xs: "52px 1fr", md: "80px 300px 1fr" },
-                gap: { xs: 2, md: 4 },
+                gridTemplateColumns: { xs: "44px minmax(0, 1fr)", md: "80px 300px minmax(0, 1fr)" },
+                gap: { xs: 1.5, md: 4 },
                 alignItems: "start",
                 py: 3,
                 borderTop: "1.5px solid",
@@ -251,7 +251,11 @@ export default function LandingPage() {
               <Typography component="h3" variant="h3">
                 {item.title}
               </Typography>
-              <Typography variant="body1" color="text.secondary">
+              <Typography
+                variant="body1"
+                color="text.secondary"
+                sx={{ gridColumn: { xs: "1 / -1", md: "auto" }, pl: { xs: "56px", md: 0 }, maxWidth: 620 }}
+              >
                 {item.body}
               </Typography>
             </Box>
@@ -286,7 +290,7 @@ export default function LandingPage() {
           </Typography>
         </Box>
         <NeoButton component={NextLink} href={user ? "/dashboard" : "/auth/register"} size="large">
-          {user ? "Buka Dashboard" : "Buat Anggaran"}
+          {user ? "Buka Dashboard" : "Mulai Anggaran Pertama"}
         </NeoButton>
       </Box>
     </Box>

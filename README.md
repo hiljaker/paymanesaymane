@@ -54,7 +54,7 @@ make test-e2e              # E2E API live (4 skenario)
 make test-load             # load test API (butuh server hidup)
 make test-browser          # Playwright E2E + axe (butuh web/API hidup)
 make security              # gitleaks + gosec + govulncheck
-make openapi-lint          # validasi OpenAPI + coverage 54/54
+make openapi-lint          # validasi OpenAPI + coverage 55/55
 make obs-up                # opsional: API + Prometheus via compose profile
 ```
 

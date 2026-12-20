@@ -1,6 +1,6 @@
 # API
 
-> Status: reviewed · Kontrak sumber: `api/openapi.yaml` (OpenAPI 3.1, coverage 54/54 route)
+> Status: reviewed · Kontrak sumber: `api/openapi.yaml` (OpenAPI 3.1, coverage 55/55 route)
 
 ## Konvensi
 
@@ -15,7 +15,7 @@
 
 | Kelompok | Endpoint |
 | --- | --- |
-| Auth | `POST /auth/register`, `/auth/login`, `/auth/logout`, `/auth/change-password`, `/auth/password-reset/request`, `/auth/password-reset/confirm` |
+| Auth | `GET /auth/session`, `POST /auth/register`, `/auth/login`, `/auth/logout`, `/auth/change-password`, `/auth/password-reset/request`, `/auth/password-reset/confirm` |
 | Akun | `GET /me`, `DELETE /me`, `GET /export`, `GET /budgets/{id}/export.csv` |
 | Budget | `GET/POST /budgets`, `GET/PATCH/DELETE /budgets/{id}`, `POST /budgets/{id}/complete`, `GET /budgets/{id}/state`, `POST /budgets/{id}/preview` |
 | Expense | `GET/POST /budgets/{id}/expenses`, `PATCH/DELETE /expenses/{id}` |

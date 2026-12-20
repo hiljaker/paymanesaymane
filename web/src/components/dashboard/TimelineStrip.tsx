@@ -6,6 +6,7 @@ import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
 import { useTheme } from "@mui/material/styles";
 
+import { NeoButton } from "@/components/common/NeoButton";
 import type { AllocationDay } from "@/types/api";
 import { formatIDR, formatShortDate } from "@/lib/utils/format";
 import { ON_COLOR_INK, tokens } from "@/theme/tokens";
@@ -20,6 +21,19 @@ export function TimelineStrip({ timeline, referenceDate }: TimelineStripProps) {
   const isDark = theme.palette.mode === "dark";
   const todayRef = useRef<HTMLLIElement | null>(null);
   const stripRef = useRef<HTMLDivElement | null>(null);
+
+  const scrollStrip = (direction: 1 | -1) => {
+    const strip = stripRef.current;
+    if (!strip) {
+      return;
+    }
+    const prefersReducedMotion =
+      typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    strip.scrollBy({
+      left: direction * Math.max(strip.clientWidth * 0.8, 240),
+      behavior: prefersReducedMotion ? "auto" : "smooth",
+    });
+  };
 
   useEffect(() => {
     const strip = stripRef.current;
@@ -48,9 +62,19 @@ export function TimelineStrip({ timeline, referenceDate }: TimelineStripProps) {
         maxWidth: "100%",
       }}
     >
-      <Typography id="timeline-heading" component="h2" variant="h4" sx={{ mb: 1.5 }}>
-        Timeline jatah harian
-      </Typography>
+      <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 1, mb: 1.5 }}>
+        <Typography id="timeline-heading" component="h2" variant="h4">
+          Timeline jatah harian
+        </Typography>
+        <Box sx={{ display: { xs: "none", md: "flex" }, gap: 1 }}>
+          <NeoButton tone="outline" size="small" aria-label="Geser timeline ke kiri" onClick={() => scrollStrip(-1)}>
+            ←
+          </NeoButton>
+          <NeoButton tone="outline" size="small" aria-label="Geser timeline ke kanan" onClick={() => scrollStrip(1)}>
+            →
+          </NeoButton>
+        </Box>
+      </Box>
       <Box
         component="ol"
         ref={stripRef}

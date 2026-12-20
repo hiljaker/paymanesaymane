@@ -22,7 +22,7 @@ import { ExpenseFormModal } from "@/components/dashboard/ExpenseFormModal";
 import { ExpenseImpactDialog } from "@/components/dashboard/ExpenseImpactDialog";
 import { ExpenseList } from "@/components/dashboard/ExpenseList";
 import { RitmeStrip } from "@/components/dashboard/RitmeStrip";
-import { RulebookModal } from "@/components/dashboard/RulebookModal";
+import { RulebookButton } from "@/components/dashboard/RulebookButton";
 import { SafeToSpendHero } from "@/components/dashboard/SafeToSpendHero";
 import { SpendPreviewModal } from "@/components/dashboard/SpendPreviewModal";
 import { StickerBoard } from "@/components/dashboard/StickerBoard";
@@ -71,7 +71,6 @@ export function DashboardView() {
 
   const [budgetForm, setBudgetForm] = useState<{ open: boolean; budget: Budget | null }>({ open: false, budget: null });
   const [historyOpen, setHistoryOpen] = useState(false);
-  const [rulebookOpen, setRulebookOpen] = useState(false);
   const [expenseForm, setExpenseForm] = useState<{ open: boolean; expense: Expense | null; initialAmount?: number }>({
     open: false,
     expense: null,
@@ -155,7 +154,6 @@ export function DashboardView() {
   const anyOverlayOpen =
     budgetForm.open ||
     historyOpen ||
-    rulebookOpen ||
     expenseForm.open ||
     previewState.open ||
     impact !== null ||
@@ -398,27 +396,15 @@ export function DashboardView() {
     <Box
       component="main"
       id="konten-utama"
-      sx={{ maxWidth: 1200, mx: "auto", px: { xs: 2, sm: 3 }, pt: { xs: 3, md: 4 }, pb: 2 }}
+      sx={{ maxWidth: 1200, mx: "auto", px: { xs: 2, sm: 3 }, pt: { xs: 2, md: 4 }, pb: 2 }}
     >
-      <InstallPrompt />
-
-      <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", gap: 2, flexWrap: "wrap", mb: 3 }}>
-        <Box>
-          <Typography variant="overline" color="text.secondary">
-            {formatLongDate(today)}
-          </Typography>
-          <Typography component="h1" variant="h2">
-            Ringkasan Harian
-          </Typography>
-        </Box>
-        <Box sx={{ display: "flex", gap: 1, flexWrap: "wrap" }}>
-          <NeoButton tone="outline" size="small" onClick={() => setRulebookOpen(true)}>
-            Aturan Engine
-          </NeoButton>
-          <NeoButton tone="outline" size="small" onClick={() => setHistoryOpen(true)}>
-            Riwayat Siklus
-          </NeoButton>
-        </Box>
+      <Box sx={{ mb: { xs: 2, md: 3 } }}>
+        <Typography variant="overline" color="text.secondary">
+          {formatLongDate(today)}
+        </Typography>
+        <Typography component="h1" variant="h2">
+          Ringkasan Harian
+        </Typography>
       </Box>
 
       {actionError ? (
@@ -501,30 +487,6 @@ export function DashboardView() {
         </NeoCard>
       ) : (
         <>
-          <BudgetSelector
-            budgets={budgets}
-            activeBudgetId={activeBudgetId}
-            selectedBudget={selectedBudget}
-            periodRunning={periodRunning}
-            onSelect={selectBudget}
-            onCreate={() => setBudgetForm({ open: true, budget: null })}
-            onEdit={() => {
-              if (selectedBudget) {
-                setBudgetForm({ open: true, budget: selectedBudget });
-              }
-            }}
-            onComplete={() => {
-              if (selectedBudget) {
-                setCompletingBudget(selectedBudget);
-              }
-            }}
-            onDelete={() => {
-              if (selectedBudget) {
-                setDeletingBudget(selectedBudget);
-              }
-            }}
-          />
-
           {stateLoading ? (
             <Box sx={{ display: "grid", gap: 2 }}>
               <Skeleton variant="rounded" height={290} />
@@ -549,6 +511,39 @@ export function DashboardView() {
                 canMutate={canMutate}
                 onRecordExpense={() => setExpenseForm({ open: true, expense: null })}
                 onPreview={() => setPreviewState({ open: true })}
+              />
+
+              <InstallPrompt />
+
+              <Box sx={{ display: "flex", gap: 1, flexWrap: "wrap" }}>
+                <RulebookButton />
+                <NeoButton tone="outline" size="small" onClick={() => setHistoryOpen(true)}>
+                  Riwayat Siklus
+                </NeoButton>
+              </Box>
+
+              <BudgetSelector
+                budgets={budgets}
+                activeBudgetId={activeBudgetId}
+                selectedBudget={selectedBudget}
+                periodRunning={periodRunning}
+                onSelect={selectBudget}
+                onCreate={() => setBudgetForm({ open: true, budget: null })}
+                onEdit={() => {
+                  if (selectedBudget) {
+                    setBudgetForm({ open: true, budget: selectedBudget });
+                  }
+                }}
+                onComplete={() => {
+                  if (selectedBudget) {
+                    setCompletingBudget(selectedBudget);
+                  }
+                }}
+                onDelete={() => {
+                  if (selectedBudget) {
+                    setDeletingBudget(selectedBudget);
+                  }
+                }}
               />
 
               <Box sx={{ display: "grid", gridTemplateColumns: { xs: "minmax(0, 1fr)", md: "repeat(2, minmax(0, 1fr))" }, gap: 2.5 }}>
@@ -582,6 +577,7 @@ export function DashboardView() {
               ) : null}
 
               {progressQuery.data ? <WeeklyRecapCard progress={progressQuery.data} /> : null}
+              {progressQuery.data ? <StickerBoard badges={progressQuery.data.badges} /> : null}
 
               <Box sx={{ display: "grid", gridTemplateColumns: { xs: "minmax(0, 1fr)", lg: "minmax(0, 1.15fr) minmax(0, 0.85fr)" }, gap: 2.5, alignItems: "start" }}>
                 <TimelineStrip timeline={stateQuery.data.timeline} referenceDate={today} />
@@ -611,8 +607,6 @@ export function DashboardView() {
                   />
                 )}
               </Box>
-
-              {progressQuery.data ? <StickerBoard badges={progressQuery.data.badges} /> : null}
             </Box>
           ) : null}
         </>
@@ -634,7 +628,6 @@ export function DashboardView() {
         }}
         onClose={() => setHistoryOpen(false)}
       />
-      <RulebookModal open={rulebookOpen} onClose={() => setRulebookOpen(false)} />
       <ExpenseFormModal
         open={expenseForm.open}
         expense={expenseForm.expense}
@@ -660,7 +653,15 @@ export function DashboardView() {
           setExpenseForm({ open: true, expense: null, initialAmount: amount });
         }}
       />
-      <ExpenseImpactDialog open={Boolean(impact)} impact={impact} onClose={() => setImpact(null)} />
+      <ExpenseImpactDialog
+        open={Boolean(impact)}
+        impact={impact}
+        onClose={() => setImpact(null)}
+        onRecordAnother={() => {
+          setImpact(null);
+          setExpenseForm({ open: true, expense: null });
+        }}
+      />
       <NeoConfirmModal
         open={Boolean(deletingExpense)}
         title="Hapus pengeluaran?"

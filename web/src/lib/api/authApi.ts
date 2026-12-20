@@ -21,6 +21,13 @@ export async function fetchMe(): Promise<User> {
   return response.data.data.user;
 }
 
+export async function fetchSession(): Promise<User | null> {
+  const response = await apiClient.get<Envelope<{ authenticated: boolean; user: User | null }>>(
+    "/api/v1/auth/session",
+  );
+  return response.data.data.authenticated ? response.data.data.user : null;
+}
+
 export async function changePassword(currentPassword: string, newPassword: string): Promise<MessageResult> {
   const response = await apiClient.post<Envelope<MessageResult>>("/api/v1/auth/change-password", {
     currentPassword,

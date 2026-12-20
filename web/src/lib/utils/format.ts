@@ -97,8 +97,8 @@ export const ACTIVE_DAYS_LABELS: Record<string, string> = {
 };
 
 export const ALLOCATION_MODE_LABELS: Record<string, string> = {
-  CARRY_FORWARD: "Carry Forward",
-  REBALANCE: "Rebalance",
+  CARRY_FORWARD: "Bawa sisa (Carry Forward)",
+  REBALANCE: "Bagi ulang (Rebalance)",
 };
 
 export const STATUS_LABELS: Record<string, string> = {
@@ -162,7 +162,7 @@ export const GOAL_STATUS_LABELS: Record<string, string> = {
 export const PACE_LABELS: Record<string, string> = {
   ON_TRACK: "Sesuai Laju",
   AT_RISK: "Laju Waspada",
-  OVER: "Melebihi Pool",
+  OVER: "Melebihi Jatah",
 };
 
 export function scheduleSummary(frequency: string, interval: number): string {

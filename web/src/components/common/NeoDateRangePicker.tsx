@@ -5,6 +5,8 @@ import { useId, useState } from "react";
 import Box from "@mui/material/Box";
 import Popover from "@mui/material/Popover";
 import Typography from "@mui/material/Typography";
+import { useTheme } from "@mui/material/styles";
+import useMediaQuery from "@mui/material/useMediaQuery";
 
 import { NeoButton } from "@/components/common/NeoButton";
 import { DateCalendar } from "@/components/common/datePicker/DateCalendar";
@@ -56,6 +58,8 @@ export function NeoDateRangePicker({
   clearLabel = "Hapus rentang",
   presets = [],
 }: NeoDateRangePickerProps) {
+  const theme = useTheme();
+  const isCompact = useMediaQuery(theme.breakpoints.down("sm"));
   const helperId = useId();
   const dialogTitleId = useId();
   const [anchorEl, setAnchorEl] = useState<HTMLDivElement | null>(null);
@@ -139,6 +143,65 @@ export function NeoDateRangePicker({
 
   const previewHover = draftStart && !draftEnd ? (hoverDate ?? activeDate) : null;
 
+  const pickerPanel = (
+    <>
+      {resolvedPresets.length > 0 ? (
+        <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1, mb: 1.5 }}>
+          {resolvedPresets.map((preset) => (
+            <NeoButton key={preset.label} tone="outline" size="small" onClick={() => applyResolvedRange(preset.range)}>
+              {preset.label}
+            </NeoButton>
+          ))}
+        </Box>
+      ) : null}
+      <DateCalendar
+        month={viewMonth}
+        onMonthChange={setViewMonth}
+        activeDate={activeDate}
+        onActiveDateChange={setActiveDate}
+        onSelect={handleSelect}
+        rangeStart={draftStart}
+        rangeEnd={draftEnd}
+        hoverDate={previewHover}
+        onHoverDate={setHoverDate}
+        min={min}
+        max={max}
+        labelledBy={dialogTitleId}
+      />
+      <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 1, mt: 1.5 }}>
+        <Typography variant="body2" color="text.secondary" sx={{ fontWeight: 700, fontSize: "0.78rem" }}>
+          {draftStart && !draftEnd
+            ? "Pilih tanggal akhir."
+            : draftStart && draftEnd
+              ? "Rentang dipilih."
+              : "Pilih tanggal mulai."}
+        </Typography>
+        <Box sx={{ display: "flex", gap: 1 }}>
+          {canClear ? (
+            <NeoButton tone="outline" size="small" onClick={handleClear}>
+              {clearLabel}
+            </NeoButton>
+          ) : null}
+          <NeoButton tone="outline" size="small" onClick={closePicker}>
+            Tutup
+          </NeoButton>
+        </Box>
+      </Box>
+    </>
+  );
+
+  const panelSx = {
+    width: { xs: "100%", sm: 360 },
+    maxWidth: "100%",
+    p: 2,
+    border: "2.5px solid",
+    borderColor: "text.primary",
+    borderRadius: `${tokens.radius.lg}px`,
+    backgroundColor: "background.paper",
+    boxShadow: tokens.shadows.lg,
+    overflow: "auto",
+  } as const;
+
   return (
     <Box
       ref={setAnchorEl}
@@ -189,76 +252,36 @@ export function NeoDateRangePicker({
           {helperText}
         </Typography>
       ) : null}
-      <Popover
-        open={open}
-        anchorEl={anchorEl}
-        onClose={closePicker}
-        anchorOrigin={{ vertical: "bottom", horizontal: "left" }}
-        transformOrigin={{ vertical: "top", horizontal: "left" }}
-        marginThreshold={8}
-        slotProps={{
-          paper: {
-            role: "dialog",
-            "aria-modal": false,
-            "aria-labelledby": dialogTitleId,
-            sx: {
-              width: { xs: "min(340px, calc(100vw - 16px))", sm: 360 },
-              maxWidth: "calc(100vw - 16px)",
-              mt: 1,
-              p: 2,
-              border: "2.5px solid",
-              borderColor: "text.primary",
-              borderRadius: `${tokens.radius.lg}px`,
-              backgroundColor: "background.paper",
-              boxShadow: tokens.shadows.lg,
-              overflow: "auto",
-            },
-          },
-        }}
-      >
-        {resolvedPresets.length > 0 ? (
-          <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1, mb: 1.5 }}>
-            {resolvedPresets.map((preset) => (
-              <NeoButton key={preset.label} tone="outline" size="small" onClick={() => applyResolvedRange(preset.range)}>
-                {preset.label}
-              </NeoButton>
-            ))}
-          </Box>
-        ) : null}
-        <DateCalendar
-          month={viewMonth}
-          onMonthChange={setViewMonth}
-          activeDate={activeDate}
-          onActiveDateChange={setActiveDate}
-          onSelect={handleSelect}
-          rangeStart={draftStart}
-          rangeEnd={draftEnd}
-          hoverDate={previewHover}
-          onHoverDate={setHoverDate}
-          min={min}
-          max={max}
-          labelledBy={dialogTitleId}
-        />
-        <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 1, mt: 1.5 }}>
-          <Typography variant="body2" color="text.secondary" sx={{ fontWeight: 700, fontSize: "0.78rem" }}>
-            {draftStart && !draftEnd
-              ? "Pilih tanggal akhir."
-              : draftStart && draftEnd
-                ? "Rentang dipilih."
-                : "Pilih tanggal mulai."}
-          </Typography>
-          <Box sx={{ display: "flex", gap: 1 }}>
-            {canClear ? (
-              <NeoButton tone="outline" size="small" onClick={handleClear}>
-                {clearLabel}
-              </NeoButton>
-            ) : null}
-            <NeoButton tone="outline" size="small" onClick={closePicker}>
-              Tutup
-            </NeoButton>
-          </Box>
+      {open && isCompact ? (
+        <Box
+          role="dialog"
+          aria-modal={false}
+          aria-labelledby={dialogTitleId}
+          sx={{ ...panelSx, mt: 1.5 }}
+        >
+          {pickerPanel}
         </Box>
-      </Popover>
+      ) : null}
+      {!isCompact ? (
+        <Popover
+          open={open}
+          anchorEl={anchorEl}
+          onClose={closePicker}
+          anchorOrigin={{ vertical: "bottom", horizontal: "left" }}
+          transformOrigin={{ vertical: "top", horizontal: "left" }}
+          marginThreshold={8}
+          slotProps={{
+            paper: {
+              role: "dialog",
+              "aria-modal": false,
+              "aria-labelledby": dialogTitleId,
+              sx: { ...panelSx, mt: 1 },
+            },
+          }}
+        >
+          {pickerPanel}
+        </Popover>
+      ) : null}
     </Box>
   );
 }

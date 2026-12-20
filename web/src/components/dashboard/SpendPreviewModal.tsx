@@ -12,7 +12,7 @@ import { NeoCurrencyInput } from "@/components/common/NeoCurrencyInput";
 import { NeoModal } from "@/components/common/NeoModal";
 import { previewExpense } from "@/lib/api/budgetApi";
 import { getErrorMessage } from "@/lib/api/client";
-import { PACE_LABELS, formatIDR } from "@/lib/utils/format";
+import { PACE_LABELS, formatIDR, formatShortDate } from "@/lib/utils/format";
 import { tokens } from "@/theme/tokens";
 import type { PreviewPace, PreviewResult } from "@/types/api";
 
@@ -81,16 +81,15 @@ function PreviewContent({
           <NeoButton tone="outline" onClick={onClose} disabled={loading}>
             Tutup
           </NeoButton>
-          <NeoButton
-            onClick={() => {
-              if (canRecord && typeof amount === "number") {
-                onRecord(amount);
-              }
-            }}
-            disabled={!canRecord || loading}
-          >
-            Catat sebagai Pengeluaran
-          </NeoButton>
+          {canRecord && typeof amount === "number" ? (
+            <NeoButton onClick={() => onRecord(amount)} disabled={loading}>
+              Catat sebagai Pengeluaran
+            </NeoButton>
+          ) : (
+            <NeoButton onClick={() => void handlePreview()} disabled={loading}>
+              {loading ? "Menghitung..." : "Lihat Dampak"}
+            </NeoButton>
+          )}
         </>
       }
     >
@@ -116,11 +115,6 @@ function PreviewContent({
           required
           autoFocus
         />
-        <Box>
-          <NeoButton tone="secondary" onClick={() => void handlePreview()} disabled={loading || !budgetId}>
-            {loading ? "Menghitung..." : "Lihat Dampak"}
-          </NeoButton>
-        </Box>
         <Box aria-live="polite" role="status" sx={{ minHeight: 24 }}>
           {preview ? <PreviewResultPanel result={preview.result} /> : null}
         </Box>
@@ -159,7 +153,7 @@ function PreviewResultPanel({ result }: { result: PreviewResult }) {
       </Typography>
       {result.nextActiveDay ? (
         <Typography variant="body2">
-          Jatah hari aktif berikutnya ({result.nextActiveDay.date}):{" "}
+          Jatah hari aktif berikutnya ({formatShortDate(result.nextActiveDay.date)}):{" "}
           {formatIDR(result.nextActiveDay.allocationBefore)} →{" "}
           <strong>{formatIDR(result.nextActiveDay.allocationAfter)}</strong>
         </Typography>

@@ -2,6 +2,7 @@
 
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
+import { useTheme } from "@mui/material/styles";
 
 import { NeoBadge, type BadgeTone } from "@/components/common/NeoBadge";
 import { NeoButton } from "@/components/common/NeoButton";
@@ -24,6 +25,18 @@ const statusTone: Record<BudgetState["status"], BadgeTone> = {
 };
 
 export function SafeToSpendHero({ state, canMutate, onRecordExpense, onPreview }: SafeToSpendHeroProps) {
+  const theme = useTheme();
+  const isDark = theme.palette.mode === "dark";
+  const isCompleted = state.status === "COMPLETED";
+  const heroBackground = isCompleted
+    ? isDark
+      ? tokens.colors.gray.dark
+      : tokens.colors.gray.light
+    : theme.palette.primary.main;
+  const heroInk = isCompleted ? theme.palette.text.primary : ON_COLOR_INK;
+  const tileBackground = isDark ? tokens.colors.surface.dark : "#FFFFFF";
+  const tileInk = isDark ? theme.palette.text.primary : ON_COLOR_INK;
+  const tileBorder = isDark ? "#FFFFFF" : "#000000";
   const deficit = state.deficit > 0 || state.remainingBudget < 0;
   const tiles = [
     { label: "Jatah hari ini", value: state.todayAllocation },
@@ -36,9 +49,9 @@ export function SafeToSpendHero({ state, canMutate, onRecordExpense, onPreview }
       component="section"
       aria-labelledby="hero-title"
       sx={{
-        backgroundColor: tokens.colors.yellow[state.status === "COMPLETED" ? "light" : "light"],
-        color: ON_COLOR_INK,
-        border: `3px solid ${ON_COLOR_INK}`,
+        backgroundColor: heroBackground,
+        color: heroInk,
+        border: `3px solid ${heroInk}`,
         borderRadius: "16px",
         boxShadow: tokens.shadows.xl,
         p: { xs: 2.5, sm: 3.5 },
@@ -47,10 +60,10 @@ export function SafeToSpendHero({ state, canMutate, onRecordExpense, onPreview }
     >
       <Box sx={{ display: "flex", justifyContent: "space-between", gap: 2, alignItems: "flex-start", flexWrap: "wrap" }}>
         <Box>
-          <Typography variant="overline" id="hero-title" sx={{ color: ON_COLOR_INK }}>
+          <Typography variant="overline" id="hero-title" sx={{ color: heroInk }}>
             {formatLongDate(state.referenceDate)}
           </Typography>
-          <Typography component="p" sx={{ fontWeight: 800, fontSize: "0.95rem", mt: 0.5, color: ON_COLOR_INK }}>
+          <Typography component="p" sx={{ fontWeight: 800, fontSize: "0.95rem", mt: 0.5, color: heroInk }}>
             Sisa aman hari ini
           </Typography>
         </Box>
@@ -71,7 +84,7 @@ export function SafeToSpendHero({ state, canMutate, onRecordExpense, onPreview }
           letterSpacing: "-0.04em",
           lineHeight: 1.02,
           mt: 2,
-          color: ON_COLOR_INK,
+          color: heroInk,
           overflowWrap: "anywhere",
           fontVariantNumeric: "tabular-nums",
         }}
@@ -82,12 +95,12 @@ export function SafeToSpendHero({ state, canMutate, onRecordExpense, onPreview }
       <Box
         sx={{
           mt: 2,
-          border: "2px dashed #FFFFFF",
+          border: `2px dashed ${heroInk}`,
           borderRadius: "10px",
           p: 1.5,
           fontWeight: 600,
           fontSize: "0.85rem",
-          color: ON_COLOR_INK,
+          color: heroInk,
           backgroundColor: "rgba(0, 0, 0, 0.04)",
         }}
       >
@@ -108,11 +121,15 @@ export function SafeToSpendHero({ state, canMutate, onRecordExpense, onPreview }
           <Box
             key={tile.label}
             sx={{
-              backgroundColor: tile.danger ? tokens.colors.coral.light : "#FFFFFF",
-              color: ON_COLOR_INK,
-              border: "2px solid #000000",
+              backgroundColor: tile.danger
+                ? isDark
+                  ? tokens.colors.coral.dark
+                  : tokens.colors.coral.light
+                : tileBackground,
+              color: tile.danger ? ON_COLOR_INK : tileInk,
+              border: `2px solid ${tile.danger ? "#000000" : tileBorder}`,
               borderRadius: "12px",
-              boxShadow: tokens.shadows.sm,
+              boxShadow: isDark ? "2px 2px 0 #FFFFFF" : tokens.shadows.sm,
               p: 1.5,
             }}
           >
@@ -138,14 +155,37 @@ export function SafeToSpendHero({ state, canMutate, onRecordExpense, onPreview }
           title="Pintasan keyboard: N"
         >
           Catat Pengeluaran
+          <Box
+            component="kbd"
+            aria-hidden="true"
+            sx={{
+              display: { xs: "none", sm: "inline-flex" },
+              alignItems: "center",
+              justifyContent: "center",
+              ml: 1,
+              px: 0.6,
+              minWidth: 22,
+              minHeight: 22,
+              borderRadius: "6px",
+              border: "1.5px solid #FFFFFF",
+              backgroundColor: "#FFFFFF",
+              color: "#000000",
+              fontFamily: tokens.fonts.mono,
+              fontSize: "0.7rem",
+              fontWeight: 800,
+              lineHeight: 1,
+            }}
+          >
+            N
+          </Box>
         </NeoButton>
         {onPreview ? (
           <NeoButton tone="outline" onClick={onPreview} disabled={!canMutate}>
-            Cek Boleh Belanja?
+            Boleh Belanja?
           </NeoButton>
         ) : null}
         {!canMutate ? (
-          <Typography variant="body2" sx={{ color: ON_COLOR_INK, fontWeight: 700 }}>
+          <Typography variant="body2" sx={{ color: heroInk, fontWeight: 700 }}>
             Periode sudah ditutup. Data hanya bisa dibaca dan diekspor.
           </Typography>
         ) : null}
