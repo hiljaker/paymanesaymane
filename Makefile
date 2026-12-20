@@ -10,7 +10,7 @@ WEB_DIR := web
 PNPM ?= pnpm
 TEST_DATABASE_URL ?= postgres://paymanesaymane:paymanesaymane@localhost:5432/paymanesaymane_test?sslmode=disable
 
-.PHONY: help hooks db-up db-down db-reset test-db-create api-run api-build api-fmt \
+.PHONY: help test-load test-browser obs-up hooks db-up db-down db-reset test-db-create api-run api-build api-fmt \
 	api-fmt-check api-vet api-lint api-test api-cover api-test-integration api-sqlc \
 	migrate-up migrate-down migrate-status \
 	web-install web-lint web-typecheck web-test web-build web-verify \
@@ -120,3 +120,11 @@ seed: ## Isi data demo sintetis (idempoten; memuat .env)
 
 test-e2e: db-up ## E2E API terhadap server hidup (butuh PostgreSQL lokal)
 	./scripts/e2e-api.sh
+test-load: ## Load test API terhadap server hidup (LOAD_BASE_URL default localhost:8080)
+	./scripts/load-test.sh $(LOAD_ARGS)
+
+test-browser: ## Playwright E2E + axe (butuh web/API hidup; E2E_WEB_URL default localhost:3000)
+	./scripts/e2e-browser.sh $(E2E_ARGS)
+
+obs-up: ## Jalankan API + Prometheus opsional via Docker Compose profile observability
+	$(COMPOSE) -f docker-compose.yml -f docker-compose.observability.yml --profile observability up -d --build

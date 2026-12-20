@@ -1,0 +1,29 @@
+services:
+  api:
+    profiles: ["observability"]
+    build:
+      context: ./api
+      dockerfile: Dockerfile
+    environment:
+      ENV: development
+      PORT: "8080"
+      DATABASE_URL: postgres://paymanesaymane:paymanesaymane@db:5432/paymanesaymane?sslmode=disable
+      MIGRATIONS_DATABASE_URL: postgres://paymanesaymane:paymanesaymane@db:5432/paymanesaymane?sslmode=disable
+      AUTO_MIGRATE: "true"
+      SESSION_SECRET: local-observability-session-secret-32-byte
+      ALLOWED_ORIGINS: http://localhost:3000
+      RUN_WORKER: "true"
+    ports:
+      - "8080:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+  prometheus:
+    profiles: ["observability"]
+    image: prom/prometheus:v3.7.0
+    volumes:
+      - ./observability/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    ports:
+      - "9090:9090"
+    depends_on:
+      - api
