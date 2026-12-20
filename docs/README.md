@@ -18,7 +18,7 @@ satu angka jujur untuk dibelanjakan hari ini, dihitung deterministik dari fakta 
 9. [BRD](08-brd.md), [PRD](09-prd.md), [SRS](10-srs.md)
 10. [Arsitektur](11-architecture.md), [Data model](12-data-model.md), [API](13-api.md)
 11. [Test strategy](14-test-strategy.md), [Acceptance](15-acceptance.md), [Runbook](16-runbook.md)
-12. [Case study](17-case-study.md), [ADR](adr/), [Referensi](99-references.md)
+12. [Case study](17-case-study.md), [Laporan performa](performance-report.md), [Security review](security-review.md), [Visual QA](visual-qa.md), [ADR](adr/), [Referensi](99-references.md)
 
 ## Status dokumen
 
@@ -35,14 +35,17 @@ satu angka jujur untuk dibelanjakan hari ini, dihitung deterministik dari fakta 
 | `08-brd.md` | Business requirements | reviewed |
 | `09-prd.md` | Product requirements | reviewed |
 | `10-srs.md` | System requirements | reviewed |
-| `11-architecture.md` | Arsitektur sistem | draft (M7) |
-| `12-data-model.md` | Schema dan relasi | draft (M7) |
-| `13-api.md` | Kontrak API | draft (M7) |
-| `14-test-strategy.md` | Strategi tes | draft (M7) |
-| `15-acceptance.md` | Skenario acceptance | draft (M7) |
-| `16-runbook.md` | Operasi & insiden | draft (M7) |
-| `17-case-study.md` | Cerita portofolio berbasis bukti | draft (M7) |
+| `11-architecture.md` | Arsitektur sistem | reviewed |
+| `12-data-model.md` | Schema dan relasi | reviewed |
+| `13-api.md` | Kontrak API | reviewed |
+| `14-test-strategy.md` | Strategi tes | reviewed |
+| `15-acceptance.md` | Skenario acceptance | reviewed |
+| `16-runbook.md` | Operasi & insiden | reviewed |
+| `17-case-study.md` | Cerita portofolio berbasis bukti | reviewed |
 | `accessibility-checklist.md` | Checklist WCAG 2.1 AA & hasil axe | reviewed |
+| `performance-report.md` | Benchmark engine, load test, audit bundle | reviewed |
+| `security-review.md` | Kontrol keamanan & hasil scan | reviewed |
+| `visual-qa.md` | Screenshot & checklist visual | reviewed |
 | `adr/` | Keputusan teknis | accepted/proposed |
 | `99-references.md` | Sumber riset | reviewed |
 
