@@ -14,7 +14,7 @@ TEST_DATABASE_URL ?= postgres://paymanesaymane:paymanesaymane@localhost:5432/pay
 	api-fmt-check api-vet api-lint api-test api-cover api-test-integration api-sqlc \
 	migrate-up migrate-down migrate-status \
 	web-install web-lint web-typecheck web-test web-build web-verify \
-	openapi-lint verify ci security test-integration
+	openapi-lint verify ci security test-integration seed test-e2e
 
 help: ## Tampilkan daftar target
 	@awk 'BEGIN {FS = ":.*## ";} /^[a-zA-Z0-9_-]+:.*## / {printf "  \033[36m%-24s\033[0m %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -114,3 +114,9 @@ security: ## Secret scan, SAST, dan vulnerability scan
 	cd $(API_DIR) && govulncheck ./...
 
 test-integration: test-db-create api-test-integration ## Integration test lengkap dengan DB test
+
+seed: ## Isi data demo sintetis (idempoten; memuat .env)
+	@set -a; if [ -f .env ]; then . ./.env; fi; set +a; cd $(API_DIR) && go run ./cmd/seed
+
+test-e2e: db-up ## E2E API terhadap server hidup (butuh PostgreSQL lokal)
+	./scripts/e2e-api.sh
