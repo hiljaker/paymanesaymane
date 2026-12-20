@@ -23,4 +23,4 @@
 ## Batasan
 
 - Load test adalah pengukuran lokal satu mesin, bukan SLA produksi.
-- Playwright belum dijalankan di CI (hanya lokal) karena kebutuhan browser/service; dapat ditambahkan job terjadwal.
+- Playwright belum dijalankan di CI (hanya lokal/produksi) karena kebutuhan browser/service; smoke test produksi 2026-12-20 lulus 2/2 terhadap https://paymanesaymane.vercel.app.

@@ -67,6 +67,10 @@ Mulai dari [docs/README.md](docs/README.md). Dokumen kunci:
 - [Case study](docs/17-case-study.md) · [Laporan performa](docs/performance-report.md) · [Security review](docs/security-review.md)
 - [Visual QA & screenshot](docs/visual-qa.md) · [Checklist aksesibilitas](docs/accessibility-checklist.md)
 
-## Status
+## Deploy publik
 
-Sprint 1–7 selesai di `main`; deploy publik (Neon + Render + Vercel) menunggu kredensial akun pengguna (lihat runbook).
+- Web: https://paymanesaymane.vercel.app
+- API: https://paymanesaymane-api.onrender.com (`/healthz`, `/readyz`, `/metrics`)
+- Database: Neon PostgreSQL; smoke test Playwright + axe terhadap URL produksi lulus 2/2.
+
+Sprint 1–8 selesai.

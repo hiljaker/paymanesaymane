@@ -33,7 +33,14 @@ Generate VAPID keypair (base64url) sebelum deploy, misalnya via `web-push`/Go he
 - Terpisah: jalankan image API dengan command `/usr/local/bin/worker`.
 - Worker tick 30 detik; daily close mengikuti `dailyCloseTime` pengguna, bill reminder H-N pada 09:00 lokal, weekly recap Senin 08:00 lokal; quiet hours dihormati; log unik mencegah kirim ganda.
 
-## Deploy target (langkah saat kredensial tersedia)
+## Deploy publik (sudah aktif)
+
+- Web: https://paymanesaymane.vercel.app (Vercel, root directory `web`).
+- API + worker: https://paymanesaymane-api.onrender.com (Render Docker service, `AUTO_MIGRATE=true`, `RUN_WORKER=true`).
+- Database: Neon PostgreSQL.
+- `ALLOWED_ORIGINS`/`APP_BASE_URL` = `https://paymanesaymane.vercel.app`; `NEXT_PUBLIC_API_URL` = `https://paymanesaymane-api.onrender.com`.
+
+## Langkah deploy (referensi / redeploy)
 
 1. **Neon**: buat project/database, ambil connection string `DATABASE_URL` + `MIGRATIONS_DATABASE_URL`; migrasi berjalan otomatis via `AUTO_MIGRATE=true` atau jalankan binary `/usr/local/bin/migrate up`.
 2. **Render**: deploy Docker service dari `api/Dockerfile`, set env production (`ENV=production`, `SESSION_SECRET` acak 32+ byte, `ALLOWED_ORIGINS=https://<domain-vercel>`, `DATABASE_URL`, `RUN_WORKER=true`, VAPID, Resend opsional, `APP_BASE_URL`). Health check `/healthz`; siapkan `/readyz` untuk DB.

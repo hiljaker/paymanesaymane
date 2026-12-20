@@ -33,3 +33,5 @@ web/.vercel/
 # Logs
 *.log
 web/blob-report/
+
+.vercel/

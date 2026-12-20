@@ -30,8 +30,14 @@ Anggaran bulanan statis mudah rusak oleh pengeluaran yang tidak merata. PayManeS
 - Upaya awal memakai excelize v2.10.0 ditolak govulncheck (10 CVE); upgrade ke v2.11.1 menyelesaikan tanpa mengubah kode parser.
 - Pengukuran nyata lebih dipercaya daripada asumsi: Playwright/axe menemukan isu yang lolos dari unit test, dan benchmark menunjukkan target performa terlampaui jauh.
 
+## Deploy publik
+
+- Web: https://paymanesaymane.vercel.app
+- API: https://paymanesaymane-api.onrender.com (`/healthz`, `/readyz`, `/metrics`)
+- Database: Neon PostgreSQL (migrasi otomatis saat startup API).
+
 ## Keterbatasan
 
-- Deploy publik menunggu kredensial Neon/Render/Vercel (lihat runbook).
+- Deploy publik aktif: Vercel (web), Render (API + worker embedded), Neon (PostgreSQL); smoke test Playwright + axe lulus terhadap URL produksi.
 - Rate limiter & idempotency lock multi-instance memakai mekanisme per-proses; skala besar perlu Redis/DB lock transaksional.
 - OTel exporter opsional belum diaktifkan; uji screen reader manual dan penetrasi eksternal belum dilakukan.

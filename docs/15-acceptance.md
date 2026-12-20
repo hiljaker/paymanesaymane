@@ -1,6 +1,6 @@
 # Acceptance & Traceability
 
-> Status: reviewed · Verifikasi lokal 2026-12-20; deploy publik Sprint 8 tertunda kredensial.
+> Status: reviewed · Verifikasi lokal & produksi 2026-12-20
 
 ## Core loop & fitur v1
 
@@ -26,6 +26,6 @@
 
 ## Belum terverifikasi / di luar scope
 
-- Deploy publik (Neon/Render/Vercel) dan smoke test URL publik: menunggu kredensial/login milik pengguna (PMSM-64/65).
+- Deploy publik terverifikasi: web https://paymanesaymane.vercel.app, API https://paymanesaymane-api.onrender.com, database Neon; `/healthz` & `/readyz` 200; Playwright E2E + axe terhadap URL produksi 2/2 lulus (register → budget → quick-add → impact → Tutup Buku → settings).
 - Uji manual screen reader dan penetrasi eksternal.
 - OTel exporter (opsional di SRS) belum diimplementasikan.

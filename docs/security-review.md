@@ -24,7 +24,7 @@
 - `gitleaks detect --no-git --redact --config .gitleaks.toml`: lihat log `make security` (0 leak).
 - `gosec -quiet -exclude-dir=internal/repository/sqlcgen ./...`: 0 issue (exit 0).
 - `govulncheck ./...`: `No vulnerabilities found` setelah upgrade `excelize v2.11.1` dan `webpush-go v1.4.0`.
-- CI job **Security** hijau pada PR #3–#6.
+- CI job **Security** hijau pada PR #3–#7.
 
 ## Batasan yang diketahui
 
