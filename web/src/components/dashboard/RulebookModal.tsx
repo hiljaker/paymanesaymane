@@ -13,28 +13,29 @@ interface RulebookModalProps {
 
 const sections = [
   {
-    title: "Periode dan hari aktif",
-    body: "Periode anggaran inklusif dari tanggal mulai sampai tanggal selesai (maksimal 366 hari) dan harus punya minimal satu hari aktif. Hari aktif bisa Setiap hari, Senin–Jumat, Sabtu–Minggu, atau hari pilihan.",
+    question: "Kenapa sisa aman hari ini berubah?",
+    answer:
+      "Angka dihitung dari sisa anggaran setelah komitmen dan setoran target. Setiap pengeluaran, pembayaran tagihan, atau perubahan anggaran menghitung ulang angka hari ini dan hari aktif berikutnya.",
   },
   {
-    title: "Bawa sisa (Carry Forward)",
-    body: "Total anggaran dibagi ke hari aktif. Sisa jatah hari sebelumnya dibawa ke hari aktif berikutnya, dan sisa pembulatan diberikan ke hari aktif paling awal. Jumlah jatah dasar seluruh hari aktif sama persis dengan anggaran.",
+    question: "Apa beda Bawa sisa dan Bagi ulang?",
+    answer:
+      "Bawa sisa membawa jatah yang tidak dipakai ke hari aktif berikutnya. Bagi ulang membagi sisa anggaran ke semua hari aktif yang tersisa. Mode bisa diubah selama periode masih terbuka.",
   },
   {
-    title: "Bagi ulang (Rebalance)",
-    body: "Setiap hari aktif mendapat jatah sebesar sisa anggaran dibagi jumlah hari aktif yang tersisa (dibulatkan ke atas). Jatah harian adalah snapshot; jatah yang tidak dipakai tidak direservasi.",
+    question: "Kenapa sisa anggaran bisa defisit?",
+    answer:
+      "Pengeluaran boleh melebihi jatah hari ini. Defisit muncul di sisa anggaran, tetapi angka sisa aman hari ini tidak pernah negatif.",
   },
   {
-    title: "Defisit dan pengeluaran",
-    body: "Pengeluaran boleh melebihi jatah hari ini; itu valid dan tercatat sebagai defisit yang memengaruhi hari berikutnya. Angka aman dibelanjakan hari ini tidak pernah negatif; sisa anggaran boleh negatif.",
+    question: "Dari mana angka-angka ini berasal?",
+    answer:
+      "Database menyimpan fakta: anggaran, pengeluaran, tutup buku, komitmen, dan setoran target. Jatah harian, timeline, dan status selalu dihitung ulang oleh mesin anggaran yang sama.",
   },
   {
-    title: "Fakta vs turunan",
-    body: "Database hanya menyimpan fakta: anggaran, pengeluaran, tutup buku, komitmen, dan setoran target. Jatah harian, angka aman, defisit, timeline, dan status selalu dihitung ulang oleh mesin anggaran deterministik.",
-  },
-  {
-    title: "Pintasan keyboard",
-    body: "N membuka form Catat Pengeluaran dari dashboard. Ctrl/⌘ + Enter menyimpan form yang sedang terbuka. Esc menutup dialog. Semua tombol dan kalender juga dapat dioperasikan dengan Tab, panah, Home/End, PageUp/PageDown, dan Enter/Space.",
+    question: "Pintasan keyboard",
+    answer:
+      "N membuka Catat Pengeluaran. Ctrl/⌘ + Enter menyimpan form yang terbuka. Esc menutup dialog. Kalender bisa dioperasikan dengan panah, PageUp/PageDown, Home/End, Enter, dan Spasi.",
   },
 ];
 
@@ -54,7 +55,7 @@ export function RulebookModal({ open, onClose }: RulebookModalProps) {
       <Box sx={{ display: "grid", gap: 2 }}>
         {sections.map((section) => (
           <Box
-            key={section.title}
+            key={section.question}
             sx={{
               border: "2px dashed",
               borderColor: "text.primary",
@@ -63,10 +64,10 @@ export function RulebookModal({ open, onClose }: RulebookModalProps) {
             }}
           >
             <Typography variant="h4" component="h3">
-              {section.title}
+              {section.question}
             </Typography>
             <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
-              {section.body}
+              {section.answer}
             </Typography>
           </Box>
         ))}

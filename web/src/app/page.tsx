@@ -86,14 +86,13 @@ export default function LandingPage() {
                 transform: "rotate(-1.2deg)",
               }}
             >
-              batas aman
+              sisa aman hari ini
             </Box>{" "}
-            untuk setiap hari.
+            setiap hari.
           </Typography>
           <Typography variant="body1" color="text.secondary" sx={{ mt: 3, maxWidth: 580 }}>
             PayManeSayMane membagi anggaran ke hari-hari aktif, mengurangi komitmen mendatang dan setoran target lebih
-            dulu, lalu menghitung ulang setiap kali kamu mencatat pengeluaran. Satu angka: berapa yang aman
-            dibelanjakan hari ini.
+            dulu, lalu menghitung ulang setiap kali kamu mencatat pengeluaran. Satu angka: sisa aman hari ini.
           </Typography>
           <Box sx={{ display: "flex", gap: 2, flexWrap: "wrap", mt: 4 }}>
             <NeoButton component={NextLink} href={user ? "/dashboard" : "/auth/register"} size="large">
@@ -125,9 +124,9 @@ export default function LandingPage() {
         >
           <Box sx={{ display: "flex", justifyContent: "space-between", gap: 2, alignItems: "center" }}>
             <Typography variant="overline" sx={{ color: ON_COLOR_INK }}>
-              SENIN, 21 DESEMBER · CONTOH TAMPILAN
+              CONTOH TAMPILAN · HARI KE-3
             </Typography>
-            <NeoBadge tone="mint">Aman Berbelanja</NeoBadge>
+            <NeoBadge tone="mint">Sisa Aman</NeoBadge>
           </Box>
           <Typography variant="body2" sx={{ mt: 2, fontWeight: 700, color: ON_COLOR_INK }}>
             Sisa aman hari ini
@@ -162,9 +161,9 @@ export default function LandingPage() {
           </Box>
           <Box sx={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 1, mt: 2 }}>
             {[
-              { label: "Jatah hari ini", value: 33_334 },
+              { label: "Jatah", value: 33_334 },
               { label: "Terpakai", value: 30_000 },
-              { label: "Sisa anggaran", value: 70_000 },
+              { label: "Sisa", value: 70_000 },
             ].map((tile) => (
               <Box
                 key={tile.label}
@@ -177,7 +176,7 @@ export default function LandingPage() {
                   p: 1.25,
                 }}
               >
-                <Typography component="span" sx={{ display: "block", fontSize: "0.65rem", fontWeight: 800, letterSpacing: "0.05em" }}>
+                <Typography component="span" sx={{ display: "block", fontSize: "0.75rem", fontWeight: 800, letterSpacing: "0.03em" }}>
                   {tile.label.toUpperCase()}
                 </Typography>
                 <Typography
@@ -189,7 +188,14 @@ export default function LandingPage() {
               </Box>
             ))}
           </Box>
-          <Box sx={{ display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))", gap: 1, mt: 2 }}>
+          <Box
+            sx={{
+              display: "grid",
+              gridTemplateColumns: { xs: "repeat(2, minmax(0, 1fr))", sm: "repeat(4, minmax(0, 1fr))" },
+              gap: 1,
+              mt: 2,
+            }}
+          >
             {sampleTimeline.map((day) => (
               <Box
                 key={day.day}
@@ -202,12 +208,12 @@ export default function LandingPage() {
                   boxShadow: day.isToday ? tokens.shadows.md : tokens.shadows.xs,
                 }}
               >
-                <Typography component="span" sx={{ display: "block", fontWeight: 800, fontSize: "0.72rem" }}>
+                <Typography component="span" sx={{ display: "block", fontWeight: 800, fontSize: "0.75rem" }}>
                   {day.day}
                 </Typography>
                 <Typography
                   component="span"
-                  sx={{ display: "block", fontFamily: tokens.fonts.mono, fontSize: "0.68rem", fontWeight: 700 }}
+                  sx={{ display: "block", fontFamily: tokens.fonts.mono, fontSize: "0.75rem", fontWeight: 700 }}
                 >
                   {formatIDR(day.allocation)}
                 </Typography>
@@ -254,7 +260,7 @@ export default function LandingPage() {
               <Typography
                 variant="body1"
                 color="text.secondary"
-                sx={{ gridColumn: { xs: "1 / -1", md: "auto" }, pl: { xs: "56px", md: 0 }, maxWidth: 620 }}
+                sx={{ gridColumn: { xs: "1 / -1", md: "auto" }, pl: { xs: "56px", md: 0 }, maxWidth: 560 }}
               >
                 {item.body}
               </Typography>

@@ -38,11 +38,25 @@ export function SafeToSpendHero({ state, canMutate, onRecordExpense, onPreview }
   const tileInk = isDark ? theme.palette.text.primary : ON_COLOR_INK;
   const tileBorder = isDark ? "#FFFFFF" : "#000000";
   const deficit = state.deficit > 0 || state.remainingBudget < 0;
+  const remainingActiveDays = state.timeline.filter(
+    (day) => day.isEligible && day.date >= state.referenceDate,
+  ).length;
+  const useRemainingDaysTile = state.todaySpent === 0 && remainingActiveDays > 0;
   const tiles = [
-    { label: "Jatah hari ini", value: state.todayAllocation },
-    { label: "Terpakai hari ini", value: state.todaySpent },
-    { label: deficit ? "Defisit" : "Sisa anggaran", value: deficit ? state.deficit : state.remainingBudget, danger: deficit },
+    useRemainingDaysTile
+      ? { label: "Hari aktif tersisa", display: `${remainingActiveDays} hari`, danger: false }
+      : { label: "Jatah hari ini", display: formatIDR(state.todayAllocation), danger: false },
+    { label: "Terpakai hari ini", display: formatIDR(state.todaySpent), danger: false },
+    {
+      label: deficit ? "Defisit" : "Sisa anggaran",
+      display: formatIDR(deficit ? state.deficit : state.remainingBudget),
+      danger: deficit,
+    },
   ];
+  const noteText =
+    remainingActiveDays > 0
+      ? `${state.reservedAmount > 0 ? `Cadangan ${formatIDR(state.reservedAmount)} sudah dikurangkan. ` : ""}Sisa anggaran ${formatIDR(state.remainingBudget)} untuk ${remainingActiveDays} hari aktif tersisa; sisa aman hari ini ${formatIDR(state.safeToSpendToday)}. Defisit tidak membuat angka aman negatif.`
+      : "Tidak ada hari aktif tersisa dalam periode ini. Defisit tidak membuat angka aman negatif.";
 
   return (
     <Box
@@ -54,7 +68,7 @@ export function SafeToSpendHero({ state, canMutate, onRecordExpense, onPreview }
         border: `3px solid ${heroInk}`,
         borderRadius: "16px",
         boxShadow: tokens.shadows.xl,
-        p: { xs: 2.5, sm: 3.5 },
+        p: { xs: 2, sm: 3.5 },
         position: "relative",
       }}
     >
@@ -80,7 +94,7 @@ export function SafeToSpendHero({ state, canMutate, onRecordExpense, onPreview }
         sx={{
           fontFamily: tokens.fonts.mono,
           fontWeight: 700,
-          fontSize: "clamp(2.5rem, 9vw, 4.4rem)",
+          fontSize: "clamp(2rem, 9vw, 4.4rem)",
           letterSpacing: "-0.04em",
           lineHeight: 1.02,
           mt: 2,
@@ -104,16 +118,14 @@ export function SafeToSpendHero({ state, canMutate, onRecordExpense, onPreview }
           backgroundColor: "rgba(0, 0, 0, 0.04)",
         }}
       >
-        {state.reservedAmount > 0
-          ? `Sudah dikurangi komitmen dan setoran target ${formatIDR(state.reservedAmount)} sebelum jatah dibagi.`
-          : "Dihitung dari sisa anggaran dan pengeluaran aktual. Defisit tidak membuat angka aman negatif."}
+        {noteText}
       </Box>
 
       <Box
         sx={{
           display: "grid",
-          gridTemplateColumns: { xs: "1fr", sm: "repeat(3, minmax(0, 1fr))" },
-          gap: 1.25,
+          gridTemplateColumns: "repeat(3, minmax(0, 1fr))",
+          gap: { xs: 0.75, sm: 1.25 },
           mt: 2,
         }}
       >
@@ -129,18 +141,18 @@ export function SafeToSpendHero({ state, canMutate, onRecordExpense, onPreview }
               color: tile.danger ? ON_COLOR_INK : tileInk,
               border: `2px solid ${tile.danger ? "#000000" : tileBorder}`,
               borderRadius: "12px",
-              boxShadow: isDark ? "2px 2px 0 #FFFFFF" : tokens.shadows.sm,
-              p: 1.5,
+              boxShadow: tokens.shadows.sm,
+              p: { xs: 1, sm: 1.5 },
             }}
           >
-            <Typography component="span" sx={{ display: "block", fontSize: "0.66rem", fontWeight: 800, letterSpacing: "0.05em", textTransform: "uppercase", textAlign: "right" }}>
+            <Typography component="span" sx={{ display: "block", fontSize: { xs: "0.72rem", sm: "0.75rem" }, lineHeight: 1.15, fontWeight: 800, letterSpacing: "0.03em", textTransform: "uppercase", textAlign: "right" }}>
               {tile.label}
             </Typography>
             <Typography
               component="span"
-              sx={{ display: "block", fontFamily: tokens.fonts.mono, fontWeight: 700, fontSize: { xs: "1.05rem", sm: "1rem" }, mt: 0.5, textAlign: "right", fontVariantNumeric: "tabular-nums" }}
+              sx={{ display: "block", fontFamily: tokens.fonts.mono, fontWeight: 700, fontSize: { xs: "0.72rem", sm: "1rem" }, lineHeight: 1.2, mt: 0.5, textAlign: "right", fontVariantNumeric: "tabular-nums", overflowWrap: "anywhere" }}
             >
-              {formatIDR(tile.value)}
+              {tile.display}
             </Typography>
           </Box>
         ))}

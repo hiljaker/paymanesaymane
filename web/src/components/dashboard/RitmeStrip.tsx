@@ -33,7 +33,7 @@ function dayState(day: DayState, referenceDate: string): DayVisual {
   if (day.hasExpense) {
     return {
       label: isToday ? "hari ini ada pengeluaran" : "ada pengeluaran",
-      shortLabel: "Belanja",
+      shortLabel: "Ada",
       background: tokens.colors.yellow.light,
       color: ON_COLOR_INK,
     };
@@ -43,7 +43,7 @@ function dayState(day: DayState, referenceDate: string): DayVisual {
   }
   return {
     label: isToday ? "hari ini" : "belum ditinjau",
-    shortLabel: isToday ? "Hari ini" : "Belum",
+    shortLabel: isToday ? "Hari" : "Belum",
     background: "transparent",
     color: "text.secondary",
   };
@@ -143,7 +143,7 @@ export function RitmeStrip({ week, referenceDate }: RitmeStripProps) {
               >
                 {day.date.slice(8)}
               </Typography>
-              <Typography component="span" sx={{ fontSize: "0.68rem", fontWeight: 800, lineHeight: 1.15 }}>
+              <Typography component="span" sx={{ fontSize: "0.72rem", fontWeight: 800, lineHeight: 1.15 }}>
                 {state.shortLabel}
               </Typography>
             </Box>
@@ -157,7 +157,7 @@ export function RitmeStrip({ week, referenceDate }: RitmeStripProps) {
           : `${remaining} hari lagi untuk mencapai target minggu rapi.`}
       </Typography>
       <Typography variant="caption" color="text.secondary" component="p" sx={{ mt: "auto" }}>
-        Tutup = sudah ditinjau · Belanja = ada pengeluaran · Lewat = terlewat · Libur = bukan hari aktif
+        Tutup = sudah ditinjau · Ada = ada pengeluaran · Lewat = terlewat · Libur = bukan hari aktif
       </Typography>
     </Box>
   );

@@ -14,7 +14,7 @@ import { NeoBadge } from "@/components/common/NeoBadge";
 import { NeoButton } from "@/components/common/NeoButton";
 import { NeoDateRangePicker, type DateRangePreset } from "@/components/common/NeoDateRangePicker";
 import { type DateRange, isCompleteDateRange, monthEnd, monthStart } from "@/lib/utils/dateRange";
-import { addDays, categoryLabel, EXPENSE_CATEGORIES, formatIDR, formatShortDate } from "@/lib/utils/format";
+import { addDays, categoryLabel, EXPENSE_CATEGORIES, formatCompactDate, formatIDR, formatShortDate } from "@/lib/utils/format";
 import type { Expense, ExpenseCategory } from "@/types/api";
 import { tokens } from "@/theme/tokens";
 
@@ -45,6 +45,7 @@ export function ExpenseList({
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState<ExpenseCategory | "ALL">("ALL");
   const [dateRange, setDateRange] = useState<DateRange>({ start: "", end: "" });
+  const [showDateFilter, setShowDateFilter] = useState(false);
   const [showAll, setShowAll] = useState(false);
 
   const sorted = useMemo(
@@ -88,6 +89,7 @@ export function ExpenseList({
     setQuery("");
     setCategory("ALL");
     setDateRange({ start: "", end: "" });
+    setShowDateFilter(false);
   };
 
   return (
@@ -150,18 +152,38 @@ export function ExpenseList({
               ))}
             </TextField>
           </Box>
-          <NeoDateRangePicker
-            labelStart="Dari tanggal"
-            labelEnd="Sampai tanggal"
-            value={dateRange}
-            onChange={setDateRange}
-            min={periodStartDate}
-            max={periodEndDate}
-            allowEmpty
-            clearLabel="Hapus tanggal"
-            presets={FILTER_RANGE_PRESETS}
-          />
-          {hasActiveFilter ? (
+          <Box sx={{ display: "flex", gap: 1, alignItems: "center", flexWrap: "wrap" }}>
+            <NeoButton
+              tone="outline"
+              size="small"
+              aria-expanded={showDateFilter}
+              aria-controls="expense-date-filter"
+              onClick={() => setShowDateFilter((value) => !value)}
+            >
+              {showDateFilter ? "Tutup filter tanggal" : hasDateFilter ? "Ubah filter tanggal" : "Filter tanggal"}
+            </NeoButton>
+            {hasDateFilter ? (
+              <Typography variant="body2" color="text.secondary" sx={{ fontWeight: 700 }}>
+                {formatCompactDate(dateRange.start)}–{formatCompactDate(dateRange.end)}
+              </Typography>
+            ) : null}
+          </Box>
+          {showDateFilter ? (
+            <Box id="expense-date-filter">
+              <NeoDateRangePicker
+                labelStart="Dari tanggal"
+                labelEnd="Sampai tanggal"
+                value={dateRange}
+                onChange={setDateRange}
+                min={periodStartDate}
+                max={periodEndDate}
+                allowEmpty
+                clearLabel="Hapus tanggal"
+                presets={FILTER_RANGE_PRESETS}
+              />
+            </Box>
+          ) : null}
+          {hasActiveFilter && filtered.length > 0 ? (
             <Box sx={{ display: "flex", justifyContent: "flex-start" }}>
               <NeoButton tone="outline" size="small" onClick={resetFilters}>
                 Reset filter

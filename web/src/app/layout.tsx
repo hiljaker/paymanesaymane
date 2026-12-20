@@ -63,7 +63,7 @@ export default function RootLayout({ children }: RootLayoutProps) {
         <script
           dangerouslySetInnerHTML={{
             __html:
-              "(function(){try{var s=localStorage.getItem('pmsm_theme');var d=s==='dark'||((s===null||s==='system')&&window.matchMedia('(prefers-color-scheme: dark)').matches);document.documentElement.style.colorScheme=d?'dark':'light';document.documentElement.style.backgroundColor=d?'#121214':'#FFFDF7';}catch(e){}})();",
+              "(function(){try{var s=localStorage.getItem('pmsm_theme');var d=s==='dark'||((s===null||s==='system')&&window.matchMedia('(prefers-color-scheme: dark)').matches);document.documentElement.style.colorScheme=d?'dark':'light';document.documentElement.style.backgroundColor=d?'#121214':'#FFFDF7';document.documentElement.dataset.theme=d?'dark':'light';}catch(e){}})();",
           }}
         />
       </head>

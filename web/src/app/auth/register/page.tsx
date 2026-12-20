@@ -18,13 +18,14 @@ import Typography from "@mui/material/Typography";
 
 import { AuthShell } from "@/components/auth/AuthShell";
 import { NeoButton } from "@/components/common/NeoButton";
+import { NeoPasswordField } from "@/components/common/NeoPasswordField";
 import { loginUser, registerUser } from "@/lib/api/authApi";
 import { getErrorMessage } from "@/lib/api/client";
 import { meQueryKey } from "@/lib/hooks/useMe";
 
 const registerSchema = z
   .object({
-    email: z.string().email("Format email tidak valid."),
+    email: z.string().trim().min(1, "Email wajib diisi.").email("Format email tidak valid."),
     password: z
       .string()
       .min(12, "Kata sandi minimal 12 karakter.")
@@ -85,18 +86,16 @@ export default function RegisterPage() {
           error={Boolean(errors.email)}
           helperText={errors.email?.message}
         />
-        <TextField
+        <NeoPasswordField
           label="Kata sandi"
-          type="password"
           autoComplete="new-password"
           fullWidth
           {...register("password")}
           error={Boolean(errors.password)}
           helperText={errors.password?.message}
         />
-        <TextField
+        <NeoPasswordField
           label="Ulangi kata sandi"
-          type="password"
           autoComplete="new-password"
           fullWidth
           {...register("confirmPassword")}
@@ -115,20 +114,7 @@ export default function RegisterPage() {
       </Typography>
       <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
         Dengan mendaftar, kamu memahami data disimpan untuk menjalankan aplikasi sesuai{" "}
-        <NextLink
-          href="/privacy"
-          style={{
-            color: "inherit",
-            fontWeight: 700,
-            textDecoration: "underline",
-            display: "inline-flex",
-            alignItems: "center",
-            minHeight: 44,
-            paddingInline: 4,
-            marginInline: -4,
-            verticalAlign: "middle",
-          }}
-        >
+        <NextLink href="/privacy" style={{ color: "inherit", fontWeight: 700, textDecoration: "underline" }}>
           kebijakan privasi
         </NextLink>
         .

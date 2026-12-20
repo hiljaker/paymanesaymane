@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 
 import Box from "@mui/material/Box";
 import Popover from "@mui/material/Popover";
@@ -62,6 +62,7 @@ export function NeoDateRangePicker({
   const isCompact = useMediaQuery(theme.breakpoints.down("sm"));
   const helperId = useId();
   const dialogTitleId = useId();
+  const panelRef = useRef<HTMLDivElement | null>(null);
   const [anchorEl, setAnchorEl] = useState<HTMLDivElement | null>(null);
   const [open, setOpen] = useState(false);
   const [viewMonth, setViewMonth] = useState(() => monthStart(todayLocalDate()));
@@ -73,6 +74,20 @@ export function NeoDateRangePicker({
   const committedStart = isISODate(value.start) ? value.start : "";
   const committedEnd = isISODate(value.end) ? value.end : "";
   const canClear = allowEmpty && (!isDateRangeEmpty(value) || Boolean(draftStart));
+
+  useEffect(() => {
+    if (!open || !isCompact) {
+      return;
+    }
+    const frame = window.requestAnimationFrame(() => {
+      const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      panelRef.current?.scrollIntoView({
+        block: "center",
+        behavior: prefersReducedMotion ? "auto" : "smooth",
+      });
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [open, isCompact]);
 
   const openPicker = () => {
     if (disabled) {
@@ -191,9 +206,9 @@ export function NeoDateRangePicker({
   );
 
   const panelSx = {
-    width: { xs: "100%", sm: 360 },
+    width: { xs: "100%", sm: 420 },
     maxWidth: "100%",
-    p: 2,
+    p: { xs: 1, sm: 2 },
     border: "2.5px solid",
     borderColor: "text.primary",
     borderRadius: `${tokens.radius.lg}px`,
@@ -203,13 +218,9 @@ export function NeoDateRangePicker({
   } as const;
 
   return (
-    <Box
-      ref={setAnchorEl}
-      role="group"
-      aria-label={`${labelStart} sampai ${labelEnd}`}
-      sx={{ minWidth: 0 }}
-    >
+    <Box role="group" aria-label={`${labelStart} sampai ${labelEnd}`} sx={{ minWidth: 0 }}>
       <Box
+        ref={setAnchorEl}
         sx={{
           display: "grid",
           gridTemplateColumns: { xs: "minmax(0, 1fr)", sm: "minmax(0, 1fr) minmax(0, 1fr)" },
@@ -254,6 +265,7 @@ export function NeoDateRangePicker({
       ) : null}
       {open && isCompact ? (
         <Box
+          ref={panelRef}
           role="dialog"
           aria-modal={false}
           aria-labelledby={dialogTitleId}

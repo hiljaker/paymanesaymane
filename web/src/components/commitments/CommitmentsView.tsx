@@ -302,7 +302,7 @@ export function CommitmentsView() {
         </Alert>
       ) : null}
 
-      <Box sx={{ display: "grid", gridTemplateColumns: { xs: "minmax(0, 1fr)", lg: "minmax(0, 1.2fr) minmax(0, 0.8fr)" }, gap: 2.5, alignItems: "start" }}>
+      <Box sx={{ display: "grid", gridTemplateColumns: { xs: "minmax(0, 1fr)", lg: "minmax(0, 1fr)" }, gap: 2.5, alignItems: "start" }}>
         <NeoCard component="section" aria-labelledby="upcoming-heading" sx={{ p: 2.5 }}>
           <Box sx={{ display: "flex", justifyContent: "space-between", gap: 1, alignItems: "center", mb: 1.5 }}>
             <Typography id="upcoming-heading" component="h2" variant="h4">
@@ -332,7 +332,7 @@ export function CommitmentsView() {
             </Box>
           ) : (
             <Box component="ul" sx={{ listStyle: "none", m: 0, p: 0, display: "grid", gap: 1.25 }}>
-              {upcoming.slice(0, 24).map((occurrence) => {
+              {upcoming.map((occurrence) => {
                 const key = `${occurrence.plannedItemId}:${occurrence.date}`;
                 const label = OCCURRENCE_STATUS_LABELS[occurrence.status] ?? occurrence.status;
                 return (
@@ -451,7 +451,7 @@ export function CommitmentsView() {
                       component="th"
                       scope="col"
                       key={day}
-                      sx={{ fontSize: "0.72rem", fontWeight: 800, textAlign: "center", color: "text.secondary", py: 0.5 }}
+                      sx={{ fontSize: "0.75rem", fontWeight: 800, textAlign: "center", color: "text.secondary", py: 0.5 }}
                     >
                       {day}
                     </Box>
@@ -509,7 +509,7 @@ export function CommitmentsView() {
                                 WebkitBoxOrient: "vertical",
                                 overflow: "hidden",
                                 overflowWrap: "anywhere",
-                                fontSize: "0.68rem",
+                                fontSize: "0.75rem",
                                 fontWeight: 700,
                                 lineHeight: 1.25,
                                 color: isToday ? ON_COLOR_INK : "text.primary",
@@ -519,7 +519,7 @@ export function CommitmentsView() {
                             </Typography>
                           ))}
                           {dayOccurrences.length > 2 ? (
-                            <Typography component="span" sx={{ display: "block", fontSize: "0.66rem", fontWeight: 800 }}>
+                            <Typography component="span" sx={{ display: "block", fontSize: "0.72rem", fontWeight: 800 }}>
                               +{dayOccurrences.length - 2}
                             </Typography>
                           ) : null}
@@ -681,7 +681,7 @@ export function CommitmentsView() {
         title="Hapus item terencana?"
         message={
           deletingItem
-            ? `"${deletingItem.name}" dan jadwalnya akan dihapus. Pengeluaran yang sudah pernah dibuat tetap tersimpan sebagai fakta.`
+            ? `"${deletingItem.name}" dan jadwalnya akan dihapus permanen. Pengeluaran yang sudah pernah dibuat tetap tersimpan sebagai fakta.`
             : ""
         }
         confirmLabel="Hapus Item"

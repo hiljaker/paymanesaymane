@@ -17,12 +17,12 @@ describe("RitmeStrip", () => {
     expect(screen.getByLabelText(/25 Des.*akan datang/)).toBeInTheDocument();
     expect(screen.getByText("Tutup")).toBeInTheDocument();
     expect(screen.getByText("Lewat")).toBeInTheDocument();
-    expect(screen.getByText("Hari ini")).toBeInTheDocument();
+    expect(screen.getByText("Hari")).toBeInTheDocument();
     expect(screen.getAllByText("Libur").length).toBeGreaterThan(0);
     expect(screen.getByText(/4 hari lagi untuk mencapai target/)).toBeInTheDocument();
   });
 
-  it("shows Belanja text for a day with an expense", () => {
+  it("shows Ada text for a day with an expense", () => {
     const weekWithExpense = {
       ...progressFixture.week,
       days: progressFixture.week.days.map((day) =>
@@ -32,7 +32,7 @@ describe("RitmeStrip", () => {
     render(<RitmeStrip week={weekWithExpense} referenceDate="2026-12-23" />);
 
     expect(screen.getByLabelText(/22 Des.*ada pengeluaran/)).toBeInTheDocument();
-    expect(screen.getByText("Belanja")).toBeInTheDocument();
+    expect(screen.getByText("Ada")).toBeInTheDocument();
   });
 
   it("shows achieved message and empty state when not applicable", () => {

@@ -44,7 +44,7 @@ import { getProgress } from "@/lib/api/rhythmApi";
 import { useIsClient } from "@/lib/hooks/useIsClient";
 import { isUnauthorizedError, useMe } from "@/lib/hooks/useMe";
 import { sendOrQueueMutation } from "@/lib/offline/queueStore";
-import { formatIDR, formatLongDate, todayLocalDate } from "@/lib/utils/format";
+import { formatIDR, todayLocalDate } from "@/lib/utils/format";
 import type { Budget, BudgetCreateInput, Expense, ExpenseCreateInput, ExpenseImpact, ExpenseMutation } from "@/types/api";
 
 const SELECTED_BUDGET_KEY = "pmsm_selected_budget";
@@ -398,9 +398,9 @@ export function DashboardView() {
       id="konten-utama"
       sx={{ maxWidth: 1200, mx: "auto", px: { xs: 2, sm: 3 }, pt: { xs: 2, md: 4 }, pb: 2 }}
     >
-      <Box sx={{ mb: { xs: 2, md: 3 } }}>
+      <Box sx={{ mb: { xs: 1.5, md: 2.5 } }}>
         <Typography variant="overline" color="text.secondary">
-          {formatLongDate(today)}
+          BUKU KAS HARIAN
         </Typography>
         <Typography component="h1" variant="h2">
           Ringkasan Harian
@@ -505,23 +505,7 @@ export function DashboardView() {
               Gagal memuat state anggaran: {stateError}
             </Alert>
           ) : stateQuery.data ? (
-            <Box sx={{ display: "grid", gap: 3, gridTemplateColumns: "minmax(0, 1fr)" }}>
-              <SafeToSpendHero
-                state={stateQuery.data}
-                canMutate={canMutate}
-                onRecordExpense={() => setExpenseForm({ open: true, expense: null })}
-                onPreview={() => setPreviewState({ open: true })}
-              />
-
-              <InstallPrompt />
-
-              <Box sx={{ display: "flex", gap: 1, flexWrap: "wrap" }}>
-                <RulebookButton />
-                <NeoButton tone="outline" size="small" onClick={() => setHistoryOpen(true)}>
-                  Riwayat Siklus
-                </NeoButton>
-              </Box>
-
+            <Box sx={{ display: "grid", gap: 2.5, gridTemplateColumns: "minmax(0, 1fr)" }}>
               <BudgetSelector
                 budgets={budgets}
                 activeBudgetId={activeBudgetId}
@@ -545,6 +529,15 @@ export function DashboardView() {
                   }
                 }}
               />
+
+              <SafeToSpendHero
+                state={stateQuery.data}
+                canMutate={canMutate}
+                onRecordExpense={() => setExpenseForm({ open: true, expense: null })}
+                onPreview={() => setPreviewState({ open: true })}
+              />
+
+              <InstallPrompt />
 
               <Box sx={{ display: "grid", gridTemplateColumns: { xs: "minmax(0, 1fr)", md: "repeat(2, minmax(0, 1fr))" }, gap: 2.5 }}>
                 <TutupBukuCard
@@ -576,9 +569,6 @@ export function DashboardView() {
                 </Alert>
               ) : null}
 
-              {progressQuery.data ? <WeeklyRecapCard progress={progressQuery.data} /> : null}
-              {progressQuery.data ? <StickerBoard badges={progressQuery.data.badges} /> : null}
-
               <Box sx={{ display: "grid", gridTemplateColumns: { xs: "minmax(0, 1fr)", lg: "minmax(0, 1.15fr) minmax(0, 0.85fr)" }, gap: 2.5, alignItems: "start" }}>
                 <TimelineStrip timeline={stateQuery.data.timeline} referenceDate={today} />
                 {expensesQuery.isLoading ? (
@@ -607,6 +597,16 @@ export function DashboardView() {
                   />
                 )}
               </Box>
+
+              {progressQuery.data ? <WeeklyRecapCard progress={progressQuery.data} /> : null}
+              {progressQuery.data ? <StickerBoard badges={progressQuery.data.badges} /> : null}
+
+              <Box sx={{ display: "flex", gap: 1, flexWrap: "wrap" }}>
+                <RulebookButton />
+                <NeoButton tone="outline" size="small" onClick={() => setHistoryOpen(true)}>
+                  Riwayat Siklus
+                </NeoButton>
+              </Box>
             </Box>
           ) : null}
         </>
@@ -633,14 +633,11 @@ export function DashboardView() {
         expense={expenseForm.expense}
         referenceDate={today}
         initialAmount={expenseForm.initialAmount}
+        budgetId={activeBudgetId ?? undefined}
         periodStartDate={selectedBudget?.startDate}
         periodEndDate={selectedBudget?.endDate}
         onClose={() => setExpenseForm({ open: false, expense: null })}
         onSubmit={handleExpenseSubmit}
-        onPreviewRequest={(amount) => {
-          setExpenseForm({ open: false, expense: null });
-          setPreviewState({ open: true, amount });
-        }}
       />
       <SpendPreviewModal
         open={previewState.open}

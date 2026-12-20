@@ -55,6 +55,17 @@ export function normalizeDateRange(
   return { start: normalizedStart, end: normalizedEnd };
 }
 
+export function inclusiveDayCount(start: string, end: string): number | null {
+  if (!isISODate(start) || !isISODate(end) || start > end) {
+    return null;
+  }
+  const startDate = parseISODate(start);
+  const endDate = parseISODate(end);
+  const startUtc = Date.UTC(startDate.getFullYear(), startDate.getMonth(), startDate.getDate());
+  const endUtc = Date.UTC(endDate.getFullYear(), endDate.getMonth(), endDate.getDate());
+  return Math.round((endUtc - startUtc) / 86_400_000) + 1;
+}
+
 export function monthStart(value: string): string {
   const date = parseISODate(value);
   return toISODate(new Date(date.getFullYear(), date.getMonth(), 1));

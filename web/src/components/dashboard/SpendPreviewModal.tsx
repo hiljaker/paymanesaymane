@@ -83,7 +83,7 @@ function PreviewContent({
           </NeoButton>
           {canRecord && typeof amount === "number" ? (
             <NeoButton onClick={() => onRecord(amount)} disabled={loading}>
-              Catat sebagai Pengeluaran
+              Lanjut Catat Pengeluaran
             </NeoButton>
           ) : (
             <NeoButton onClick={() => void handlePreview()} disabled={loading}>
@@ -117,6 +117,11 @@ function PreviewContent({
         />
         <Box aria-live="polite" role="status" sx={{ minHeight: 24 }}>
           {preview ? <PreviewResultPanel result={preview.result} /> : null}
+          {preview && canRecord ? (
+            <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
+              Pengeluaran belum tersimpan. Lengkapi tanggal dan kategori di formulir berikutnya.
+            </Typography>
+          ) : null}
         </Box>
       </Box>
     </NeoModal>
@@ -144,7 +149,7 @@ function PreviewResultPanel({ result }: { result: PreviewResult }) {
         <NeoBadge tone={paceTone[result.pace]}>{PACE_LABELS[result.pace] ?? result.pace}</NeoBadge>
       </Box>
       <Typography variant="body2">
-        Aman dibelanjakan hari ini: {formatIDR(result.before.safeToSpendToday)} →{" "}
+        Sisa aman hari ini: {formatIDR(result.before.safeToSpendToday)} →{" "}
         <strong>{formatIDR(result.after.safeToSpendToday)}</strong>
       </Typography>
       <Typography variant="body2">

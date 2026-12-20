@@ -1,9 +1,12 @@
 "use client";
 
+import { useState } from "react";
+
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
 import { useTheme } from "@mui/material/styles";
 
+import { NeoButton } from "@/components/common/NeoButton";
 import type { Badge } from "@/types/api";
 import { badgeLabel } from "@/lib/utils/format";
 import { tokens } from "@/theme/tokens";
@@ -18,6 +21,10 @@ export function StickerBoard({ badges }: StickerBoardProps) {
   const ink = theme.palette.text.primary;
   const mint = isDark ? tokens.colors.mint.dark : tokens.colors.mint.light;
   const surface = theme.palette.background.paper;
+  const earnedSurface = mint;
+  const [showAll, setShowAll] = useState(false);
+  const earnedCount = badges.filter((badge) => badge.earned).length;
+  const visibleBadges = showAll ? badges : badges.filter((badge) => badge.earned);
 
   return (
     <Box
@@ -49,7 +56,7 @@ export function StickerBoard({ badges }: StickerBoardProps) {
           gap: 1.25,
         }}
       >
-        {badges.map((badge) => {
+        {visibleBadges.map((badge) => {
           const label = badgeLabel(badge.code);
           const status = badge.earned ? "didapat" : "belum didapat";
           return (
@@ -65,7 +72,7 @@ export function StickerBoard({ badges }: StickerBoardProps) {
                 border: badge.earned ? "2.5px solid #000000" : "2px dashed",
                 borderColor: badge.earned ? "#000000" : "text.secondary",
                 borderRadius: "12px",
-                backgroundColor: badge.earned ? (isDark ? tokens.colors.warm.dark : "#FFFFFF") : "transparent",
+                backgroundColor: badge.earned ? earnedSurface : "transparent",
                 color: badge.earned ? "#000000" : "text.secondary",
                 boxShadow: badge.earned ? tokens.shadows.sm : "none",
                 opacity: badge.earned ? 1 : 0.85,
@@ -82,7 +89,7 @@ export function StickerBoard({ badges }: StickerBoardProps) {
                   height: 40,
                   borderRadius: "50%",
                   border: `2px solid ${badge.earned ? "#000000" : "currentColor"}`,
-                  backgroundColor: badge.earned ? mint : "transparent",
+                  backgroundColor: badge.earned ? "#FFFFFF" : "transparent",
                   color: badge.earned ? "#000000" : "inherit",
                   fontSize: "1.15rem",
                   fontWeight: 900,
@@ -103,6 +110,18 @@ export function StickerBoard({ badges }: StickerBoardProps) {
           );
         })}
       </Box>
+      {visibleBadges.length === 0 ? (
+        <Typography variant="body2" color="text.secondary">
+          Stiker pertama didapat setelah kamu menutup buku pertama.
+        </Typography>
+      ) : null}
+      {badges.length > earnedCount ? (
+        <Box sx={{ mt: 1.5 }}>
+          <NeoButton tone="outline" size="small" aria-expanded={showAll} onClick={() => setShowAll((value) => !value)}>
+            {showAll ? "Sembunyikan stiker terkunci" : `Lihat semua stiker (${badges.length})`}
+          </NeoButton>
+        </Box>
+      ) : null}
     </Box>
   );
 }

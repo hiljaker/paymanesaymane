@@ -141,7 +141,7 @@ export function TimelineStrip({ timeline, referenceDate }: TimelineStripProps) {
                       border: "1.5px solid #000000",
                       borderRadius: "9999px",
                       px: 0.75,
-                      fontSize: "0.6rem",
+                      fontSize: "0.72rem",
                       fontWeight: 800,
                     }}
                   >
@@ -157,7 +157,7 @@ export function TimelineStrip({ timeline, referenceDate }: TimelineStripProps) {
                       border: "1.5px solid #000000",
                       borderRadius: "9999px",
                       px: 0.75,
-                      fontSize: "0.6rem",
+                      fontSize: "0.72rem",
                       fontWeight: 700,
                     }}
                   >
@@ -167,7 +167,7 @@ export function TimelineStrip({ timeline, referenceDate }: TimelineStripProps) {
               </Box>
               <Typography
                 component="span"
-                sx={{ fontSize: "0.65rem", fontWeight: 800, letterSpacing: "0.04em", color: labelColor, mt: 0.5, textAlign: "right" }}
+                sx={{ fontSize: "0.75rem", fontWeight: 800, letterSpacing: "0.03em", color: labelColor, mt: 0.5, textAlign: "right" }}
               >
                 JATAH
               </Typography>
@@ -185,7 +185,7 @@ export function TimelineStrip({ timeline, referenceDate }: TimelineStripProps) {
               >
                 {formatIDR(day.allocation)}
               </Typography>
-              <Typography component="span" sx={{ fontSize: "0.65rem", fontWeight: 800, letterSpacing: "0.04em", color: labelColor, textAlign: "right" }}>
+              <Typography component="span" sx={{ fontSize: "0.75rem", fontWeight: 800, letterSpacing: "0.03em", color: labelColor, textAlign: "right" }}>
                 TERPAKAI
               </Typography>
               <Typography
@@ -208,7 +208,7 @@ export function TimelineStrip({ timeline, referenceDate }: TimelineStripProps) {
                   pt: 0.75,
                   borderTop: "1.5px dashed",
                   borderColor: isToday ? ON_COLOR_INK : "divider",
-                  fontSize: "0.7rem",
+                  fontSize: "0.75rem",
                   fontWeight: 700,
                   color: labelColor,
                   textAlign: "right",

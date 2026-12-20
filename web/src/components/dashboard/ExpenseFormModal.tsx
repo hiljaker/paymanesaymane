@@ -10,20 +10,23 @@ import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
 import MenuItem from "@mui/material/MenuItem";
 import TextField from "@mui/material/TextField";
+import Typography from "@mui/material/Typography";
 
 import { NeoButton } from "@/components/common/NeoButton";
 import { NeoCurrencyInput } from "@/components/common/NeoCurrencyInput";
 import { NeoDatePicker } from "@/components/common/NeoDatePicker";
 import { NeoModal } from "@/components/common/NeoModal";
+import { previewExpense } from "@/lib/api/budgetApi";
 import { getErrorMessage } from "@/lib/api/client";
 import {
   categoryLabel,
   EXPENSE_CATEGORIES,
   formatCompactDate,
+  formatIDR,
   formatLongDate,
   todayLocalDate,
 } from "@/lib/utils/format";
-import type { Expense, ExpenseCategory, ExpenseCreateInput } from "@/types/api";
+import type { Expense, ExpenseCategory, ExpenseCreateInput, PreviewResult } from "@/types/api";
 
 const DRAFT_KEY = "pmsm_expense_draft";
 const LAST_CATEGORY_KEY = "pmsm_last_category";
@@ -63,11 +66,11 @@ interface ExpenseFormModalProps {
   expense?: Expense | null;
   referenceDate: string;
   initialAmount?: number;
+  budgetId?: string;
   periodStartDate?: string;
   periodEndDate?: string;
   onClose: () => void;
   onSubmit: (input: ExpenseCreateInput) => Promise<void>;
-  onPreviewRequest?: (amount: number) => void;
 }
 
 export function ExpenseFormModal({
@@ -75,13 +78,16 @@ export function ExpenseFormModal({
   expense,
   referenceDate,
   initialAmount,
+  budgetId,
   periodStartDate,
   periodEndDate,
   onClose,
   onSubmit,
-  onPreviewRequest,
 }: ExpenseFormModalProps) {
   const [serverError, setServerError] = useState<string | null>(null);
+  const [preview, setPreview] = useState<{ amount: number; result: PreviewResult } | null>(null);
+  const [previewError, setPreviewError] = useState<string | null>(null);
+  const [previewLoading, setPreviewLoading] = useState(false);
   const isEdit = Boolean(expense);
   const resolver = useMemo(
     () => zodResolver(createExpenseSchema(periodStartDate, periodEndDate)),
@@ -109,6 +115,8 @@ export function ExpenseFormModal({
       return;
     }
     setServerError(null);
+    setPreview(null);
+    setPreviewError(null);
     if (expense) {
       reset({
         amount: expense.amount,
@@ -164,8 +172,33 @@ export function ExpenseFormModal({
     return () => subscription.unsubscribe();
   }, [open, expense, watch]);
 
+  const handleInlinePreview = async () => {
+    const currentAmount = getValues("amount");
+    if (typeof currentAmount !== "number" || !Number.isFinite(currentAmount) || currentAmount <= 0) {
+      setServerError("Nominal harus lebih dari 0.");
+      return;
+    }
+    if (!budgetId) {
+      setServerError("Pilih anggaran aktif terlebih dahulu.");
+      return;
+    }
+    setPreviewLoading(true);
+    setPreviewError(null);
+    setServerError(null);
+    try {
+      const result = await previewExpense(budgetId, currentAmount, getValues("occurredOn") || referenceDate);
+      setPreview({ amount: currentAmount, result });
+    } catch (error) {
+      setPreview(null);
+      setPreviewError(getErrorMessage(error));
+    } finally {
+      setPreviewLoading(false);
+    }
+  };
+
   const submit = handleSubmit(async (values) => {
     setServerError(null);
+    setPreview(null);
     try {
       await onSubmit({
         amount: values.amount,
@@ -187,11 +220,25 @@ export function ExpenseFormModal({
     <NeoModal
       open={open}
       title={isEdit ? "Ubah Pengeluaran" : "Catat Pengeluaran"}
-      onClose={onClose}
+      onClose={() => {
+        if (!expense) {
+          window.localStorage.removeItem(DRAFT_KEY);
+        }
+        onClose();
+      }}
       maxWidth="sm"
       actions={
         <>
-          <NeoButton tone="outline" onClick={onClose} disabled={isSubmitting}>
+          <NeoButton
+            tone="outline"
+            onClick={() => {
+              if (!expense) {
+                window.localStorage.removeItem(DRAFT_KEY);
+              }
+              onClose();
+            }}
+            disabled={isSubmitting}
+          >
             Batal
           </NeoButton>
           <NeoButton onClick={() => void submit()} disabled={isSubmitting}>
@@ -225,7 +272,11 @@ export function ExpenseFormModal({
               label="Nominal"
               name="amount"
               value={field.value}
-              onValueChange={field.onChange}
+              onValueChange={(value) => {
+                field.onChange(value);
+                setPreview(null);
+                setPreviewError(null);
+              }}
               error={Boolean(errors.amount)}
               helperText={errors.amount?.message}
               required
@@ -233,24 +284,58 @@ export function ExpenseFormModal({
             />
           )}
         />
-        {onPreviewRequest ? (
-          <Box>
-            <NeoButton
-              type="button"
-              tone="outline"
-              size="small"
-              onClick={() => {
-                const current = getValues("amount");
-                if (typeof current !== "number" || !Number.isFinite(current) || current <= 0) {
-                  setServerError("Nominal harus lebih dari 0.");
-                  return;
-                }
-                setServerError(null);
-                onPreviewRequest(current);
-              }}
-            >
-              Pratinjau Dampak
-            </NeoButton>
+        {budgetId ? (
+          <Box sx={{ display: "grid", gap: 1 }}>
+            <Box>
+              <NeoButton
+                type="button"
+                tone="outline"
+                size="small"
+                onClick={() => void handleInlinePreview()}
+                disabled={previewLoading}
+              >
+                {previewLoading ? "Menghitung..." : "Pratinjau Dampak"}
+              </NeoButton>
+            </Box>
+            {previewError ? (
+              <Alert severity="error" role="alert">
+                {previewError}
+              </Alert>
+            ) : null}
+            {preview ? (
+              <Box
+                role="status"
+                aria-live="polite"
+                sx={{
+                  border: "2px solid",
+                  borderColor: "text.primary",
+                  borderRadius: "12px",
+                  p: 1.5,
+                  backgroundColor: "background.default",
+                  display: "grid",
+                  gap: 0.5,
+                }}
+              >
+                <Typography variant="body2" sx={{ fontWeight: 700 }}>
+                  Sisa aman hari ini: {formatIDR(preview.result.before.safeToSpendToday)} →{" "}
+                  {formatIDR(preview.result.after.safeToSpendToday)}
+                </Typography>
+                <Typography variant="body2" color="text.secondary">
+                  Sisa anggaran: {formatIDR(preview.result.before.remainingBudget)} →{" "}
+                  {formatIDR(preview.result.after.remainingBudget)}
+                </Typography>
+                {preview.result.nextActiveDay ? (
+                  <Typography variant="body2" color="text.secondary">
+                    Hari aktif berikutnya ({formatLongDate(preview.result.nextActiveDay.date)}):{" "}
+                    {formatIDR(preview.result.nextActiveDay.allocationBefore)} →{" "}
+                    {formatIDR(preview.result.nextActiveDay.allocationAfter)}
+                  </Typography>
+                ) : null}
+                <Typography variant="body2" color="text.secondary" sx={{ fontWeight: 700 }}>
+                  Belum tersimpan. Tekan Simpan Pengeluaran untuk mencatat {formatIDR(preview.amount)}.
+                </Typography>
+              </Box>
+            ) : null}
           </Box>
         ) : null}
         <Box
@@ -268,7 +353,11 @@ export function ExpenseFormModal({
                 label="Tanggal"
                 name="occurredOn"
                 value={field.value}
-                onValueChange={field.onChange}
+                onValueChange={(value) => {
+                  field.onChange(value);
+                  setPreview(null);
+                  setPreviewError(null);
+                }}
                 error={Boolean(errors.occurredOn)}
                 helperText={
                   errors.occurredOn?.message ??

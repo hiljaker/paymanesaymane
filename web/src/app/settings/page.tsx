@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 
+import NextLink from "next/link";
 import { useRouter } from "next/navigation";
 
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -11,6 +12,7 @@ import { z } from "zod";
 
 import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
+import Link from "@mui/material/Link";
 import Skeleton from "@mui/material/Skeleton";
 import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
@@ -18,8 +20,8 @@ import Typography from "@mui/material/Typography";
 import { NeoButton } from "@/components/common/NeoButton";
 import { NeoCard } from "@/components/common/NeoCard";
 import { NeoModal } from "@/components/common/NeoModal";
+import { NeoPasswordField } from "@/components/common/NeoPasswordField";
 import { NotificationPreferencesCard } from "@/components/settings/NotificationPreferencesCard";
-import { RulebookButton } from "@/components/dashboard/RulebookButton";
 import { deleteAccount, exportAccountData, exportBudgetCsv } from "@/lib/api/accountApi";
 import { changePassword } from "@/lib/api/authApi";
 import { listBudgets } from "@/lib/api/budgetApi";
@@ -162,21 +164,18 @@ export default function SettingsPage() {
     <Box
       component="main"
       id="konten-utama"
-      sx={{ maxWidth: 900, mx: "auto", px: { xs: 2, sm: 3 }, pt: { xs: 3, md: 4 }, pb: 3, display: "grid", gap: 2.5, gridTemplateColumns: "minmax(0, 1fr)" }}
+      sx={{ maxWidth: 1200, mx: "auto", px: { xs: 2, sm: 3 }, pt: { xs: 3, md: 4 }, pb: 3, display: "grid", gap: 2.5, gridTemplateColumns: "minmax(0, 1fr)" }}
     >
-      <Box sx={{ display: "flex", justifyContent: "space-between", gap: 2, alignItems: "flex-end", flexWrap: "wrap" }}>
-        <Box>
-          <Typography variant="overline" color="text.secondary">
-            AKUN
-          </Typography>
-          <Typography component="h1" variant="h2">
-            Pengaturan
-          </Typography>
-          <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
-            Masuk sebagai {me.data.email}
-          </Typography>
-        </Box>
-        <RulebookButton />
+      <Box>
+        <Typography variant="overline" color="text.secondary">
+          AKUN
+        </Typography>
+        <Typography component="h1" variant="h2">
+          Pengaturan
+        </Typography>
+        <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
+          Masuk sebagai {me.data.email}
+        </Typography>
       </Box>
 
       {notice ? (
@@ -185,7 +184,58 @@ export default function SettingsPage() {
         </Alert>
       ) : null}
 
-      <NeoCard sx={{ p: 2.5 }}>
+      <Box
+        sx={{
+          display: "grid",
+          gridTemplateColumns: { xs: "minmax(0, 1fr)", lg: "220px minmax(0, 1fr)" },
+          gap: 3,
+          alignItems: "start",
+        }}
+      >
+        <Box
+          component="nav"
+          aria-label="Bagian pengaturan"
+          sx={{
+            display: "grid",
+            gridTemplateColumns: { xs: "repeat(2, minmax(0, 1fr))", lg: "minmax(0, 1fr)" },
+            gap: 1,
+            position: { lg: "sticky" },
+            top: { lg: 88 },
+          }}
+        >
+          {[
+            { href: "#tampilan", label: "Tampilan" },
+            { href: "#ekspor", label: "Ekspor data" },
+            { href: "#keamanan", label: "Kata sandi" },
+            { href: "#notifikasi", label: "Notifikasi" },
+            { href: "#hapus-akun", label: "Hapus akun" },
+          ].map((section) => (
+            <Link
+              key={section.href}
+              component={NextLink}
+              href={section.href}
+              underline="none"
+              sx={{
+                display: "flex",
+                alignItems: "center",
+                minHeight: 44,
+                px: 1.5,
+                border: "2px solid",
+                borderColor: "text.primary",
+                borderRadius: "10px",
+                color: "text.primary",
+                fontWeight: 700,
+                backgroundColor: "background.paper",
+                "&:hover": { backgroundColor: "action.hover" },
+              }}
+            >
+              {section.label}
+            </Link>
+          ))}
+        </Box>
+
+        <Box sx={{ display: "grid", gap: 2.5, minWidth: 0 }}>
+      <NeoCard id="tampilan" sx={{ p: 2.5, scrollMarginTop: 88 }}>
         <Typography component="h2" variant="h3" sx={{ fontSize: "1.25rem" }}>
           Tampilan
         </Typography>
@@ -203,7 +253,7 @@ export default function SettingsPage() {
           ).map((option) => (
             <NeoButton
               key={option.value}
-              tone={isClient && preference === option.value ? "primary" : "outline"}
+              tone={isClient && preference === option.value ? "secondary" : "outline"}
               size="small"
               aria-pressed={isClient && preference === option.value}
               onClick={() => setPreference(option.value)}
@@ -217,7 +267,7 @@ export default function SettingsPage() {
         </Typography>
       </NeoCard>
 
-      <NeoCard sx={{ p: 2.5 }}>
+      <NeoCard id="ekspor" sx={{ p: 2.5, scrollMarginTop: 88 }}>
         <Typography component="h2" variant="h3" sx={{ fontSize: "1.25rem" }}>
           Ekspor data
         </Typography>
@@ -268,7 +318,7 @@ export default function SettingsPage() {
         </Box>
       </NeoCard>
 
-      <NeoCard sx={{ p: 2.5 }}>
+      <NeoCard id="keamanan" sx={{ p: 2.5, scrollMarginTop: 88 }}>
         <Typography component="h2" variant="h3" sx={{ fontSize: "1.25rem" }}>
           Ganti kata sandi
         </Typography>
@@ -286,41 +336,40 @@ export default function SettingsPage() {
           </Alert>
         ) : null}
         <Box component="form" noValidate onSubmit={submitPassword} sx={{ display: "grid", gap: 1.75, maxWidth: 480 }}>
-          <TextField
+          <NeoPasswordField
             label="Kata sandi saat ini"
-            type="password"
             autoComplete="current-password"
             {...register("currentPassword")}
             error={Boolean(errors.currentPassword)}
             helperText={errors.currentPassword?.message}
           />
-          <TextField
+          <NeoPasswordField
             label="Kata sandi baru"
-            type="password"
             autoComplete="new-password"
             {...register("newPassword")}
             error={Boolean(errors.newPassword)}
             helperText={errors.newPassword?.message ?? "Minimal 12 karakter, memuat huruf dan angka."}
           />
-          <TextField
+          <NeoPasswordField
             label="Ulangi kata sandi baru"
-            type="password"
             autoComplete="new-password"
             {...register("confirmPassword")}
             error={Boolean(errors.confirmPassword)}
             helperText={errors.confirmPassword?.message}
           />
           <Box>
-            <NeoButton type="submit" disabled={isSubmitting}>
+            <NeoButton type="submit" tone="secondary" disabled={isSubmitting}>
               {isSubmitting ? "Menyimpan..." : "Simpan Kata Sandi"}
             </NeoButton>
           </Box>
         </Box>
       </NeoCard>
 
-      <NotificationPreferencesCard />
+      <Box id="notifikasi" sx={{ scrollMarginTop: 88 }}>
+        <NotificationPreferencesCard />
+      </Box>
 
-      <NeoCard tone="coral" sx={{ p: 2.5 }}>
+      <NeoCard id="hapus-akun" tone="coral" sx={{ p: 2.5, scrollMarginTop: 88 }}>
         <Typography component="h2" variant="h3" sx={{ fontSize: "1.25rem" }}>
           Hapus akun
         </Typography>
@@ -341,6 +390,8 @@ export default function SettingsPage() {
           Hapus Akun
         </NeoButton>
       </NeoCard>
+        </Box>
+      </Box>
 
       <NeoModal
         open={deleteOpen}
@@ -384,9 +435,8 @@ export default function SettingsPage() {
           </Alert>
         ) : null}
         <Box sx={{ display: "grid", gap: 1.5 }}>
-          <TextField
+          <NeoPasswordField
             label="Kata sandi saat ini"
-            type="password"
             autoComplete="current-password"
             value={deletePassword}
             onChange={(event) => setDeletePassword(event.target.value)}

@@ -22,7 +22,7 @@ export function ExpenseImpactDialog({ open, impact, onClose, onRecordAnother }: 
   }
   const { before, after, nextActiveDay } = impact;
   const rows = [
-    { label: "Aman dibelanjakan hari ini", before: before.safeToSpendToday, after: after.safeToSpendToday },
+    { label: "Sisa aman hari ini", before: before.safeToSpendToday, after: after.safeToSpendToday },
     { label: "Sisa anggaran", before: before.remainingBudget, after: after.remainingBudget },
     { label: "Terpakai hari ini", before: before.todaySpent, after: after.todaySpent },
   ];

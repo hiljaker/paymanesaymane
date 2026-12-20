@@ -11,6 +11,8 @@ import DialogContent from "@mui/material/DialogContent";
 import DialogTitle from "@mui/material/DialogTitle";
 import IconButton from "@mui/material/IconButton";
 import Typography from "@mui/material/Typography";
+import { useTheme } from "@mui/material/styles";
+import useMediaQuery from "@mui/material/useMediaQuery";
 
 interface NeoModalProps {
   open: boolean;
@@ -20,6 +22,7 @@ interface NeoModalProps {
   actions?: ReactNode;
   maxWidth?: "xs" | "sm" | "md";
   closeLabel?: string;
+  fullScreenOnMobile?: boolean;
 }
 
 export function NeoModal({
@@ -30,10 +33,26 @@ export function NeoModal({
   actions,
   maxWidth = "sm",
   closeLabel = "Tutup dialog",
+  fullScreenOnMobile = false,
 }: NeoModalProps) {
+  const theme = useTheme();
+  const isCompact = useMediaQuery(theme.breakpoints.down("sm"));
+  const isFullScreen = fullScreenOnMobile && isCompact;
   const titleId = useId();
   return (
-    <Dialog open={open} onClose={onClose} fullWidth maxWidth={maxWidth} aria-labelledby={titleId}>
+    <Dialog
+      open={open}
+      onClose={onClose}
+      fullWidth
+      maxWidth={maxWidth}
+      fullScreen={isFullScreen}
+      aria-labelledby={titleId}
+      slotProps={{
+        paper: isFullScreen
+          ? { sx: { m: 0, maxWidth: "none", width: "100%", height: "100%", maxHeight: "none", borderRadius: 0, border: "none", boxShadow: "none" } }
+          : undefined,
+      }}
+    >
       <DialogTitle id={titleId} sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 2 }}>
         <Typography component="span" variant="h3" sx={{ fontSize: "1.25rem" }}>
           {title}
@@ -42,7 +61,7 @@ export function NeoModal({
           <CloseIcon fontSize="small" />
         </IconButton>
       </DialogTitle>
-      <DialogContent>
+      <DialogContent sx={isFullScreen ? { px: 2 } : undefined}>
         <Box sx={{ pt: 2.5 }}>{children}</Box>
       </DialogContent>
       {actions ? <DialogActions>{actions}</DialogActions> : null}

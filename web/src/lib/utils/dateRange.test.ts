@@ -4,6 +4,7 @@ import {
   addMonthsClamped,
   addMonthsToMonthStart,
   clampDateToBounds,
+  inclusiveDayCount,
   monthEnd,
   isISODate,
   monthCalendarWeeks,
@@ -64,6 +65,11 @@ describe("dateRange utilities", () => {
     expect(addMonthsToMonthStart("2026-12-20", 1)).toBe("2027-01-01");
     expect(monthStart("2026-12-20")).toBe("2026-12-01");
     expect(monthEnd("2026-12-20")).toBe("2026-12-31");
+    expect(inclusiveDayCount("2026-02-28", "2026-03-01")).toBe(2);
+    expect(inclusiveDayCount("2024-02-28", "2024-03-01")).toBe(3);
+    expect(inclusiveDayCount("2026-12-31", "2026-12-31")).toBe(1);
+    expect(inclusiveDayCount("2026-12-01", "2027-12-01")).toBe(366);
+    expect(inclusiveDayCount("2026-12-20", "2026-12-01")).toBeNull();
     expect(startOfWeekMonday("2026-12-20")).toBe("2026-12-14");
   });
 });

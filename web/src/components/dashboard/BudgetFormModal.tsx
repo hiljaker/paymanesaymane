@@ -20,7 +20,7 @@ import { NeoCurrencyInput } from "@/components/common/NeoCurrencyInput";
 import { NeoDateRangePicker, type DateRangePreset } from "@/components/common/NeoDateRangePicker";
 import { NeoModal } from "@/components/common/NeoModal";
 import { getErrorMessage } from "@/lib/api/client";
-import { monthEnd } from "@/lib/utils/dateRange";
+import { inclusiveDayCount, monthEnd } from "@/lib/utils/dateRange";
 import {
   ACTIVE_DAYS_LABELS,
   ALLOCATION_MODE_LABELS,
@@ -46,6 +46,11 @@ const budgetSchema = z
   .superRefine((values, ctx) => {
     if (values.startDate > values.endDate) {
       ctx.addIssue({ code: "custom", path: ["endDate"], message: "Tanggal selesai harus sama atau setelah tanggal mulai." });
+    } else {
+      const dayCount = inclusiveDayCount(values.startDate, values.endDate);
+      if (dayCount !== null && dayCount > 366) {
+        ctx.addIssue({ code: "custom", path: ["endDate"], message: "Periode anggaran maksimal 366 hari." });
+      }
     }
     if (values.activeDaysType === "CUSTOM" && values.customDays.length === 0) {
       ctx.addIssue({ code: "custom", path: ["customDays"], message: "Pilih minimal satu hari aktif." });
@@ -75,6 +80,7 @@ interface BudgetFormModalProps {
 
 export function BudgetFormModal({ open, budget, onClose, onSubmit }: BudgetFormModalProps) {
   const [serverError, setServerError] = useState<string | null>(null);
+  const [appliedTemplate, setAppliedTemplate] = useState<string | null>(null);
   const isEdit = Boolean(budget);
   const {
     control,
@@ -102,6 +108,7 @@ export function BudgetFormModal({ open, budget, onClose, onSubmit }: BudgetFormM
       return;
     }
     setServerError(null);
+    setAppliedTemplate(null);
     if (budget) {
       reset({
         name: budget.name,
@@ -130,6 +137,7 @@ export function BudgetFormModal({ open, budget, onClose, onSubmit }: BudgetFormM
 
   const applyPreset = (preset: (typeof BUDGET_PRESETS)[number]) => {
     const today = todayLocalDate();
+    setAppliedTemplate(preset.id);
     setValue("startDate", today, { shouldValidate: true });
     setValue("endDate", addDays(today, preset.durationDays), { shouldValidate: true });
     setValue("activeDaysType", preset.activeDaysType, { shouldValidate: true });
@@ -163,6 +171,7 @@ export function BudgetFormModal({ open, budget, onClose, onSubmit }: BudgetFormM
       title={isEdit ? "Ubah Anggaran" : "Buat Anggaran"}
       onClose={onClose}
       maxWidth="sm"
+      fullScreenOnMobile
       actions={
         <>
           <NeoButton tone="outline" onClick={onClose} disabled={isSubmitting}>
@@ -187,7 +196,13 @@ export function BudgetFormModal({ open, budget, onClose, onSubmit }: BudgetFormM
             </Typography>
             <Box sx={{ display: "flex", gap: 1, flexWrap: "wrap" }}>
               {BUDGET_PRESETS.map((preset) => (
-                <NeoButton key={preset.id} tone="outline" size="small" onClick={() => applyPreset(preset)}>
+                <NeoButton
+                  key={preset.id}
+                  tone={appliedTemplate === preset.id ? "primary" : "outline"}
+                  size="small"
+                  aria-pressed={appliedTemplate === preset.id}
+                  onClick={() => applyPreset(preset)}
+                >
                   {preset.label}
                 </NeoButton>
               ))}
@@ -199,21 +214,6 @@ export function BudgetFormModal({ open, budget, onClose, onSubmit }: BudgetFormM
           {...register("name")}
           error={Boolean(errors.name)}
           helperText={errors.name?.message ?? "Misalnya: Dana Bulanan Desember."}
-        />
-        <Controller
-          control={control}
-          name="amount"
-          render={({ field }) => (
-            <NeoCurrencyInput
-              label="Total anggaran"
-              name="amount"
-              value={field.value}
-              onValueChange={field.onChange}
-              error={Boolean(errors.amount)}
-              helperText={errors.amount?.message}
-              required
-            />
-          )}
         />
         <Controller
           control={control}
@@ -235,12 +235,27 @@ export function BudgetFormModal({ open, budget, onClose, onSubmit }: BudgetFormM
                   helperText={
                     errors.startDate?.message ??
                     errors.endDate?.message ??
-                    "Periode inklusif, maksimal 366 hari. Hari tidak aktif tetap boleh punya pengeluaran, tetapi tidak mendapat jatah harian."
+                    "Periode inklusif, maksimal 366 hari. Hari tidak aktif tetap boleh punya pengeluaran."
                   }
                   required
                   presets={BUDGET_RANGE_PRESETS}
                 />
               )}
+            />
+          )}
+        />
+        <Controller
+          control={control}
+          name="amount"
+          render={({ field }) => (
+            <NeoCurrencyInput
+              label="Total anggaran"
+              name="amount"
+              value={field.value}
+              onValueChange={field.onChange}
+              error={Boolean(errors.amount)}
+              helperText={errors.amount?.message}
+              required
             />
           )}
         />

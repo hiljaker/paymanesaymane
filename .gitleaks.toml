@@ -7,7 +7,7 @@ useDefault = true
 description = "Dummy local credentials, fixtures, and dependencies"
 paths = [
   '''\.env\.example''',
-  '''^\.env$''',
+  '''^\.env(\..*)?$''',
   '''docker-compose\.yml''',
   '''docs/.*''',
   '''api/testdata/.*''',

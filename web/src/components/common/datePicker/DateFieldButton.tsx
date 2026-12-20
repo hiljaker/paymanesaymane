@@ -86,7 +86,7 @@ export function DateFieldButton({
           sx={{
             display: "block",
             color: error ? "error.main" : "text.secondary",
-            fontSize: "0.68rem",
+            fontSize: "0.75rem",
             lineHeight: 1.2,
             mb: 0.25,
           }}

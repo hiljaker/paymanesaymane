@@ -225,7 +225,9 @@ function PreferencesForm({ initial }: { initial: NotificationPreferences }) {
           <NeoButton tone="secondary" onClick={() => void enablePush()} disabled={pushBusy}>
             {pushBusy ? "Memproses..." : "Aktifkan Notifikasi di Perangkat Ini"}
           </NeoButton>
-          <NeoButton tone="outline" onClick={() => void disablePush()} disabled={pushBusy}>Nonaktifkan</NeoButton>
+          <NeoButton tone="outline" onClick={() => void disablePush()} disabled={pushBusy}>
+            Matikan di perangkat ini
+          </NeoButton>
           <NeoButton tone="outline" onClick={() => void sendTest()} disabled={pushBusy}>Kirim Notifikasi Uji</NeoButton>
         </Box>
       </Box>

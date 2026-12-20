@@ -103,7 +103,7 @@ export const ALLOCATION_MODE_LABELS: Record<string, string> = {
 
 export const STATUS_LABELS: Record<string, string> = {
   NOT_STARTED: "Belum Mulai",
-  ACTIVE: "Aman Berbelanja",
+  ACTIVE: "Sisa Aman",
   ATTENTION: "Perhatian: Defisit",
   COMPLETED: "Periode Ditutup",
 };

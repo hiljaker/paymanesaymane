@@ -25,11 +25,11 @@ export const tokens = {
     thick: "3px solid",
   },
   shadows: {
-    xs: "1px 1px 0 #000000",
-    sm: "2px 2px 0 #000000",
-    md: "3px 3px 0 #000000",
-    lg: "4px 4px 0 #000000",
-    xl: "6px 6px 0 #000000",
+    xs: "1px 1px 0 var(--pmsm-shadow, #000000)",
+    sm: "2px 2px 0 var(--pmsm-shadow, #000000)",
+    md: "3px 3px 0 var(--pmsm-shadow, #000000)",
+    lg: "4px 4px 0 var(--pmsm-shadow, #000000)",
+    xl: "6px 6px 0 var(--pmsm-shadow, #000000)",
   },
   radius: {
     sm: 8,

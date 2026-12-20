@@ -18,12 +18,13 @@ import Typography from "@mui/material/Typography";
 
 import { AuthShell } from "@/components/auth/AuthShell";
 import { NeoButton } from "@/components/common/NeoButton";
+import { NeoPasswordField } from "@/components/common/NeoPasswordField";
 import { loginUser } from "@/lib/api/authApi";
 import { getErrorMessage } from "@/lib/api/client";
 import { meQueryKey } from "@/lib/hooks/useMe";
 
 const loginSchema = z.object({
-  email: z.string().email("Format email tidak valid."),
+  email: z.string().trim().min(1, "Email wajib diisi.").email("Format email tidak valid."),
   password: z.string().min(1, "Kata sandi wajib diisi."),
 });
 
@@ -68,9 +69,8 @@ export default function LoginPage() {
           error={Boolean(errors.email)}
           helperText={errors.email?.message}
         />
-        <TextField
+        <NeoPasswordField
           label="Kata sandi"
-          type="password"
           autoComplete="current-password"
           fullWidth
           {...register("password")}

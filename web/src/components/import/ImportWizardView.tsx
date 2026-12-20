@@ -18,7 +18,6 @@ import { NeoBadge, type BadgeTone } from "@/components/common/NeoBadge";
 import { NeoButton } from "@/components/common/NeoButton";
 import { NeoCard } from "@/components/common/NeoCard";
 import { NeoConfirmModal } from "@/components/common/NeoConfirmModal";
-import { RulebookButton } from "@/components/dashboard/RulebookButton";
 import { listBudgets } from "@/lib/api/budgetApi";
 import { getErrorMessage } from "@/lib/api/client";
 import {
@@ -380,7 +379,6 @@ export function ImportWizardView() {
             disimpan permanen dan PDF tidak didukung.
           </Typography>
         </Box>
-        <RulebookButton />
       </Box>
 
       {actionError ? (
@@ -846,7 +844,11 @@ export function ImportWizardView() {
                   </Box>
                   <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
                     {formatCompactDate(batch.createdAt.slice(0, 10))} · {batch.rowCount} baris ·{" "}
-                    {batch.committedAt ? `dicatat ${formatCompactDate(batch.committedAt.slice(0, 10))}` : "belum dicatat"}
+                    {batch.status === "undone" && batch.undoneAt
+                      ? `dibatalkan ${formatCompactDate(batch.undoneAt.slice(0, 10))}`
+                      : batch.committedAt
+                        ? `dicatat ${formatCompactDate(batch.committedAt.slice(0, 10))}`
+                        : "belum dicatat"}
                   </Typography>
                 </Box>
                 {batch.status === "committed" ? (

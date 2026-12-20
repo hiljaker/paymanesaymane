@@ -48,6 +48,8 @@ export function createNeoTheme(mode: ThemeMode): Theme {
     components: {
       MuiCssBaseline: {
         styleOverrides: {
+          ":root": { "--pmsm-shadow": "#000000" },
+          "[data-theme='dark']": { "--pmsm-shadow": "#FFFFFF" },
           "html, body": { backgroundColor: canvas, color: ink },
           body: { WebkitFontSmoothing: "antialiased", overflowX: "hidden" },
           "*:focus-visible": { outline: `3px solid ${focusShadow}`, outlineOffset: "2px" },
@@ -297,7 +299,13 @@ export function createNeoTheme(mode: ThemeMode): Theme {
         },
       },
       MuiCheckbox: {
-        styleOverrides: { root: { padding: 10 } },
+        styleOverrides: {
+          root: {
+            padding: 10,
+            color: ink,
+            "&.Mui-checked, &.MuiCheckbox-colorPrimary.Mui-checked": { color: ink },
+          },
+        },
       },
       MuiAlert: {
         styleOverrides: {

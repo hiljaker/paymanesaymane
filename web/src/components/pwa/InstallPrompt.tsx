@@ -114,7 +114,7 @@ export function InstallPrompt() {
         borderRadius: "12px",
         backgroundColor: surface,
         color: ink,
-        boxShadow: isDark ? "2px 2px 0 #FFFFFF" : tokens.shadows.sm,
+        boxShadow: tokens.shadows.sm,
       }}
     >
       <Box sx={{ flex: "1 1 260px" }}>

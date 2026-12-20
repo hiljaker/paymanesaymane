@@ -12,6 +12,7 @@ import Link from "@mui/material/Link";
 import Typography from "@mui/material/Typography";
 
 import { Header } from "@/components/layout/Header";
+import { MobileBottomNav } from "@/components/layout/MobileBottomNav";
 import { OfflineSyncBridge } from "@/components/offline/OfflineSyncBridge";
 import { ServiceWorkerRegister } from "@/components/pwa/ServiceWorkerRegister";
 import { ThemeRegistry } from "@/theme/ThemeRegistry";
@@ -65,6 +66,7 @@ export function AppProviders({ children }: AppProvidersProps) {
             </Link>
           </Typography>
         </Box>
+        <MobileBottomNav />
         <ServiceWorkerRegister />
       </ThemeRegistry>
     </QueryClientProvider>

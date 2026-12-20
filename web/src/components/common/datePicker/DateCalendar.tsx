@@ -182,13 +182,13 @@ export function DateCalendar({
         onMouseLeave={() => onHoverDate?.(null)}
         sx={{ display: "grid", gap: 0.5 }}
       >
-        <Box role="row" sx={{ display: "grid", gridTemplateColumns: "repeat(7, minmax(0, 1fr))", gap: 0.5 }}>
+        <Box role="row" sx={{ display: "grid", gridTemplateColumns: "repeat(7, minmax(0, 1fr))", gap: 0.25 }}>
           {WEEKDAY_LABELS.map((weekday) => (
             <Box
               key={weekday.short}
               role="columnheader"
               aria-label={weekday.long}
-              sx={{ textAlign: "center", fontSize: "0.68rem", fontWeight: 800, color: "text.secondary", py: 0.5 }}
+              sx={{ textAlign: "center", fontSize: "0.75rem", fontWeight: 800, color: "text.secondary", py: 0.5 }}
             >
               {weekday.short}
             </Box>
@@ -198,7 +198,7 @@ export function DateCalendar({
           <Box
             key={`week-${weekIndex}`}
             role="row"
-            sx={{ display: "grid", gridTemplateColumns: "repeat(7, minmax(0, 1fr))", gap: 0.5 }}
+            sx={{ display: "grid", gridTemplateColumns: "repeat(7, minmax(0, 1fr))", gap: 0.25 }}
           >
             {week.map((iso, dayIndex) => {
               if (!iso) {
@@ -229,8 +229,7 @@ export function DateCalendar({
                     sx={{
                       appearance: "none",
                       width: "100%",
-                      aspectRatio: "1 / 1",
-                      minHeight: 36,
+                      minHeight: 44,
                       display: "flex",
                       alignItems: "center",
                       justifyContent: "center",
@@ -241,7 +240,7 @@ export function DateCalendar({
                       borderColor: isToday && !isEndpoint ? "text.primary" : isEndpoint ? "#000000" : "transparent",
                       boxShadow: isEndpoint ? tokens.shadows.sm : "none",
                       fontWeight: isEndpoint || isToday ? 900 : 600,
-                      fontSize: "0.8rem",
+                      fontSize: "0.82rem",
                       cursor: isDisabled ? "not-allowed" : "pointer",
                       opacity: isDisabled ? 0.32 : 1,
                       transition: "background-color 100ms ease, transform 100ms ease",

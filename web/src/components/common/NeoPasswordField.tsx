@@ -1,0 +1,58 @@
+"use client";
+
+import { useState } from "react";
+
+import VisibilityOutlinedIcon from "@mui/icons-material/VisibilityOutlined";
+import VisibilityOffOutlinedIcon from "@mui/icons-material/VisibilityOffOutlined";
+import IconButton from "@mui/material/IconButton";
+import InputAdornment from "@mui/material/InputAdornment";
+import TextField, { type TextFieldProps } from "@mui/material/TextField";
+
+interface NeoPasswordFieldProps extends Omit<TextFieldProps, "type"> {
+  showLabel?: string;
+  hideLabel?: string;
+}
+
+export function NeoPasswordField({
+  showLabel = "Tampilkan kata sandi",
+  hideLabel = "Sembunyikan kata sandi",
+  ...props
+}: NeoPasswordFieldProps) {
+  const [visible, setVisible] = useState(false);
+  return (
+    <TextField
+      {...props}
+      type={visible ? "text" : "password"}
+      slotProps={{
+        input: {
+          endAdornment: (
+            <InputAdornment position="end">
+              <IconButton
+                size="small"
+                aria-label={visible ? hideLabel : showLabel}
+                aria-pressed={visible}
+                onClick={() => setVisible((value) => !value)}
+                edge="end"
+                sx={{
+                  width: 36,
+                  height: 36,
+                  border: "none",
+                  boxShadow: "none",
+                  backgroundColor: "transparent",
+                  "&:hover": {
+                    transform: "none",
+                    boxShadow: "none",
+                    backgroundColor: "action.hover",
+                  },
+                  "&:active": { transform: "none", boxShadow: "none" },
+                }}
+              >
+                {visible ? <VisibilityOffOutlinedIcon fontSize="small" /> : <VisibilityOutlinedIcon fontSize="small" />}
+              </IconButton>
+            </InputAdornment>
+          ),
+        },
+      }}
+    />
+  );
+}

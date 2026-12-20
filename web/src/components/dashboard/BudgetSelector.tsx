@@ -10,7 +10,6 @@ import Typography from "@mui/material/Typography";
 
 import { NeoBadge } from "@/components/common/NeoBadge";
 import { NeoButton } from "@/components/common/NeoButton";
-import { NeoCard } from "@/components/common/NeoCard";
 import type { Budget } from "@/types/api";
 
 interface BudgetSelectorProps {
@@ -45,7 +44,7 @@ export function BudgetSelector({
   };
 
   return (
-    <NeoCard component="section" aria-label="Pemilih anggaran" sx={{ p: 1.5 }}>
+    <Box component="section" aria-label="Pemilih anggaran" sx={{ minWidth: 0 }}>
       <Box sx={{ display: "flex", gap: 1, alignItems: "center", flexWrap: "wrap" }}>
         <TextField
           select
@@ -53,7 +52,7 @@ export function BudgetSelector({
           label="Anggaran aktif"
           value={activeBudgetId ?? ""}
           onChange={(event) => onSelect(event.target.value)}
-          sx={{ minWidth: { xs: "100%", sm: 260 }, flex: "1 1 220px" }}
+          sx={{ flex: "1 1 110px", minWidth: 0 }}
         >
           {budgets.map((budget) => (
             <MenuItem key={budget.id} value={budget.id}>
@@ -62,8 +61,14 @@ export function BudgetSelector({
             </MenuItem>
           ))}
         </TextField>
-        <NeoButton tone="secondary" size="small" onClick={onCreate}>
-          Anggaran Baru
+        <NeoButton
+          tone="secondary"
+          size="small"
+          aria-label="Anggaran Baru"
+          onClick={onCreate}
+          sx={{ px: { xs: 1, sm: 1.75 }, flexShrink: 0 }}
+        >
+          Baru
         </NeoButton>
         {selectedBudget ? (
           <>
@@ -73,6 +78,7 @@ export function BudgetSelector({
               aria-haspopup="menu"
               aria-expanded={Boolean(menuAnchor)}
               onClick={(event) => setMenuAnchor(event.currentTarget)}
+              sx={{ px: { xs: 1, sm: 1.75 }, flexShrink: 0 }}
             >
               Kelola
             </NeoButton>
@@ -104,6 +110,6 @@ export function BudgetSelector({
           </Typography>
         </Box>
       ) : null}
-    </NeoCard>
+    </Box>
   );
 }

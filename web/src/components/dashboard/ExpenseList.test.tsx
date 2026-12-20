@@ -70,6 +70,7 @@ describe("ExpenseList", () => {
       />,
     );
 
+    await user.click(screen.getByRole("button", { name: "Filter tanggal" }));
     await user.click(screen.getByRole("button", { name: /Dari tanggal/ }));
     await user.click(screen.getByRole("button", { name: "Bulan ini" }));
     expect(screen.getByText("Awal bulan")).toBeInTheDocument();

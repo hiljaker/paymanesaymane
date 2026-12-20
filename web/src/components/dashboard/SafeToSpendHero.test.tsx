@@ -11,7 +11,7 @@ describe("SafeToSpendHero", () => {
     render(<SafeToSpendHero state={budgetStateFixture} canMutate onRecordExpense={() => undefined} />);
 
     expect(screen.getByTestId("safe-to-spend")).toHaveTextContent("3.334");
-    expect(screen.getByText("Aman Berbelanja")).toBeInTheDocument();
+    expect(screen.getByText("Sisa Aman")).toBeInTheDocument();
     expect(screen.getByText("Jatah hari ini")).toBeInTheDocument();
     expect(screen.getByText("Terpakai hari ini")).toBeInTheDocument();
     expect(screen.getByText("Sisa anggaran")).toBeInTheDocument();
