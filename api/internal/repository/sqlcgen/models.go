@@ -44,6 +44,30 @@ type Expense struct {
 	UpdatedAt  time.Time
 }
 
+type Goal struct {
+	ID                    uuid.UUID
+	UserID                uuid.UUID
+	Name                  string
+	TargetAmount          int64
+	TargetDate            time.Time
+	ContributionPerPeriod int64
+	BudgetID              pgtype.UUID
+	Status                string
+	CreatedAt             time.Time
+	UpdatedAt             time.Time
+}
+
+type GoalContribution struct {
+	ID             uuid.UUID
+	GoalID         uuid.UUID
+	UserID         uuid.UUID
+	Amount         int64
+	OccurredOn     time.Time
+	Note           string
+	IdempotencyKey *string
+	CreatedAt      time.Time
+}
+
 type PasswordResetToken struct {
 	ID        uuid.UUID
 	UserID    uuid.UUID
@@ -51,6 +75,32 @@ type PasswordResetToken struct {
 	ExpiresAt time.Time
 	UsedAt    pgtype.Timestamptz
 	CreatedAt time.Time
+}
+
+type PlannedItem struct {
+	ID        uuid.UUID
+	UserID    uuid.UUID
+	BudgetID  pgtype.UUID
+	Direction string
+	Name      string
+	Amount    int64
+	Category  string
+	Note      string
+	Frequency string
+	Interval  int
+	StartDate time.Time
+	EndDate   pgtype.Date
+	CreatedAt time.Time
+	UpdatedAt time.Time
+}
+
+type PlannedItemOccurrence struct {
+	ID             uuid.UUID
+	PlannedItemID  uuid.UUID
+	OccurrenceDate time.Time
+	Status         string
+	ExpenseID      pgtype.UUID
+	CreatedAt      time.Time
 }
 
 type Session struct {
