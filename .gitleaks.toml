@@ -1,0 +1,23 @@
+title = "PayManeSayMane gitleaks config"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Dummy local credentials, fixtures, and dependencies"
+paths = [
+  '''\.env\.example''',
+  '''docker-compose\.yml''',
+  '''docs/.*''',
+  '''api/testdata/.*''',
+  '''web/node_modules/.*''',
+  '''web/\.next/.*''',
+  '''web/out/.*''',
+  '''web/pnpm-lock\.yaml''',
+  '''scripts/.*''',
+]
+regexes = [
+  '''paymanesaymane:paymanesaymane''',
+  '''localhost:5432/paymanesaymane''',
+  '''change-me-generate-with-openssl''',
+]
