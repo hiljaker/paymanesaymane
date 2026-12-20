@@ -118,7 +118,7 @@ export function OfflineSyncBridge() {
                 {item.label}
               </Typography>
               {item.error ? (
-                <Typography variant="caption" role="alert" sx={{ color: "#B91C1C", fontWeight: 700 }}>
+                <Typography variant="caption" role="alert" sx={{ color: theme.palette.error.main, fontWeight: 700 }}>
                   Gagal dikirim: {item.error}. Data tetap tersimpan sampai kamu memutuskan.
                 </Typography>
               ) : (

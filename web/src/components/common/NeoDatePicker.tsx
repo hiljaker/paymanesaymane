@@ -1,10 +1,12 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 
 import Box from "@mui/material/Box";
 import Popover from "@mui/material/Popover";
 import Typography from "@mui/material/Typography";
+import { useTheme } from "@mui/material/styles";
+import useMediaQuery from "@mui/material/useMediaQuery";
 
 import { DateCalendar } from "@/components/common/datePicker/DateCalendar";
 import { DateFieldButton } from "@/components/common/datePicker/DateFieldButton";
@@ -37,8 +39,11 @@ export function NeoDatePicker({
   max,
   disabled = false,
 }: NeoDatePickerProps) {
+  const theme = useTheme();
+  const isCompact = useMediaQuery(theme.breakpoints.down("sm"));
   const helperId = useId();
   const dialogTitleId = useId();
+  const panelRef = useRef<HTMLDivElement | null>(null);
   const [anchorEl, setAnchorEl] = useState<HTMLDivElement | null>(null);
   const [open, setOpen] = useState(false);
   const [viewMonth, setViewMonth] = useState(() => monthStart(todayLocalDate()));
@@ -57,9 +62,89 @@ export function NeoDatePicker({
     setOpen(true);
   };
 
-  const closePicker = () => {
+  const closePicker = useCallback(() => {
     setOpen(false);
-  };
+    if (isCompact) {
+      window.requestAnimationFrame(() => {
+        anchorEl?.querySelector<HTMLButtonElement>("button")?.focus();
+      });
+    }
+  }, [anchorEl, isCompact]);
+
+  useEffect(() => {
+    if (!open || !isCompact) {
+      return;
+    }
+    const frame = window.requestAnimationFrame(() => {
+      const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      panelRef.current?.scrollIntoView({
+        block: "center",
+        behavior: prefersReducedMotion ? "auto" : "smooth",
+      });
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [open, isCompact]);
+
+  useEffect(() => {
+    if (!open || !isCompact) {
+      return;
+    }
+    const handleEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        event.stopPropagation();
+        closePicker();
+      }
+    };
+    window.addEventListener("keydown", handleEscape, true);
+    return () => window.removeEventListener("keydown", handleEscape, true);
+  }, [open, isCompact, closePicker]);
+
+  const panelSx = {
+    width: { xs: "100%", sm: 360 },
+    maxWidth: "100%",
+    p: { xs: 0.75, sm: 2 },
+    "@media (max-width: 399.95px)": {
+      width: "max(calc(100vw - 24px), 318px)",
+      maxWidth: "none",
+      mx: "calc(50% - max(50vw - 12px, 159px))",
+      px: "0.5px",
+      py: 0.5,
+    },
+    mt: 1,
+    border: "2.5px solid",
+    borderColor: "text.primary",
+    borderRadius: `${tokens.radius.lg}px`,
+    backgroundColor: "background.paper",
+    boxShadow: tokens.shadows.lg,
+    overflow: "auto",
+  } as const;
+
+  const calendarContent = (
+    <>
+      <DateCalendar
+        month={viewMonth}
+        onMonthChange={setViewMonth}
+        activeDate={activeDate}
+        onActiveDateChange={setActiveDate}
+        onSelect={(iso) => {
+          onValueChange(iso);
+          closePicker();
+        }}
+        rangeStart={normalizedValue}
+        rangeEnd={normalizedValue}
+        min={min}
+        max={max}
+        labelledBy={dialogTitleId}
+        onClose={closePicker}
+      />
+      <Box sx={{ display: "flex", justifyContent: "flex-end", mt: { xs: 0.5, sm: 1.5 } }}>
+        <Typography variant="body2" color="text.secondary" sx={{ fontWeight: 700, fontSize: "0.78rem" }}>
+          Pilih tanggal dengan keyboard atau klik.
+        </Typography>
+      </Box>
+    </>
+  );
 
   return (
     <Box ref={setAnchorEl} sx={{ minWidth: 0 }}>
@@ -87,54 +172,37 @@ export function NeoDatePicker({
           {helperText}
         </Typography>
       ) : null}
-      <Popover
-        open={open}
-        anchorEl={anchorEl}
-        onClose={closePicker}
-        anchorOrigin={{ vertical: "bottom", horizontal: "left" }}
-        transformOrigin={{ vertical: "top", horizontal: "left" }}
-        marginThreshold={8}
-        slotProps={{
-          paper: {
-            role: "dialog",
-            "aria-modal": false,
-            "aria-labelledby": dialogTitleId,
-            sx: {
-              width: { xs: "min(340px, calc(100vw - 16px))", sm: 360 },
-              maxWidth: "calc(100vw - 16px)",
-              mt: 1,
-              p: 2,
-              border: "2.5px solid",
-              borderColor: "text.primary",
-              borderRadius: `${tokens.radius.lg}px`,
-              backgroundColor: "background.paper",
-              boxShadow: tokens.shadows.lg,
-              overflow: "auto",
-            },
-          },
-        }}
-      >
-        <DateCalendar
-          month={viewMonth}
-          onMonthChange={setViewMonth}
-          activeDate={activeDate}
-          onActiveDateChange={setActiveDate}
-          onSelect={(iso) => {
-            onValueChange(iso);
-            closePicker();
-          }}
-          rangeStart={normalizedValue}
-          rangeEnd={normalizedValue}
-          min={min}
-          max={max}
-          labelledBy={dialogTitleId}
-        />
-        <Box sx={{ display: "flex", justifyContent: "flex-end", mt: 1.5 }}>
-          <Typography variant="body2" color="text.secondary" sx={{ fontWeight: 700, fontSize: "0.78rem" }}>
-            Pilih tanggal dengan keyboard atau klik.
-          </Typography>
+      {open && isCompact ? (
+        <Box
+          ref={panelRef}
+          role="dialog"
+          aria-modal={false}
+          aria-labelledby={dialogTitleId}
+          sx={{ ...panelSx, mt: { xs: 0.5, sm: 1 } }}
+        >
+          {calendarContent}
         </Box>
-      </Popover>
+      ) : null}
+      {!isCompact ? (
+        <Popover
+          open={open}
+          anchorEl={anchorEl}
+          onClose={closePicker}
+          anchorOrigin={{ vertical: "bottom", horizontal: "left" }}
+          transformOrigin={{ vertical: "top", horizontal: "left" }}
+          marginThreshold={8}
+          slotProps={{
+            paper: {
+              role: "dialog",
+              "aria-modal": false,
+              "aria-labelledby": dialogTitleId,
+              sx: panelSx,
+            },
+          }}
+        >
+          {calendarContent}
+        </Popover>
+      ) : null}
     </Box>
   );
 }

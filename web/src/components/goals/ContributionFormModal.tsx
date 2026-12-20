@@ -69,9 +69,10 @@ function ContributionContent({
     control,
     register,
     handleSubmit,
-    formState: { errors, isSubmitting },
+    formState: { errors, isDirty, isSubmitting },
   } = useForm<FormValues>({
     resolver: zodResolver(schema),
+    mode: "onTouched",
     defaultValues: {
       amount: suggestion > 0 ? suggestion : undefined,
       occurredOn: referenceDate,
@@ -103,7 +104,7 @@ function ContributionContent({
       onClose={onClose}
       maxWidth="sm"
       fullScreenOnMobile
-      preventAccidentalClose
+      preventAccidentalClose={isDirty}
       actions={
         <>
           <NeoButton tone="outline" onClick={onClose} disabled={isSubmitting}>
@@ -134,6 +135,7 @@ function ContributionContent({
             <NeoCurrencyInput
               label="Jumlah setoran"
               name="amount"
+              inputRef={field.ref}
               value={field.value}
               onValueChange={field.onChange}
               error={Boolean(errors.amount)}

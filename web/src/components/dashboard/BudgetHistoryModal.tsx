@@ -14,6 +14,7 @@ import {
   todayLocalDate,
 } from "@/lib/utils/format";
 import type { Budget } from "@/types/api";
+import { tokens } from "@/theme/tokens";
 
 interface BudgetHistoryModalProps {
   open: boolean;
@@ -66,8 +67,9 @@ export function BudgetHistoryModal({ open, budgets, currentBudgetId, onSelect, o
                 sx={{
                   border: "2px solid",
                   borderColor: "text.primary",
+                  borderLeft: isCurrent ? `8px solid ${tokens.colors.yellow.dark}` : undefined,
                   borderRadius: "12px",
-                  backgroundColor: isCurrent ? "rgba(255, 225, 93, 0.25)" : "background.default",
+                  backgroundColor: "background.default",
                   p: 1.5,
                   display: "flex",
                   flexWrap: "wrap",

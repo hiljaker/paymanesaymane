@@ -289,7 +289,7 @@ function PreferencesForm({ initial }: { initial: NotificationPreferences }) {
             onClick={() => void disablePush()}
             disabled={pushBusy || deviceStatus !== "active"}
           >
-            Matikan di perangkat ini
+            Matikan di Perangkat Ini
           </NeoButton>
           <NeoButton
             tone="outline"

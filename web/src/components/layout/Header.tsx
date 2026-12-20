@@ -124,7 +124,7 @@ export function Header() {
         <Box
           component={NextLink}
           href="/"
-          aria-label="PayManeSayMane — beranda"
+          aria-label="PayManeSayMane — halaman utama"
           sx={{
             display: "inline-flex",
             alignItems: "center",

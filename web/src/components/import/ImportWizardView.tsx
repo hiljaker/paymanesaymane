@@ -9,6 +9,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 
 import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
+import Checkbox from "@mui/material/Checkbox";
 import MenuItem from "@mui/material/MenuItem";
 import Skeleton from "@mui/material/Skeleton";
 import TextField from "@mui/material/TextField";
@@ -398,7 +399,18 @@ export function ImportWizardView() {
           {stepLabel(3, "Pratinjau")}
           {stepLabel(4, "Selesai")}
         </Box>
-        <Box sx={{ display: "flex", gap: 1.5, alignItems: "center", flexWrap: "wrap", mt: 1.75 }}>
+        <Box
+          sx={{
+            display: "flex",
+            gap: 1.5,
+            alignItems: "center",
+            flexWrap: "wrap",
+            mt: { xs: 2.5, sm: 1.75 },
+            pt: { xs: 1.5, sm: 0 },
+            borderTop: { xs: "1.5px dashed", sm: "none" },
+            borderColor: "divider",
+          }}
+        >
           <TextField
             select
             size="small"
@@ -411,7 +423,13 @@ export function ImportWizardView() {
             }}
             sx={{ minWidth: { xs: "100%", sm: 300 } }}
             disabled={budgetsQuery.isLoading || pending}
+            slotProps={{ select: { displayEmpty: true } }}
           >
+            {budgets.length === 0 ? (
+              <MenuItem value="" disabled>
+                Belum ada anggaran
+              </MenuItem>
+            ) : null}
             {budgets.map((budget) => (
               <MenuItem key={budget.id} value={budget.id}>
                 {budget.name}
@@ -482,7 +500,8 @@ export function ImportWizardView() {
               type="file"
               accept=".csv,.xlsx"
               onChange={handleFileChange}
-              aria-label="Pilih file mutasi CSV atau XLSX"
+              tabIndex={-1}
+              aria-hidden="true"
               style={{ position: "absolute", width: 1, height: 1, overflow: "hidden", clip: "rect(0 0 0 0)" }}
             />
             <Box sx={{ display: "flex", gap: 1, justifyContent: "center", flexWrap: "wrap" }}>
@@ -702,15 +721,14 @@ export function ImportWizardView() {
             <Box component="table" aria-label="Tabel pratinjau baris impor" sx={{ width: "100%", borderCollapse: "collapse", fontSize: "0.8rem" }}>
               <Box component="thead">
                 <Box component="tr">
-                  <Box component="th" scope="col" sx={{ p: 0.75, textAlign: "left", borderBottom: "2px solid", borderColor: "text.primary" }}>
-                    <input
-                      type="checkbox"
-                      aria-label="Pilih semua baris valid"
+                  <Box component="th" scope="col" sx={{ p: 0, textAlign: "center", borderBottom: "2px solid", borderColor: "text.primary" }}>
+                    <Checkbox
                       checked={allValidSelected}
                       disabled={pending || allValidRows.length === 0}
                       onChange={() =>
                         setSelectedRows(allValidSelected ? new Set() : new Set(allValidRows))
                       }
+                      slotProps={{ input: { "aria-label": "Pilih semua baris valid" } }}
                     />
                   </Box>
                   {["No", "Tanggal", "Deskripsi", "Nominal", "Status", "Alasan"].map((heading) => (
@@ -732,13 +750,14 @@ export function ImportWizardView() {
                     key={`${row.rowNumber}-${row.fingerprint}`}
                     sx={{ backgroundColor: selectedRows.has(row.rowNumber) ? "rgba(255, 225, 93, 0.18)" : "transparent" }}
                   >
-                    <Box component="td" sx={{ p: 0.75, borderBottom: "1px solid", borderColor: "divider" }}>
-                      <input
-                        type="checkbox"
-                        aria-label={`Pilih baris ${row.rowNumber} ${row.description}`}
+                    <Box component="td" sx={{ p: 0, textAlign: "center", borderBottom: "1px solid", borderColor: "divider" }}>
+                      <Checkbox
                         checked={selectedRows.has(row.rowNumber)}
                         disabled={row.status !== "valid" || pending}
                         onChange={() => toggleRow(row)}
+                        slotProps={{
+                          input: { "aria-label": `Pilih baris ${row.rowNumber} ${row.description}` },
+                        }}
                       />
                     </Box>
                     <Box component="td" sx={{ p: 0.75, borderBottom: "1px solid", borderColor: "divider" }}>{row.rowNumber}</Box>
@@ -801,7 +820,13 @@ export function ImportWizardView() {
           <Box sx={{ display: "flex", gap: 1.5, flexWrap: "wrap" }}>
             <NeoButton
               tone="outline"
-              onClick={() => document.getElementById("import-history")?.scrollIntoView({ behavior: "smooth", block: "start" })}
+              onClick={() => {
+                const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+                document.getElementById("import-history")?.scrollIntoView({
+                  behavior: prefersReducedMotion ? "auto" : "smooth",
+                  block: "start",
+                });
+              }}
             >
               Lihat riwayat impor
             </NeoButton>

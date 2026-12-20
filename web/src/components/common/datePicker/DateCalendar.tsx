@@ -162,7 +162,7 @@ export function DateCalendar({
 
   return (
     <Box>
-      <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 1, mb: 1.5 }}>
+      <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 1, mb: { xs: 0.25, sm: 1.5 } }}>
         <IconButton
           size="small"
           aria-label="Bulan sebelumnya"
@@ -171,7 +171,18 @@ export function DateCalendar({
         >
           <ChevronLeftIcon fontSize="small" />
         </IconButton>
-        <Typography id={labelledBy} component="p" sx={{ flex: 1, fontWeight: 800, fontSize: "0.95rem", textAlign: "center" }}>
+        <Typography
+          id={labelledBy}
+          component="p"
+          sx={{
+            flex: 1,
+            minWidth: 0,
+            fontWeight: 800,
+            fontSize: { xs: "0.85rem", sm: "0.95rem" },
+            textAlign: "center",
+            whiteSpace: "nowrap",
+          }}
+        >
           {formatMonthLabel(month)}
         </Typography>
         <Box sx={{ display: "flex", alignItems: "center", gap: 0.5 }}>
@@ -191,15 +202,23 @@ export function DateCalendar({
         ref={gridRef}
         onKeyDown={handleKeyDown}
         onMouseLeave={() => onHoverDate?.(null)}
-        sx={{ display: "grid", gap: 0.5 }}
+        sx={{ display: "grid", gap: { xs: 0.25, sm: 0.5 } }}
       >
-        <Box role="row" sx={{ display: "grid", gridTemplateColumns: "repeat(7, minmax(0, 1fr))", gap: 0.25 }}>
+        <Box
+          role="row"
+          sx={{
+            display: "grid",
+            gridTemplateColumns: "repeat(7, minmax(0, 1fr))",
+            rowGap: 0.25,
+            columnGap: { xs: "0.5px", sm: 0.25 },
+          }}
+        >
           {WEEKDAY_LABELS.map((weekday) => (
             <Box
               key={weekday.short}
               role="columnheader"
               aria-label={weekday.long}
-              sx={{ textAlign: "center", fontSize: "0.75rem", fontWeight: 800, color: "text.secondary", py: 0.5 }}
+              sx={{ textAlign: "center", fontSize: "0.75rem", fontWeight: 800, color: "text.secondary", py: { xs: 0.25, sm: 0.5 } }}
             >
               {weekday.short}
             </Box>
@@ -209,7 +228,12 @@ export function DateCalendar({
           <Box
             key={`week-${weekIndex}`}
             role="row"
-            sx={{ display: "grid", gridTemplateColumns: "repeat(7, minmax(0, 1fr))", gap: 0.25 }}
+            sx={{
+              display: "grid",
+              gridTemplateColumns: "repeat(7, minmax(0, 1fr))",
+              rowGap: 0.25,
+              columnGap: { xs: "0.5px", sm: 0.25 },
+            }}
           >
             {week.map((iso, dayIndex) => {
               if (!iso) {

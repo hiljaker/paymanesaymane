@@ -89,9 +89,10 @@ export function BudgetFormModal({ open, budget, onClose, onSubmit }: BudgetFormM
     reset,
     setValue,
     watch,
-    formState: { errors, isSubmitting },
+    formState: { errors, isDirty, isSubmitting },
   } = useForm<BudgetValues>({
     resolver: zodResolver(budgetSchema),
+    mode: "onTouched",
     defaultValues: {
       name: "",
       amount: 3_000_000,
@@ -138,11 +139,11 @@ export function BudgetFormModal({ open, budget, onClose, onSubmit }: BudgetFormM
   const applyPreset = (preset: (typeof BUDGET_PRESETS)[number]) => {
     const today = todayLocalDate();
     setAppliedTemplate(preset.id);
-    setValue("startDate", today, { shouldValidate: true });
-    setValue("endDate", addDays(today, preset.durationDays), { shouldValidate: true });
-    setValue("activeDaysType", preset.activeDaysType, { shouldValidate: true });
-    setValue("customDays", [], { shouldValidate: true });
-    setValue("allocationMode", preset.allocationMode, { shouldValidate: true });
+    setValue("startDate", today, { shouldValidate: true, shouldDirty: true });
+    setValue("endDate", addDays(today, preset.durationDays), { shouldValidate: true, shouldDirty: true });
+    setValue("activeDaysType", preset.activeDaysType, { shouldValidate: true, shouldDirty: true });
+    setValue("customDays", [], { shouldValidate: true, shouldDirty: true });
+    setValue("allocationMode", preset.allocationMode, { shouldValidate: true, shouldDirty: true });
   };
 
   const submit = handleSubmit(async (values) => {
@@ -172,7 +173,7 @@ export function BudgetFormModal({ open, budget, onClose, onSubmit }: BudgetFormM
       onClose={onClose}
       maxWidth="sm"
       fullScreenOnMobile
-      preventAccidentalClose
+      preventAccidentalClose={isDirty}
       actions={
         <>
           <NeoButton tone="outline" onClick={onClose} disabled={isSubmitting}>
@@ -231,6 +232,7 @@ export function BudgetFormModal({ open, budget, onClose, onSubmit }: BudgetFormM
           {...register("name")}
           error={Boolean(errors.name)}
           helperText={errors.name?.message ?? "Misalnya: Dana Bulanan Desember."}
+          slotProps={{ formHelperText: { role: errors.name ? "alert" : undefined } }}
         />
         <Controller
           control={control}
@@ -268,6 +270,7 @@ export function BudgetFormModal({ open, budget, onClose, onSubmit }: BudgetFormM
             <NeoCurrencyInput
               label="Total anggaran"
               name="amount"
+              inputRef={field.ref}
               value={field.value}
               onValueChange={field.onChange}
               error={Boolean(errors.amount)}
@@ -280,7 +283,14 @@ export function BudgetFormModal({ open, budget, onClose, onSubmit }: BudgetFormM
           control={control}
           name="activeDaysType"
           render={({ field }) => (
-            <TextField select label="Hari aktif" {...field} error={Boolean(errors.activeDaysType)} helperText={errors.activeDaysType?.message}>
+            <TextField
+              select
+              label="Hari aktif"
+              {...field}
+              error={Boolean(errors.activeDaysType)}
+              helperText={errors.activeDaysType?.message}
+              slotProps={{ formHelperText: { role: errors.activeDaysType ? "alert" : undefined } }}
+            >
               {Object.entries(ACTIVE_DAYS_LABELS).map(([value, label]) => (
                 <MenuItem key={value} value={value}>
                   {label}

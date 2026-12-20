@@ -27,6 +27,22 @@ async function expectNoLegacyJargon(page: Page, label = "") {
 }
 
 test("halaman publik bebas pelanggaran axe critical/serious", async ({ page }) => {
+  await page.goto("/", { waitUntil: "networkidle" });
+  const fonts = await page.evaluate(async () => {
+    await document.fonts.ready;
+    const root = getComputedStyle(document.documentElement);
+    return {
+      sans: root.getPropertyValue("--font-plus-jakarta").trim(),
+      mono: root.getPropertyValue("--font-jetbrains-mono").trim(),
+      sansLoaded: document.fonts.check('700 16px "plusJakarta"'),
+      monoLoaded: document.fonts.check('700 16px "jetBrainsMono"'),
+    };
+  });
+  expect(fonts.sans.startsWith('"plusJakarta"'), `var font sans: ${fonts.sans}`).toBe(true);
+  expect(fonts.mono.startsWith('"jetBrainsMono"'), `var font mono: ${fonts.mono}`).toBe(true);
+  expect(fonts.sansLoaded).toBe(true);
+  expect(fonts.monoLoaded).toBe(true);
+
   for (const route of ["/", "/auth/login", "/auth/register", "/privacy"]) {
     await page.goto(route, { waitUntil: "networkidle" });
     await expect(page.locator("main")).toBeVisible();

@@ -1,8 +1,3 @@
-:root {
-  --font-plus-jakarta: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  --font-jetbrains-mono: "Fira Code", monospace;
-}
-
 * {
   box-sizing: border-box;
 }

@@ -50,9 +50,10 @@ export function GoalFormModal({ open, goal, budgets, onClose, onSubmit }: GoalFo
     handleSubmit,
     reset,
     watch,
-    formState: { errors, isSubmitting },
+    formState: { errors, isDirty, isSubmitting },
   } = useForm<FormValues>({
     resolver: zodResolver(schema),
+    mode: "onTouched",
     defaultValues: {
       name: "",
       targetAmount: undefined,
@@ -110,7 +111,7 @@ export function GoalFormModal({ open, goal, budgets, onClose, onSubmit }: GoalFo
       onClose={onClose}
       maxWidth="sm"
       fullScreenOnMobile
-      preventAccidentalClose
+      preventAccidentalClose={isDirty}
       actions={
         <>
           <NeoButton tone="outline" onClick={onClose} disabled={isSubmitting}>
@@ -133,6 +134,7 @@ export function GoalFormModal({ open, goal, budgets, onClose, onSubmit }: GoalFo
           {...register("name")}
           error={Boolean(errors.name)}
           helperText={errors.name?.message ?? "Misalnya: Dana Darurat, Liburan akhir tahun."}
+          slotProps={{ formHelperText: { role: errors.name ? "alert" : undefined } }}
           required
         />
         <Controller
@@ -142,6 +144,7 @@ export function GoalFormModal({ open, goal, budgets, onClose, onSubmit }: GoalFo
             <NeoCurrencyInput
               label="Target nominal"
               name="targetAmount"
+              inputRef={field.ref}
               value={field.value}
               onValueChange={field.onChange}
               error={Boolean(errors.targetAmount)}
@@ -173,6 +176,7 @@ export function GoalFormModal({ open, goal, budgets, onClose, onSubmit }: GoalFo
               <NeoCurrencyInput
                 label="Setoran per periode (opsional)"
                 name="contributionPerPeriod"
+                inputRef={field.ref}
                 value={field.value}
                 onValueChange={field.onChange}
                 error={Boolean(errors.contributionPerPeriod)}

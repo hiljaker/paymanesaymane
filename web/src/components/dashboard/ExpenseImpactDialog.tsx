@@ -15,9 +15,16 @@ interface ExpenseImpactDialogProps {
   impact: ExpenseImpact | null;
   onClose: () => void;
   onRecordAnother?: () => void;
+  variant?: "saved" | "deleted";
 }
 
-export function ExpenseImpactDialog({ open, impact, onClose, onRecordAnother }: ExpenseImpactDialogProps) {
+export function ExpenseImpactDialog({
+  open,
+  impact,
+  onClose,
+  onRecordAnother,
+  variant = "saved",
+}: ExpenseImpactDialogProps) {
   const theme = useTheme();
   if (!impact) {
     return null;
@@ -32,7 +39,7 @@ export function ExpenseImpactDialog({ open, impact, onClose, onRecordAnother }: 
   return (
     <NeoModal
       open={open}
-      title="Tersimpan. Ini dampaknya."
+      title={variant === "deleted" ? "Dihapus. Ini dampaknya." : "Tersimpan. Ini dampaknya."}
       onClose={onClose}
       maxWidth="sm"
       actions={

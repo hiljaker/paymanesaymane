@@ -1,5 +1,7 @@
 "use client";
 
+import type { Ref } from "react";
+
 import { NumericFormat } from "react-number-format";
 
 import TextField from "@mui/material/TextField";
@@ -14,6 +16,8 @@ interface NeoCurrencyInputProps {
   required?: boolean;
   autoFocus?: boolean;
   disabled?: boolean;
+  inputRef?: Ref<HTMLInputElement>;
+  onBlur?: () => void;
 }
 
 export function NeoCurrencyInput({
@@ -26,6 +30,8 @@ export function NeoCurrencyInput({
   required = false,
   autoFocus = false,
   disabled = false,
+  inputRef,
+  onBlur,
 }: NeoCurrencyInputProps) {
   return (
     <NumericFormat
@@ -48,7 +54,11 @@ export function NeoCurrencyInput({
       error={error}
       helperText={helperText}
       fullWidth
-      slotProps={{ htmlInput: { inputMode: "numeric", style: { fontVariantNumeric: "tabular-nums" } } }}
+      onBlur={onBlur}
+      slotProps={{
+        htmlInput: { ref: inputRef, inputMode: "numeric", style: { fontVariantNumeric: "tabular-nums" } },
+        formHelperText: { role: error ? "alert" : undefined },
+      }}
     />
   );
 }

@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 
 import CalendarTodayOutlinedIcon from "@mui/icons-material/CalendarTodayOutlined";
 import Box from "@mui/material/Box";
+import { useTheme } from "@mui/material/styles";
 import Typography from "@mui/material/Typography";
 
 import { isISODate } from "@/lib/utils/dateRange";
@@ -37,6 +38,7 @@ export function DateFieldButton({
   expanded,
   endAdornment,
 }: DateFieldButtonProps) {
+  const theme = useTheme();
   const hasValue = isISODate(value);
   const displayValue = hasValue ? formatCompactDate(value) : placeholder;
   return (
@@ -64,7 +66,7 @@ export function DateFieldButton({
         borderRadius: `${tokens.radius.md}px`,
         backgroundColor: "background.paper",
         color: "text.primary",
-        boxShadow: error ? `3px 3px 0 ${tokens.colors.danger.light}` : tokens.shadows.sm,
+        boxShadow: error ? `3px 3px 0 ${theme.palette.error.main}` : tokens.shadows.sm,
         fontFamily: tokens.fonts.sans,
         textAlign: "left",
         cursor: disabled ? "not-allowed" : "pointer",

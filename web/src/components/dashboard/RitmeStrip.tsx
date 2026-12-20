@@ -104,7 +104,16 @@ export function RitmeStrip({ week, referenceDate }: RitmeStripProps) {
       <Box
         component="ol"
         aria-label="Tujuh hari minggu ini"
-        sx={{ listStyle: "none", m: 0, p: 0, display: "grid", gridTemplateColumns: "repeat(7, minmax(0, 1fr))", gap: 0.75 }}
+        sx={{
+          listStyle: "none",
+          m: 0,
+          p: 0,
+          display: "grid",
+          gridTemplateColumns: { xs: "repeat(7, minmax(44px, 1fr))", sm: "repeat(7, minmax(0, 1fr))" },
+          gap: { xs: 0.25, sm: 0.75 },
+          overflowX: "auto",
+          pb: 0.5,
+        }}
       >
         {week.days.map((day) => {
           const state = dayState(day, referenceDate);
@@ -125,7 +134,8 @@ export function RitmeStrip({ week, referenceDate }: RitmeStripProps) {
                 color: isTransparent ? "text.primary" : state.color,
                 boxShadow: isToday ? tokens.shadows.sm : "none",
                 minHeight: 64,
-                p: 0.5,
+                px: { xs: 0.25, sm: 0.5 },
+                py: 0.5,
                 display: "flex",
                 flexDirection: "column",
                 alignItems: "center",
@@ -143,7 +153,10 @@ export function RitmeStrip({ week, referenceDate }: RitmeStripProps) {
               >
                 {day.date.slice(8)}
               </Typography>
-              <Typography component="span" sx={{ fontSize: "0.72rem", fontWeight: 800, lineHeight: 1.15 }}>
+              <Typography
+                component="span"
+                sx={{ fontSize: "0.72rem", fontWeight: 800, lineHeight: 1.15, whiteSpace: "nowrap" }}
+              >
                 {state.shortLabel}
               </Typography>
             </Box>

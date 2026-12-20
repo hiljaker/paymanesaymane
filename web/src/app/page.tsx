@@ -164,15 +164,23 @@ export default function LandingPage() {
             Jatah Rp 33.334 hari ini dikurangi pengeluaran Rp 30.000. Sisa anggaran Rp 70.000 untuk 2 hari aktif tersisa.
             Defisit tidak pernah membuat angka aman negatif.
           </Box>
-          <Box sx={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 1, mt: 2 }}>
+          <Box
+            sx={{
+              display: "grid",
+              gridTemplateColumns: { xs: "repeat(2, minmax(0, 1fr))", sm: "repeat(3, minmax(0, 1fr))" },
+              gap: 1,
+              mt: 2,
+            }}
+          >
             {[
               { label: "Jatah", value: 33_334 },
               { label: "Terpakai", value: 30_000 },
               { label: "Sisa anggaran", value: 70_000 },
-            ].map((tile) => (
+            ].map((tile, index) => (
               <Box
                 key={tile.label}
                 sx={{
+                  gridColumn: index === 2 ? { xs: "1 / -1", sm: "auto" } : undefined,
                   backgroundColor: "#FFFFFF",
                   color: ON_COLOR_INK,
                   border: "2px solid #000000",
@@ -186,7 +194,12 @@ export default function LandingPage() {
                 </Typography>
                 <Typography
                   component="span"
-                  sx={{ fontFamily: tokens.fonts.mono, fontWeight: 700, fontSize: "0.9rem", whiteSpace: "nowrap" }}
+                  sx={{
+                    fontFamily: tokens.fonts.mono,
+                    fontWeight: 700,
+                    fontSize: { xs: "0.82rem", sm: "0.9rem" },
+                    whiteSpace: "nowrap",
+                  }}
                 >
                   {formatIDR(tile.value)}
                 </Typography>

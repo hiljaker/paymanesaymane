@@ -43,7 +43,7 @@ import { getProgress } from "@/lib/api/rhythmApi";
 import { useIsClient } from "@/lib/hooks/useIsClient";
 import { isUnauthorizedError, useMe } from "@/lib/hooks/useMe";
 import { sendOrQueueMutation } from "@/lib/offline/queueStore";
-import { formatIDR, todayLocalDate } from "@/lib/utils/format";
+import { categoryLabel, formatIDR, todayLocalDate } from "@/lib/utils/format";
 import type { Budget, BudgetCreateInput, Expense, ExpenseCreateInput, ExpenseImpact, ExpenseMutation } from "@/types/api";
 
 const SELECTED_BUDGET_KEY = "pmsm_selected_budget";
@@ -78,7 +78,7 @@ export function DashboardView() {
     expense: null,
   });
   const [previewState, setPreviewState] = useState<{ open: boolean; amount?: number }>({ open: false });
-  const [impact, setImpact] = useState<ExpenseImpact | null>(null);
+  const [impact, setImpact] = useState<{ data: ExpenseImpact; variant: "saved" | "deleted" } | null>(null);
   const [deletingExpense, setDeletingExpense] = useState<Expense | null>(null);
   const [deletingBudget, setDeletingBudget] = useState<Budget | null>(null);
   const [completingBudget, setCompletingBudget] = useState<Budget | null>(null);
@@ -234,7 +234,7 @@ export function DashboardView() {
           method: "PATCH",
           url: `/api/v1/expenses/${editing.id}`,
           body: input,
-          label: `Ubah pengeluaran ${editing.note || editing.category}`,
+          label: `Ubah pengeluaran ${editing.note || categoryLabel(editing.category)}`,
         })
       : await sendOrQueueMutation<ExpenseMutation>({
           kind: "expense.create",
@@ -253,7 +253,7 @@ export function DashboardView() {
     setExpenseForm({ open: false, expense: null });
     setLiveMessage(editing ? "Perubahan pengeluaran tersimpan." : "Pengeluaran tersimpan.");
     if (result?.impact) {
-      setImpact(result.impact);
+      setImpact({ data: result.impact, variant: "saved" });
     }
   };
 
@@ -272,7 +272,7 @@ export function DashboardView() {
         kind: "expense.delete",
         method: "DELETE",
         url: `/api/v1/expenses/${deletingExpense.id}?date=${today}`,
-        label: `Hapus pengeluaran ${deletingExpense.note || deletingExpense.category}`,
+        label: `Hapus pengeluaran ${deletingExpense.note || categoryLabel(deletingExpense.category)}`,
       });
       await invalidateBudgetData();
       setDeletingExpense(null);
@@ -281,7 +281,7 @@ export function DashboardView() {
       } else {
         setLiveMessage("Pengeluaran dihapus dan jatah dihitung ulang.");
         if (outcome.data?.impact) {
-          setImpact(outcome.data.impact);
+          setImpact({ data: outcome.data.impact, variant: "deleted" });
         }
       }
     } catch (error) {
@@ -464,6 +464,9 @@ export function DashboardView() {
           </Box>
           <Box sx={{ mt: 3, display: "flex", gap: 1.5, justifyContent: "center", flexWrap: "wrap" }}>
             <NeoButton onClick={() => setBudgetForm({ open: true, budget: null })}>Buat Anggaran Pertama</NeoButton>
+            <NeoButton component={NextLink} href="/import" tone="outline">
+              Impor Mutasi
+            </NeoButton>
             <NeoButton component={NextLink} href="/settings" tone="outline">
               Buka Pengaturan
             </NeoButton>
@@ -585,9 +588,12 @@ export function DashboardView() {
               {progressQuery.data ? <WeeklyRecapCard progress={progressQuery.data} /> : null}
               {progressQuery.data ? <StickerBoard badges={progressQuery.data.badges} /> : null}
 
-              <Box>
+              <Box sx={{ display: "flex", gap: 1, flexWrap: "wrap" }}>
                 <NeoButton tone="outline" size="small" onClick={() => setHistoryOpen(true)}>
                   Riwayat Siklus
+                </NeoButton>
+                <NeoButton component={NextLink} href="/import" tone="outline" size="small">
+                  Impor Mutasi
                 </NeoButton>
               </Box>
             </Box>
@@ -635,19 +641,24 @@ export function DashboardView() {
       />
       <ExpenseImpactDialog
         open={Boolean(impact)}
-        impact={impact}
+        impact={impact?.data ?? null}
+        variant={impact?.variant ?? "saved"}
         onClose={() => setImpact(null)}
-        onRecordAnother={() => {
-          setImpact(null);
-          setExpenseForm({ open: true, expense: null });
-        }}
+        onRecordAnother={
+          impact?.variant === "saved"
+            ? () => {
+                setImpact(null);
+                setExpenseForm({ open: true, expense: null });
+              }
+            : undefined
+        }
       />
       <NeoConfirmModal
         open={Boolean(deletingExpense)}
         title="Hapus pengeluaran?"
         message={
           deletingExpense
-            ? `Pengeluaran ${deletingExpense.note || deletingExpense.category} akan dihapus dan jatah dihitung ulang. Tindakan ini tidak bisa dibatalkan.`
+            ? `Pengeluaran ${deletingExpense.note || categoryLabel(deletingExpense.category)} akan dihapus dan jatah dihitung ulang. Tindakan ini tidak bisa dibatalkan.`
             : ""
         }
         confirmLabel="Hapus Pengeluaran"

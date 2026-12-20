@@ -331,8 +331,14 @@ Border membawa struktur: 2.5px ink untuk kartu, tombol, input, select; 3px untuk
 
 - **Header:** permukaan paper/obsidian sticky, border bawah 2.5px, seam 4px 5% hitam. Konten di container `lg` dengan padding vertikal 10–14px.
 - **Wordmark:** `PAYMANESAYMANE.` sebagai stiker kuning: radius 10px, border hitam 2.5px, shadow 3px, weight 900, tracking rapat. Karena nama panjang, ukuran mengikuti `clamp(0.72rem, 1.6vw, 1.05rem)` dan tidak pernah dipotong/ellipsis; di bawah 360px wordmark boleh pindah baris di header tanpa mengubah ejaan. Tagline "Anggaran Harian Anti-Boncos" adalah caption 700 dipisah hairline 2px dan disembunyikan di bawah `md`.
-- **Actions:** toggle tema adalah tombol ikon berborder shadow 2px. State signed-out menampilkan tombol outline "Masuk" + toggle; signed-in mengganti tombol dengan menu profil. Navigasi utama (Dashboard, Komitmen, Goals, Impor) tampil sebagai baris tab/segmented di bawah header pada mobile atau rail di desktop.
-- **Mobile:** wordmark, toggle tema, dan profil tetap; tagline dan navigasi sekunder menghilang lebih dulu. Aksi utama melebar penuh di body dashboard.
+- **Actions:** toggle tema adalah tombol ikon berborder shadow 2px. State signed-out menampilkan tombol outline "Masuk" + toggle; signed-in mengganti tombol dengan menu profil (Impor Mutasi, Setelan, Keluar). Navigasi utama desktop: Beranda, Komitmen, Target, Impor, Setelan; di mobile memakai bottom nav Beranda · Komitmen · Catat (tengah, mint) · Target · Setelan.
+- **Mobile:** wordmark, toggle tema, dan profil tetap; tagline dan navigasi sekunder menghilang lebih dulu. Aksi utama melebar penuh di body dashboard; tidak ada FAB yang menutupi konten.
+
+### Date Range Picker
+
+- **Trigger:** dua field tanggal (mulai/selesai) dengan ikon kalender, label notched, border ink 2.5px, tinggi ≥44px; helper menjelaskan periode inklusif/maksimal 366 hari.
+- **Surface:** popover berborder ink + hard shadow di desktop (`sm` ke atas), panel inline dalam dialog full-screen di mobile; preset rentang (30 hari, bulan ini, dll.) diletakkan di atas kalender.
+- **Calendar:** grid 7 kolom, sel hari ≥44px, hari terpilih kuning, rentang di antaranya tint kuning, hari ini outline ink; navigasi keyboard penuh (PageUp/PageDown pindah bulan dengan fokus dipertahankan, Escape menutup picker dulu), status rentang diumumkan lewat `aria-live`.
 
 ### Safe-to-Spend Hero (Signature)
 
@@ -340,7 +346,7 @@ Hero kuning adalah jangkar produk. Kicker menyebut hari, badge status duduk di k
 
 ### Timeline Day Card (Signature)
 
-Strip horizontal kartu hari 200–240px, radius 14px. Hari diam memakai paper dengan border 2.5px dan shadow 2px; hari ini memakai Signal Yellow border 3px shadow 3px dan badge coral "HARI INI". Hari tidak aktif menampilkan badge abu "Libur" dan copy muted. Baris label/value caption; saldo akhir dipisah garis dashed 1.5px. Strip auto-scroll ke hari ini saat mount.
+Strip horizontal kartu hari 200–240px, radius 14px. Hari diam memakai paper dengan border 2.5px dan shadow 2px; hari ini memakai Signal Yellow border 3px shadow 3px dan badge coral "HARI INI". Hari tidak aktif menampilkan badge abu "Libur" dan copy muted. Baris label/value caption; saldo akhir dipisah garis dashed 1.5px. Strip auto-scroll ke hari ini secara instan saat mount, dan animasi smooth hanya saat berpindah hari lewat tombol panah (menghormati `prefers-reduced-motion`).
 
 ### Budget Progress (Signature)
 

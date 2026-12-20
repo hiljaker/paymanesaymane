@@ -24,7 +24,7 @@ const sections = [
   },
   {
     title: "Kontrol dan penghapusan",
-    body: "Di halaman Setelan kamu dapat mengekspor seluruh data sebagai cadangan JSON dan ekspor CSV per anggaran, atau menghapus akun secara permanen. Penghapusan akun mencabut sesi dan menghapus seluruh data terkait.",
+    body: "Di halaman Setelan kamu dapat mengekspor data keuanganmu (anggaran, pengeluaran, tutup buku, komitmen, target, setoran, riwayat impor, dan preferensi notifikasi) sebagai cadangan JSON dan ekspor CSV per anggaran, atau menghapus akun secara permanen. Penghapusan akun mencabut sesi dan menghapus seluruh data terkait.",
   },
   {
     title: "Batas layanan",
@@ -46,7 +46,7 @@ export default function PrivacyPage() {
       <Typography component="h1" variant="h2" sx={{ mt: 0.5 }}>
         Data uangmu tetap milikmu.
       </Typography>
-      <Typography variant="body1" color="text.secondary" sx={{ mt: 1.5 }}>
+      <Typography variant="body1" color="text.secondary" sx={{ mt: 1.5, maxWidth: "52ch" }}>
         Ringkasan singkat tentang data apa yang disimpan PayManeSayMane, untuk apa, dan bagaimana kamu mengendalikannya.
       </Typography>
 
@@ -56,7 +56,7 @@ export default function PrivacyPage() {
             <Typography component="h2" variant="h4">
               {section.title}
             </Typography>
-            <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
+            <Typography variant="body2" color="text.secondary" sx={{ mt: 1, maxWidth: "52ch" }}>
               {section.body}
             </Typography>
           </NeoCard>
@@ -65,7 +65,7 @@ export default function PrivacyPage() {
 
       <Box sx={{ mt: 3, display: "flex", gap: 1.5, flexWrap: "wrap" }}>
         <NeoButton component={NextLink} href="/" tone="outline">
-          Kembali ke Beranda
+          Kembali ke Halaman Utama
         </NeoButton>
         <NeoButton component={NextLink} href={user ? "/settings" : "/auth/login"} tone="outline">
           {user ? "Kelola Data di Setelan" : "Masuk untuk Mengelola Data"}

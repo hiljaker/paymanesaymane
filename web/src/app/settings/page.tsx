@@ -30,6 +30,7 @@ import { useIsClient } from "@/lib/hooks/useIsClient";
 import { isUnauthorizedError, useMe } from "@/lib/hooks/useMe";
 import { useThemeStore } from "@/lib/stores/useThemeStore";
 import { downloadBlob, formatCompactDate, formatIDR, todayLocalDate } from "@/lib/utils/format";
+import { ON_COLOR_INK, tokens } from "@/theme/tokens";
 
 const passwordSchema = z
   .object({
@@ -49,6 +50,14 @@ const passwordSchema = z
 
 type PasswordValues = z.infer<typeof passwordSchema>;
 
+const SETTINGS_SECTIONS = [
+  { id: "tampilan", label: "Tampilan" },
+  { id: "ekspor", label: "Ekspor data" },
+  { id: "keamanan", label: "Ganti kata sandi" },
+  { id: "notifikasi", label: "Notifikasi & pengingat" },
+  { id: "hapus-akun", label: "Hapus akun" },
+] as const;
+
 export default function SettingsPage() {
   const router = useRouter();
   const queryClient = useQueryClient();
@@ -64,12 +73,54 @@ export default function SettingsPage() {
   const [deleteConfirmText, setDeleteConfirmText] = useState("");
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const [deleting, setDeleting] = useState(false);
+  const [activeSection, setActiveSection] = useState<string>(SETTINGS_SECTIONS[0].id);
 
   useEffect(() => {
     if (me.isError && isUnauthorizedError(me.error)) {
       router.replace("/auth/login");
     }
   }, [me.isError, me.error, router]);
+
+  useEffect(() => {
+    if (!me.data) {
+      return;
+    }
+    const updateActiveSection = () => {
+      const anchor = window.innerWidth >= 1200 ? 100 : 150;
+      let current: string = SETTINGS_SECTIONS[0].id;
+      for (const section of SETTINGS_SECTIONS) {
+        const element = document.getElementById(section.id);
+        if (element && element.getBoundingClientRect().top <= anchor) {
+          current = section.id;
+        }
+      }
+      if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 8) {
+        current = SETTINGS_SECTIONS[SETTINGS_SECTIONS.length - 1].id;
+      }
+      setActiveSection((previous) => (previous === current ? previous : current));
+    };
+    updateActiveSection();
+    window.addEventListener("scroll", updateActiveSection, { passive: true });
+    window.addEventListener("resize", updateActiveSection);
+    return () => {
+      window.removeEventListener("scroll", updateActiveSection);
+      window.removeEventListener("resize", updateActiveSection);
+    };
+  }, [me.data]);
+
+  useEffect(() => {
+    if (!me.data) {
+      return;
+    }
+    const nav = document.getElementById("settings-section-nav");
+    const activeLink = nav?.querySelector<HTMLElement>(`a[href="#${activeSection}"]`);
+    if (!nav || !activeLink || window.innerWidth >= 1200) {
+      return;
+    }
+    const target = Math.max(0, activeLink.offsetLeft - (nav.clientWidth - activeLink.offsetWidth) / 2);
+    const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    nav.scrollTo({ left: target, behavior: prefersReducedMotion ? "auto" : "smooth" });
+  }, [activeSection, me.data]);
 
   const budgetsQuery = useQuery({
     queryKey: ["budgets"],
@@ -194,6 +245,7 @@ export default function SettingsPage() {
       >
         <Box
           component="nav"
+          id="settings-section-nav"
           aria-label="Bagian pengaturan"
           sx={{
             display: "flex",
@@ -208,41 +260,41 @@ export default function SettingsPage() {
             backgroundColor: "background.default",
           }}
         >
-          {[
-            { href: "#tampilan", label: "Tampilan" },
-            { href: "#ekspor", label: "Ekspor data" },
-            { href: "#keamanan", label: "Kata sandi" },
-            { href: "#notifikasi", label: "Notifikasi" },
-            { href: "#hapus-akun", label: "Hapus akun" },
-          ].map((section) => (
-            <Link
-              key={section.href}
-              component={NextLink}
-              href={section.href}
-              underline="none"
-              sx={{
-                display: "flex",
-                alignItems: "center",
-                flexShrink: 0,
-                whiteSpace: "nowrap",
-                minHeight: 44,
-                px: 1.5,
-                border: "2px solid",
-                borderColor: "text.primary",
-                borderRadius: "10px",
-                color: "text.primary",
-                fontWeight: 700,
-                backgroundColor: "background.paper",
-                "&:hover": { backgroundColor: "action.hover" },
-              }}
-            >
-              {section.label}
-            </Link>
-          ))}
+          {SETTINGS_SECTIONS.map((section) => {
+            const isActive = activeSection === section.id;
+            return (
+              <Link
+                key={section.id}
+                component={NextLink}
+                href={`#${section.id}`}
+                underline="none"
+                aria-current={isActive ? "location" : undefined}
+                onClick={() => setActiveSection(section.id)}
+                sx={{
+                  display: "flex",
+                  alignItems: "center",
+                  flexShrink: 0,
+                  whiteSpace: "nowrap",
+                  minHeight: 44,
+                  px: 1.5,
+                  border: "2px solid",
+                  borderColor: "text.primary",
+                  borderRadius: "10px",
+                  color: isActive ? ON_COLOR_INK : "text.primary",
+                  fontWeight: isActive ? 900 : 700,
+                  backgroundColor: isActive ? tokens.colors.yellow.light : "background.paper",
+                  boxShadow: isActive ? tokens.shadows.xs : "none",
+                  "&:hover": { backgroundColor: isActive ? tokens.colors.yellow.light : "action.hover" },
+                }}
+              >
+                {section.label}
+              </Link>
+            );
+          })}
         </Box>
 
         <Box sx={{ display: "grid", gap: 2.5, minWidth: 0 }}>
-      <NeoCard id="tampilan" sx={{ p: 2.5, scrollMarginTop: 88 }}>
+      <NeoCard id="tampilan" sx={{ p: 2.5, scrollMarginTop: { xs: 132, lg: 88 } }}>
         <Typography component="h2" variant="h3" sx={{ fontSize: "1.25rem" }}>
           Tampilan
         </Typography>
@@ -271,7 +323,7 @@ export default function SettingsPage() {
         </Box>
       </NeoCard>
 
-      <NeoCard id="ekspor" sx={{ p: 2.5, scrollMarginTop: 88 }}>
+      <NeoCard id="ekspor" sx={{ p: 2.5, scrollMarginTop: { xs: 132, lg: 88 } }}>
         <Typography component="h2" variant="h3" sx={{ fontSize: "1.25rem" }}>
           Ekspor data
         </Typography>
@@ -322,7 +374,7 @@ export default function SettingsPage() {
         </Box>
       </NeoCard>
 
-      <NeoCard id="keamanan" sx={{ p: 2.5, scrollMarginTop: 88 }}>
+      <NeoCard id="keamanan" sx={{ p: 2.5, scrollMarginTop: { xs: 132, lg: 88 } }}>
         <Typography component="h2" variant="h3" sx={{ fontSize: "1.25rem" }}>
           Ganti kata sandi
         </Typography>
@@ -369,11 +421,11 @@ export default function SettingsPage() {
         </Box>
       </NeoCard>
 
-      <Box id="notifikasi" sx={{ scrollMarginTop: 88 }}>
+      <Box id="notifikasi" sx={{ scrollMarginTop: { xs: 132, lg: 88 } }}>
         <NotificationPreferencesCard />
       </Box>
 
-      <NeoCard id="hapus-akun" tone="coral" sx={{ p: 2.5, scrollMarginTop: 88 }}>
+      <NeoCard id="hapus-akun" tone="coral" sx={{ p: 2.5, scrollMarginTop: { xs: 132, lg: 88 } }}>
         <Typography component="h2" variant="h3" sx={{ fontSize: "1.25rem" }}>
           Hapus akun
         </Typography>

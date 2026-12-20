@@ -250,7 +250,7 @@ export function ExpenseList({
       ) : (
         <>
           <Box component="ul" sx={{ listStyle: "none", m: 0, p: 0, display: "grid", gap: 1.25 }}>
-            {visible.map((expense) => (
+            {visible.map((expense, rowIndex) => (
               <Box
                 component="li"
                 key={expense.id}
@@ -300,7 +300,7 @@ export function ExpenseList({
                 <Box sx={{ display: "flex", gap: 0.75, justifySelf: { xs: "end", sm: "auto" } }}>
                   <IconButton
                     size="small"
-                    aria-label={`Ubah pengeluaran ${categoryLabel(expense.category)} ${formatIDR(expense.amount)}`}
+                    aria-label={`Ubah pengeluaran ${rowIndex + 1}: ${categoryLabel(expense.category)} ${formatIDR(expense.amount)} tanggal ${formatCompactDate(expense.occurredOn)}${expense.note ? `, catatan ${expense.note}` : ""}`}
                     onClick={() => onEdit(expense)}
                     disabled={!canMutate}
                   >
@@ -308,7 +308,7 @@ export function ExpenseList({
                   </IconButton>
                   <IconButton
                     size="small"
-                    aria-label={`Hapus pengeluaran ${categoryLabel(expense.category)} ${formatIDR(expense.amount)}`}
+                    aria-label={`Hapus pengeluaran ${rowIndex + 1}: ${categoryLabel(expense.category)} ${formatIDR(expense.amount)} tanggal ${formatCompactDate(expense.occurredOn)}${expense.note ? `, catatan ${expense.note}` : ""}`}
                     onClick={() => onDelete(expense)}
                     disabled={!canMutate}
                   >

@@ -10,6 +10,7 @@
 - Tanggal `YYYY-MM-DD` (LocalDate), nominal integer Rupiah utuh (int64), timestamp ISO-8601.
 - Mutasi offline mendukung header `Idempotency-Key` (payload sama → respons tersimpan; payload beda → `409 IDEMPOTENCY_KEY_REUSED`).
 - Import commit dan goal contribution juga mendukung `Idempotency-Key`.
+- `GET /export` mengembalikan JSON `exportedAt`, `user`, `budgets`, `expenses`, `dayClosures`, `plannedItems`, `goals`, `goalContributions`, `importBatches`, dan `notificationPreferences` tanpa field password/hash. `GET /auth/session` publik untuk cek sesi tamu tanpa 401.
 
 ## Kelompok endpoint
 

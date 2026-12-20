@@ -77,9 +77,10 @@ export function CommitmentFormModal({
     handleSubmit,
     reset,
     watch,
-    formState: { errors, isSubmitting },
+    formState: { errors, isDirty, isSubmitting },
   } = useForm<FormValues>({
     resolver: zodResolver(schema),
+    mode: "onTouched",
     defaultValues: {
       direction: "expense",
       budgetId: defaultBudgetId ?? "",
@@ -159,7 +160,7 @@ export function CommitmentFormModal({
       onClose={onClose}
       maxWidth="sm"
       fullScreenOnMobile
-      preventAccidentalClose
+      preventAccidentalClose={isDirty}
       actions={
         <>
           <NeoButton tone="outline" onClick={onClose} disabled={isSubmitting}>
@@ -238,6 +239,7 @@ export function CommitmentFormModal({
               <NeoCurrencyInput
                 label="Nominal"
                 name="amount"
+                inputRef={field.ref}
                 value={field.value}
                 onValueChange={field.onChange}
                 error={Boolean(errors.amount)}

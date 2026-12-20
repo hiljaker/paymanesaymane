@@ -101,11 +101,13 @@ export function ExpenseFormModal({
     handleSubmit,
     reset,
     setError,
+    setFocus,
     clearErrors,
     watch,
     formState: { errors, isSubmitting },
   } = useForm<ExpenseValues>({
     resolver,
+    mode: "onTouched",
     defaultValues: {
       occurredOn: referenceDate,
       category: "Food",
@@ -182,6 +184,7 @@ export function ExpenseFormModal({
     if (typeof currentAmount !== "number" || !Number.isFinite(currentAmount) || currentAmount <= 0) {
       setPreview(null);
       setError("amount", { type: "manual", message: "Nominal harus lebih dari 0." });
+      setFocus("amount");
       return;
     }
     clearErrors("amount");
@@ -203,26 +206,33 @@ export function ExpenseFormModal({
     }
   };
 
-  const submit = handleSubmit(async (values) => {
-    setServerError(null);
-    setPreview(null);
-    try {
-      await onSubmit({
-        amount: values.amount,
-        occurredOn: values.occurredOn,
-        category: values.category,
-        note: values.note.trim(),
-        referenceDate,
-      });
-      if (!expense) {
-        window.localStorage.removeItem(DRAFT_KEY);
-        setDraftRestored(false);
+  const submit = handleSubmit(
+    async (values) => {
+      setServerError(null);
+      setPreview(null);
+      try {
+        await onSubmit({
+          amount: values.amount,
+          occurredOn: values.occurredOn,
+          category: values.category,
+          note: values.note.trim(),
+          referenceDate,
+        });
+        if (!expense) {
+          window.localStorage.removeItem(DRAFT_KEY);
+          setDraftRestored(false);
+        }
+        window.localStorage.setItem(LAST_CATEGORY_KEY, values.category);
+      } catch (error) {
+        setServerError(getErrorMessage(error));
       }
-      window.localStorage.setItem(LAST_CATEGORY_KEY, values.category);
-    } catch (error) {
-      setServerError(getErrorMessage(error));
-    }
-  });
+    },
+    (formErrors) => {
+      if (formErrors.amount) {
+        setFocus("amount");
+      }
+    },
+  );
 
   return (
     <NeoModal
@@ -298,6 +308,7 @@ export function ExpenseFormModal({
             <NeoCurrencyInput
               label="Nominal"
               name="amount"
+              inputRef={field.ref}
               value={field.value}
               onValueChange={(value) => {
                 field.onChange(value);

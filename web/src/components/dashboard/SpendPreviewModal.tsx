@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
@@ -41,7 +41,9 @@ function PreviewContent({
   const [amount, setAmount] = useState<number | undefined>(initialAmount);
   const [preview, setPreview] = useState<{ amount: number; result: PreviewResult } | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [amountError, setAmountError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const inputRef = useRef<HTMLInputElement | null>(null);
 
   const hasValidAmount = typeof amount === "number" && Number.isFinite(amount) && amount > 0;
 
@@ -52,9 +54,11 @@ function PreviewContent({
     }
     if (!hasValidAmount) {
       setPreview(null);
-      setError("Nominal pratinjau harus lebih dari 0.");
+      setAmountError("Nominal pratinjau harus lebih dari 0.");
+      inputRef.current?.focus();
       return;
     }
+    setAmountError(null);
     setLoading(true);
     setError(null);
     try {
@@ -107,12 +111,18 @@ function PreviewContent({
           label="Nominal yang ingin dicek"
           name="previewAmount"
           value={amount}
+          inputRef={inputRef}
           onValueChange={(value) => {
             setAmount(value);
+            setAmountError(null);
             setPreview(null);
             setError(null);
           }}
-          helperText="Nominal Rupiah utuh."
+          onBlur={() => {
+            setAmountError(hasValidAmount ? null : "Nominal pratinjau harus lebih dari 0.");
+          }}
+          error={Boolean(amountError)}
+          helperText={amountError ?? "Nominal Rupiah utuh."}
           required
           autoFocus
         />
