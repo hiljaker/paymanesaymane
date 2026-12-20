@@ -1,0 +1,329 @@
+"use client";
+
+import { useEffect, useState } from "react";
+
+import { zodResolver } from "@hookform/resolvers/zod";
+import { Controller, useForm } from "react-hook-form";
+import { z } from "zod";
+
+import Alert from "@mui/material/Alert";
+import Box from "@mui/material/Box";
+import MenuItem from "@mui/material/MenuItem";
+import TextField from "@mui/material/TextField";
+import Typography from "@mui/material/Typography";
+
+import { NeoButton } from "@/components/common/NeoButton";
+import { NeoCurrencyInput } from "@/components/common/NeoCurrencyInput";
+import { NeoDatePicker } from "@/components/common/NeoDatePicker";
+import { NeoModal } from "@/components/common/NeoModal";
+import { getErrorMessage } from "@/lib/api/client";
+import { EXPENSE_CATEGORIES, FREQUENCY_LABELS, categoryLabel, todayLocalDate } from "@/lib/utils/format";
+import type { Budget, PlannedItem, PlannedItemCreateInput } from "@/types/api";
+
+const schema = z
+  .object({
+    direction: z.enum(["expense", "income"]),
+    budgetId: z.string(),
+    name: z.string().trim().min(1, "Nama komitmen wajib diisi.").max(100, "Nama maksimal 100 karakter."),
+    amount: z.custom<number>(
+      (value) => typeof value === "number" && Number.isFinite(value) && value > 0,
+      "Nominal harus lebih dari 0.",
+    ),
+    category: z.enum(EXPENSE_CATEGORIES),
+    note: z.string().max(200, "Catatan maksimal 200 karakter."),
+    frequency: z.enum(["FIXED", "WEEKLY", "MONTHLY", "YEARLY"]),
+    interval: z.number({ error: "Interval wajib diisi." }).int("Interval harus bilangan bulat.").min(1, "Interval minimal 1.").max(120, "Interval maksimal 120."),
+    startDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Tanggal mulai tidak valid."),
+    endDate: z.string(),
+  })
+  .superRefine((values, ctx) => {
+    if (values.direction === "expense" && values.budgetId.trim() === "") {
+      ctx.addIssue({ code: "custom", path: ["budgetId"], message: "Budget wajib dipilih untuk tagihan." });
+    }
+    if (values.endDate.trim() !== "") {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(values.endDate)) {
+        ctx.addIssue({ code: "custom", path: ["endDate"], message: "Tanggal selesai tidak valid." });
+      } else if (values.endDate < values.startDate) {
+        ctx.addIssue({ code: "custom", path: ["endDate"], message: "Tanggal selesai harus sama atau setelah tanggal mulai." });
+      }
+    }
+  });
+
+type FormValues = z.infer<typeof schema>;
+
+interface CommitmentFormModalProps {
+  open: boolean;
+  item?: PlannedItem | null;
+  budgets: Budget[];
+  defaultBudgetId?: string;
+  onClose: () => void;
+  onSubmit: (input: PlannedItemCreateInput) => Promise<void>;
+}
+
+export function CommitmentFormModal({
+  open,
+  item,
+  budgets,
+  defaultBudgetId,
+  onClose,
+  onSubmit,
+}: CommitmentFormModalProps) {
+  const [serverError, setServerError] = useState<string | null>(null);
+  const isEdit = Boolean(item);
+  const {
+    control,
+    register,
+    handleSubmit,
+    reset,
+    watch,
+    formState: { errors, isSubmitting },
+  } = useForm<FormValues>({
+    resolver: zodResolver(schema),
+    defaultValues: {
+      direction: "expense",
+      budgetId: defaultBudgetId ?? "",
+      name: "",
+      amount: undefined,
+      category: "Bills",
+      note: "",
+      frequency: "MONTHLY",
+      interval: 1,
+      startDate: todayLocalDate(),
+      endDate: "",
+    },
+  });
+
+  useEffect(() => {
+    if (!open) {
+      return;
+    }
+    setServerError(null);
+    if (item) {
+      reset({
+        direction: item.direction,
+        budgetId: item.budgetId ?? "",
+        name: item.name,
+        amount: item.amount,
+        category: item.category,
+        note: item.note,
+        frequency: item.frequency,
+        interval: item.interval,
+        startDate: item.startDate,
+        endDate: item.endDate ?? "",
+      });
+      return;
+    }
+    reset({
+      direction: "expense",
+      budgetId: defaultBudgetId ?? budgets[0]?.id ?? "",
+      name: "",
+      amount: undefined,
+      category: "Bills",
+      note: "",
+      frequency: "MONTHLY",
+      interval: 1,
+      startDate: todayLocalDate(),
+      endDate: "",
+    });
+  }, [open, item, defaultBudgetId, budgets, reset]);
+
+  const direction = watch("direction");
+  const frequency = watch("frequency");
+
+  const submit = handleSubmit(async (values) => {
+    setServerError(null);
+    try {
+      await onSubmit({
+        direction: values.direction,
+        budgetId: values.direction === "expense" ? values.budgetId : null,
+        name: values.name.trim(),
+        amount: values.amount,
+        category: values.direction === "income" ? "Other" : values.category,
+        note: values.note.trim(),
+        frequency: values.frequency,
+        interval: values.frequency === "FIXED" ? 1 : values.interval,
+        startDate: values.startDate,
+        endDate: values.endDate.trim() === "" ? null : values.endDate,
+      });
+    } catch (error) {
+      setServerError(getErrorMessage(error));
+    }
+  });
+
+  return (
+    <NeoModal
+      open={open}
+      title={isEdit ? "Ubah Komitmen" : "Tambah Komitmen"}
+      onClose={onClose}
+      maxWidth="sm"
+      actions={
+        <>
+          <NeoButton tone="outline" onClick={onClose} disabled={isSubmitting}>
+            Batal
+          </NeoButton>
+          <NeoButton onClick={() => void submit()} disabled={isSubmitting}>
+            {isSubmitting ? "Menyimpan..." : isEdit ? "Simpan Perubahan" : "Simpan Komitmen"}
+          </NeoButton>
+        </>
+      }
+    >
+      <Box component="form" noValidate onSubmit={submit} sx={{ display: "grid", gap: 2 }}>
+        {serverError ? (
+          <Alert severity="error" role="alert">
+            {serverError}
+          </Alert>
+        ) : null}
+        <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr" }, gap: 2 }}>
+          <Controller
+            control={control}
+            name="direction"
+            render={({ field }) => (
+              <TextField
+                select
+                label="Arah"
+                {...field}
+                error={Boolean(errors.direction)}
+                helperText={errors.direction?.message ?? "Tagihan mengurangi budget; pemasukan hanya informasi."}
+              >
+                <MenuItem value="expense">Tagihan (expense)</MenuItem>
+                <MenuItem value="income">Pemasukan (income)</MenuItem>
+              </TextField>
+            )}
+          />
+          <Controller
+            control={control}
+            name="budgetId"
+            render={({ field }) => (
+              <TextField
+                select
+                label="Budget terkait"
+                {...field}
+                value={direction === "income" ? "" : field.value}
+                disabled={direction === "income"}
+                error={Boolean(errors.budgetId)}
+                helperText={
+                  direction === "income"
+                    ? "Pemasukan tidak terikat budget."
+                    : (errors.budgetId?.message ?? "Pilih anggaran yang akan di-reserve.")
+                }
+              >
+                {budgets.map((budget) => (
+                  <MenuItem key={budget.id} value={budget.id}>
+                    {budget.name}
+                  </MenuItem>
+                ))}
+              </TextField>
+            )}
+          />
+        </Box>
+        <TextField
+          label="Nama komitmen"
+          {...register("name")}
+          error={Boolean(errors.name)}
+          helperText={errors.name?.message ?? "Misalnya: Internet rumah, Gaji freelance."}
+          required
+        />
+        <Controller
+          control={control}
+          name="amount"
+          render={({ field }) => (
+            <NeoCurrencyInput
+              label="Nominal"
+              name="amount"
+              value={field.value}
+              onValueChange={field.onChange}
+              error={Boolean(errors.amount)}
+              helperText={errors.amount?.message}
+              required
+            />
+          )}
+        />
+        <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr" }, gap: 2 }}>
+          <Controller
+            control={control}
+            name="category"
+            render={({ field }) => (
+              <TextField
+                select
+                label="Kategori"
+                {...field}
+                disabled={direction === "income"}
+                error={Boolean(errors.category)}
+                helperText={errors.category?.message ?? (direction === "income" ? "Kategori diabaikan untuk pemasukan." : undefined)}
+              >
+                {EXPENSE_CATEGORIES.map((category) => (
+                  <MenuItem key={category} value={category}>
+                    {categoryLabel(category)}
+                  </MenuItem>
+                ))}
+              </TextField>
+            )}
+          />
+          <TextField
+            label="Catatan (opsional)"
+            {...register("note")}
+            error={Boolean(errors.note)}
+            helperText={errors.note?.message ?? "Maksimal 200 karakter."}
+          />
+        </Box>
+        <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr" }, gap: 2 }}>
+          <Controller
+            control={control}
+            name="frequency"
+            render={({ field }) => (
+              <TextField select label="Frekuensi" {...field} error={Boolean(errors.frequency)} helperText={errors.frequency?.message}>
+                {Object.entries(FREQUENCY_LABELS).map(([value, label]) => (
+                  <MenuItem key={value} value={value}>
+                    {label}
+                  </MenuItem>
+                ))}
+              </TextField>
+            )}
+          />
+          <TextField
+            label="Interval"
+            type="number"
+            disabled={frequency === "FIXED"}
+            {...register("interval", { valueAsNumber: true })}
+            error={Boolean(errors.interval)}
+            helperText={errors.interval?.message ?? (frequency === "FIXED" ? "Sekali selalu interval 1." : "1-120.")}
+          />
+        </Box>
+        <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr" }, gap: 2 }}>
+          <Controller
+            control={control}
+            name="startDate"
+            render={({ field }) => (
+              <NeoDatePicker
+                label="Tanggal mulai"
+                name="startDate"
+                value={field.value}
+                onValueChange={field.onChange}
+                error={Boolean(errors.startDate)}
+                helperText={errors.startDate?.message}
+                required
+              />
+            )}
+          />
+          <Controller
+            control={control}
+            name="endDate"
+            render={({ field }) => (
+              <NeoDatePicker
+                label="Tanggal selesai (opsional)"
+                name="endDate"
+                value={field.value}
+                onValueChange={field.onChange}
+                error={Boolean(errors.endDate)}
+                helperText={errors.endDate?.message ?? "Kosongkan bila tanpa batas akhir."}
+              />
+            )}
+          />
+        </Box>
+        <Typography variant="body2" color="text.secondary">
+          Occurrence diturunkan otomatis dari jadwal. Tanggal 31 di bulan pendek mengikuti hari terakhir bulan.
+        </Typography>
+      </Box>
+    </NeoModal>
+  );
+}

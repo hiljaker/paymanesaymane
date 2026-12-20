@@ -25,6 +25,10 @@ tags:
     description: Tutup buku harian dan progress review mingguan.
   - name: Health
     description: Liveness API.
+  - name: Commitments
+    description: Komitmen berulang dan pemasukan terencana.
+  - name: Goals
+    description: Goals / sinking funds dan setoran.
 
 paths:
   /healthz:
@@ -743,6 +747,442 @@ paths:
         "401":
           $ref: "#/components/responses/Unauthorized"
 
+  /api/v1/budgets/{budgetId}/preview:
+    parameters:
+      - $ref: "#/components/parameters/BudgetId"
+    post:
+      tags: [Budgets]
+      operationId: previewBudgetExpense
+      summary: Pratinjau "Boleh Belanja?" tanpa side effect
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PreviewRequest"
+      responses:
+        "200":
+          description: Hasil pratinjau before/after + pace
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: "#/components/schemas/PreviewResult"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+
+  /api/v1/planned-items:
+    get:
+      tags: [Commitments]
+      operationId: listPlannedItems
+      summary: Daftar komitmen berulang dan pemasukan terencana
+      responses:
+        "200":
+          description: Daftar item terencana
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/PlannedItem"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+    post:
+      tags: [Commitments]
+      operationId: createPlannedItem
+      summary: Buat komitmen berulang atau pemasukan terencana
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PlannedItemCreateRequest"
+      responses:
+        "201":
+          description: Item terencana dibuat
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: "#/components/schemas/PlannedItem"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/ForbiddenOrigin"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+
+  /api/v1/planned-items/occurrences:
+    get:
+      tags: [Commitments]
+      operationId: listPlannedOccurrences
+      summary: Daftar occurrence terderivasi untuk rentang tanggal
+      parameters:
+        - name: from
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: to
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: date
+          in: query
+          required: false
+          description: Tanggal referensi YYYY-MM-DD untuk status OVERDUE/PLANNED.
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Daftar occurrence
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Occurrence"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+  /api/v1/planned-items/{itemId}:
+    parameters:
+      - $ref: "#/components/parameters/PlannedItemId"
+    patch:
+      tags: [Commitments]
+      operationId: updatePlannedItem
+      summary: Ubah item terencana
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PlannedItemUpdateRequest"
+      responses:
+        "200":
+          description: Item terencana diperbarui
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: "#/components/schemas/PlannedItem"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/ForbiddenOrigin"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+    delete:
+      tags: [Commitments]
+      operationId: deletePlannedItem
+      summary: Hapus item terencana (exception ikut terhapus, expense tetap fakta)
+      responses:
+        "204":
+          description: Item terencana dihapus
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/ForbiddenOrigin"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+
+  /api/v1/planned-items/{itemId}/occurrences/{date}/pay:
+    parameters:
+      - $ref: "#/components/parameters/PlannedItemId"
+      - $ref: "#/components/parameters/OccurrenceDate"
+    post:
+      tags: [Commitments]
+      operationId: payPlannedOccurrence
+      summary: Tandai occurrence dibayar (membuat expense + exception paid atomik, idempoten)
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PayOccurrenceRequest"
+      responses:
+        "200":
+          description: Expense hasil pembayaran dan state terbaru
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: "#/components/schemas/ExpenseMutationResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/ForbiddenOrigin"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+
+  /api/v1/planned-items/{itemId}/occurrences/{date}/skip:
+    parameters:
+      - $ref: "#/components/parameters/PlannedItemId"
+      - $ref: "#/components/parameters/OccurrenceDate"
+    post:
+      tags: [Commitments]
+      operationId: skipPlannedOccurrence
+      summary: Lewati occurrence (idempoten)
+      responses:
+        "204":
+          description: Occurrence dilewati
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/ForbiddenOrigin"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+    delete:
+      tags: [Commitments]
+      operationId: unskipPlannedOccurrence
+      summary: Batalkan skip occurrence (idempoten)
+      responses:
+        "204":
+          description: Skip dibatalkan
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/ForbiddenOrigin"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+
+  /api/v1/goals:
+    get:
+      tags: [Goals]
+      operationId: listGoals
+      summary: Daftar goal beserta progress turunan
+      parameters:
+        - name: date
+          in: query
+          required: false
+          description: Tanggal referensi YYYY-MM-DD untuk overdue.
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Daftar goal
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Goal"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+    post:
+      tags: [Goals]
+      operationId: createGoal
+      summary: Buat goal / sinking fund
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GoalCreateRequest"
+      responses:
+        "201":
+          description: Goal dibuat
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: "#/components/schemas/Goal"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/ForbiddenOrigin"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /api/v1/goals/{goalId}:
+    parameters:
+      - $ref: "#/components/parameters/GoalId"
+    patch:
+      tags: [Goals]
+      operationId: updateGoal
+      summary: Ubah goal atau arsipkan/aktifkan kembali
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GoalUpdateRequest"
+      responses:
+        "200":
+          description: Goal diperbarui
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: "#/components/schemas/Goal"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/ForbiddenOrigin"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    delete:
+      tags: [Goals]
+      operationId: deleteGoal
+      summary: Hapus goal beserta seluruh kontribusinya
+      responses:
+        "204":
+          description: Goal dihapus
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/ForbiddenOrigin"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /api/v1/goals/{goalId}/contributions:
+    parameters:
+      - $ref: "#/components/parameters/GoalId"
+    get:
+      tags: [Goals]
+      operationId: listGoalContributions
+      summary: Riwayat setoran goal
+      responses:
+        "200":
+          description: Daftar setoran
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Contribution"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    post:
+      tags: [Goals]
+      operationId: createGoalContribution
+      summary: Catat setoran goal (idempoten dengan Idempotency-Key)
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: false
+          schema:
+            type: string
+            maxLength: 200
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ContributionCreateRequest"
+      responses:
+        "201":
+          description: Setoran dicatat dan progress terbaru
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: "#/components/schemas/ContributionMutationResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/ForbiddenOrigin"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+
+  /api/v1/goals/{goalId}/contributions/{contributionId}:
+    parameters:
+      - $ref: "#/components/parameters/GoalId"
+      - $ref: "#/components/parameters/ContributionId"
+    delete:
+      tags: [Goals]
+      operationId: deleteGoalContribution
+      summary: Hapus setoran goal
+      responses:
+        "204":
+          description: Setoran dihapus
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/ForbiddenOrigin"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
 components:
   securitySchemes:
     cookieAuth:
@@ -765,6 +1205,34 @@ components:
       schema:
         type: string
         format: uuid
+    PlannedItemId:
+      name: itemId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    GoalId:
+      name: goalId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    ContributionId:
+      name: contributionId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    OccurrenceDate:
+      name: date
+      in: path
+      required: true
+      description: Tanggal occurrence YYYY-MM-DD
+      schema:
+        type: string
 
   responses:
     BadRequest:
@@ -1380,3 +1848,325 @@ components:
             $ref: "#/components/schemas/Badge"
         hasActiveBudget:
           type: boolean
+
+    PreviewRequest:
+      type: object
+      additionalProperties: false
+      required: [amount]
+      properties:
+        amount:
+          type: integer
+          format: int64
+          minimum: 1
+        date:
+          type: string
+
+    PreviewResult:
+      type: object
+      required: [referenceDate, before, after, pace]
+      properties:
+        referenceDate:
+          type: string
+        before:
+          $ref: "#/components/schemas/StateSnapshot"
+        after:
+          $ref: "#/components/schemas/StateSnapshot"
+        nextActiveDay:
+          $ref: "#/components/schemas/NextActiveDayImpact"
+        pace:
+          type: string
+          enum: [ON_TRACK, AT_RISK, OVER]
+
+    PlannedItem:
+      type: object
+      required: [id, budgetId, direction, name, amount, category, note, frequency, interval, startDate, endDate, createdAt, updatedAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        budgetId:
+          type: [string, "null"]
+          format: uuid
+        direction:
+          type: string
+          enum: [expense, income]
+        name:
+          type: string
+        amount:
+          type: integer
+          format: int64
+        category:
+          $ref: "#/components/schemas/ExpenseCategory"
+        note:
+          type: string
+        frequency:
+          type: string
+          enum: [FIXED, WEEKLY, MONTHLY, YEARLY]
+        interval:
+          type: integer
+          minimum: 1
+          maximum: 120
+        startDate:
+          type: string
+        endDate:
+          type: [string, "null"]
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+
+    PlannedItemCreateRequest:
+      type: object
+      additionalProperties: false
+      required: [direction, name, amount, frequency, interval, startDate]
+      properties:
+        direction:
+          type: string
+          enum: [expense, income]
+        budgetId:
+          type: [string, "null"]
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        amount:
+          type: integer
+          format: int64
+          minimum: 1
+        category:
+          $ref: "#/components/schemas/ExpenseCategory"
+        note:
+          type: string
+          maxLength: 200
+        frequency:
+          type: string
+          enum: [FIXED, WEEKLY, MONTHLY, YEARLY]
+        interval:
+          type: integer
+          minimum: 1
+          maximum: 120
+        startDate:
+          type: string
+        endDate:
+          type: [string, "null"]
+
+    PlannedItemUpdateRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        direction:
+          type: string
+          enum: [expense, income]
+        budgetId:
+          type: [string, "null"]
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        amount:
+          type: integer
+          format: int64
+          minimum: 1
+        category:
+          $ref: "#/components/schemas/ExpenseCategory"
+        note:
+          type: string
+          maxLength: 200
+        frequency:
+          type: string
+          enum: [FIXED, WEEKLY, MONTHLY, YEARLY]
+        interval:
+          type: integer
+          minimum: 1
+          maximum: 120
+        startDate:
+          type: string
+        endDate:
+          type: [string, "null"]
+
+    PayOccurrenceRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        referenceDate:
+          type: string
+
+    Occurrence:
+      type: object
+      required: [plannedItemId, budgetId, direction, name, amount, category, note, date, status, expenseId]
+      properties:
+        plannedItemId:
+          type: string
+          format: uuid
+        budgetId:
+          type: [string, "null"]
+          format: uuid
+        direction:
+          type: string
+          enum: [expense, income]
+        name:
+          type: string
+        amount:
+          type: integer
+          format: int64
+        category:
+          $ref: "#/components/schemas/ExpenseCategory"
+        note:
+          type: string
+        date:
+          type: string
+        status:
+          type: string
+          enum: [PLANNED, PAID, SKIPPED, OVERDUE]
+        expenseId:
+          type: [string, "null"]
+          format: uuid
+
+    GoalProgress:
+      type: object
+      required: [savedAmount, remainingAmount, progressBps, achieved, overdue, shortfallAmount]
+      properties:
+        savedAmount:
+          type: integer
+          format: int64
+        remainingAmount:
+          type: integer
+          format: int64
+        progressBps:
+          type: integer
+          minimum: 0
+          maximum: 10000
+        achieved:
+          type: boolean
+        overdue:
+          type: boolean
+        shortfallAmount:
+          type: integer
+          format: int64
+
+    Goal:
+      type: object
+      required: [id, name, targetAmount, targetDate, contributionPerPeriod, budgetId, status, progress, createdAt, updatedAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        targetAmount:
+          type: integer
+          format: int64
+        targetDate:
+          type: string
+        contributionPerPeriod:
+          type: integer
+          format: int64
+        budgetId:
+          type: [string, "null"]
+          format: uuid
+        status:
+          type: string
+          enum: [ACTIVE, ARCHIVED]
+        progress:
+          $ref: "#/components/schemas/GoalProgress"
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+
+    GoalCreateRequest:
+      type: object
+      additionalProperties: false
+      required: [name, targetAmount, targetDate]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        targetAmount:
+          type: integer
+          format: int64
+          minimum: 1
+        targetDate:
+          type: string
+        contributionPerPeriod:
+          type: integer
+          format: int64
+          minimum: 0
+        budgetId:
+          type: [string, "null"]
+
+    GoalUpdateRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        targetAmount:
+          type: integer
+          format: int64
+          minimum: 1
+        targetDate:
+          type: string
+        contributionPerPeriod:
+          type: integer
+          format: int64
+          minimum: 0
+        budgetId:
+          type: [string, "null"]
+        status:
+          type: string
+          enum: [ACTIVE, ARCHIVED]
+
+    Contribution:
+      type: object
+      required: [id, goalId, amount, occurredOn, note, createdAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        goalId:
+          type: string
+          format: uuid
+        amount:
+          type: integer
+          format: int64
+        occurredOn:
+          type: string
+        note:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+
+    ContributionCreateRequest:
+      type: object
+      additionalProperties: false
+      required: [amount, occurredOn]
+      properties:
+        amount:
+          type: integer
+          format: int64
+          minimum: 1
+        occurredOn:
+          type: string
+        note:
+          type: string
+          maxLength: 200
+        referenceDate:
+          type: string
+
+    ContributionMutationResponse:
+      type: object
+      required: [contribution, progress]
+      properties:
+        contribution:
+          $ref: "#/components/schemas/Contribution"
+        progress:
+          $ref: "#/components/schemas/GoalProgress"

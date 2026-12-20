@@ -61,6 +61,36 @@ func mapDomainError(err error) error {
 		return apperror.BadRequest("EXPENSE_OUTSIDE_PERIOD", "Tanggal pengeluaran berada di luar periode anggaran.")
 	case errors.Is(err, domain.ErrBudgetAlreadyClosed):
 		return apperror.Conflict("BUDGET_ALREADY_CLOSED", "Periode anggaran sudah ditutup.")
+	case errors.Is(err, domain.ErrInvalidPlannedDirection):
+		return apperror.BadRequest("INVALID_PLANNED_DIRECTION", "Arah komitmen harus expense atau income.")
+	case errors.Is(err, domain.ErrInvalidPlannedBudget):
+		return apperror.BadRequest("INVALID_PLANNED_BUDGET", "Komitmen expense wajib terhubung ke budget; income tidak boleh terhubung ke budget.")
+	case errors.Is(err, domain.ErrInvalidPlannedName):
+		return apperror.BadRequest("INVALID_PLANNED_NAME", "Nama komitmen harus 1-100 karakter.")
+	case errors.Is(err, domain.ErrInvalidPlannedAmount):
+		return apperror.BadRequest("INVALID_PLANNED_AMOUNT", "Jumlah komitmen harus lebih dari 0.")
+	case errors.Is(err, domain.ErrPlannedNoteTooLong):
+		return apperror.BadRequest("PLANNED_NOTE_TOO_LONG", "Catatan komitmen maksimal 200 karakter.")
+	case errors.Is(err, domain.ErrInvalidSchedule):
+		return apperror.BadRequest("INVALID_SCHEDULE", "Jadwal komitmen tidak valid.")
+	case errors.Is(err, domain.ErrInvalidPlannedInterval):
+		return apperror.BadRequest("INVALID_INTERVAL", "Interval komitmen harus 1-120.")
+	case errors.Is(err, domain.ErrInvalidOccurrence), errors.Is(err, domain.ErrInvalidOccurrenceException):
+		return apperror.BadRequest("INVALID_OCCURRENCE", "Occurrence komitmen tidak valid.")
+	case errors.Is(err, domain.ErrInvalidGoalName):
+		return apperror.BadRequest("INVALID_GOAL_NAME", "Nama goal harus 1-100 karakter.")
+	case errors.Is(err, domain.ErrInvalidGoalTarget):
+		return apperror.BadRequest("INVALID_GOAL_TARGET", "Target goal harus lebih dari 0.")
+	case errors.Is(err, domain.ErrInvalidGoalContributionPerPeriod):
+		return apperror.BadRequest("INVALID_GOAL_CONTRIBUTION", "Setoran per periode tidak boleh negatif.")
+	case errors.Is(err, domain.ErrInvalidGoalStatus):
+		return apperror.BadRequest("INVALID_GOAL_STATUS", "Status goal tidak dikenal.")
+	case errors.Is(err, domain.ErrInvalidGoalDate):
+		return apperror.BadRequest("INVALID_GOAL_DATE", "Tanggal target goal tidak valid.")
+	case errors.Is(err, domain.ErrInvalidContributionAmount):
+		return apperror.BadRequest("INVALID_CONTRIBUTION_AMOUNT", "Jumlah setoran harus lebih dari 0.")
+	case errors.Is(err, domain.ErrContributionNoteTooLong):
+		return apperror.BadRequest("CONTRIBUTION_NOTE_TOO_LONG", "Catatan setoran maksimal 200 karakter.")
 	default:
 		return apperror.Internal(err)
 	}

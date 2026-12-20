@@ -95,7 +95,11 @@ func (s *ExpenseService) Create(
 		if err != nil {
 			return apperror.Internal(err)
 		}
-		beforeState, err := calculateState(budgetItem, existing, referenceDate)
+		reserved, err := loadReserved(ctx, tx, budgetItem, userID)
+		if err != nil {
+			return apperror.Internal(err)
+		}
+		beforeState, err := calculateState(budgetItem, existing, reserved, referenceDate)
 		if err != nil {
 			return err
 		}
@@ -105,7 +109,7 @@ func (s *ExpenseService) Create(
 		afterExpenses := make([]expense.Expense, 0, len(existing)+1)
 		afterExpenses = append(afterExpenses, existing...)
 		afterExpenses = append(afterExpenses, item)
-		afterState, err := calculateState(budgetItem, afterExpenses, referenceDate)
+		afterState, err := calculateState(budgetItem, afterExpenses, reserved, referenceDate)
 		if err != nil {
 			return err
 		}
@@ -149,7 +153,11 @@ func (s *ExpenseService) Update(
 		if err != nil {
 			return apperror.Internal(err)
 		}
-		beforeState, err := calculateState(budgetItem, existingList, referenceDate)
+		reserved, err := loadReserved(ctx, tx, budgetItem, userID)
+		if err != nil {
+			return apperror.Internal(err)
+		}
+		beforeState, err := calculateState(budgetItem, existingList, reserved, referenceDate)
 		if err != nil {
 			return err
 		}
@@ -203,7 +211,7 @@ func (s *ExpenseService) Update(
 			}
 			afterExpenses = append(afterExpenses, item)
 		}
-		afterState, err := calculateState(budgetItem, afterExpenses, referenceDate)
+		afterState, err := calculateState(budgetItem, afterExpenses, reserved, referenceDate)
 		if err != nil {
 			return err
 		}
@@ -247,7 +255,11 @@ func (s *ExpenseService) Delete(
 		if err != nil {
 			return apperror.Internal(err)
 		}
-		beforeState, err := calculateState(budgetItem, existingList, referenceDate)
+		reservedBefore, err := loadReserved(ctx, tx, budgetItem, userID)
+		if err != nil {
+			return apperror.Internal(err)
+		}
+		beforeState, err := calculateState(budgetItem, existingList, reservedBefore, referenceDate)
 		if err != nil {
 			return err
 		}
@@ -261,7 +273,11 @@ func (s *ExpenseService) Delete(
 			}
 			afterExpenses = append(afterExpenses, item)
 		}
-		afterState, err := calculateState(budgetItem, afterExpenses, referenceDate)
+		reservedAfter, err := loadReserved(ctx, tx, budgetItem, userID)
+		if err != nil {
+			return apperror.Internal(err)
+		}
+		afterState, err := calculateState(budgetItem, afterExpenses, reservedAfter, referenceDate)
 		if err != nil {
 			return err
 		}

@@ -4,6 +4,8 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/google/uuid"
+
 	"github.com/jackc/pgx/v5/pgtype"
 
 	"github.com/hiljaker/paymanesaymane/api/internal/domain/budget"
@@ -22,6 +24,34 @@ func localDateFromTime(t time.Time) (value.LocalDate, error) {
 
 func timeFromLocalDate(d value.LocalDate) time.Time {
 	return time.Date(d.Year(), d.Month(), d.Day(), 0, 0, 0, 0, time.UTC)
+}
+
+func optionalLocalDate(d pgtype.Date) (value.LocalDate, error) {
+	if !d.Valid {
+		return value.LocalDate{}, nil
+	}
+	return localDateFromTime(d.Time)
+}
+
+func pgDateFromLocalDate(d value.LocalDate) pgtype.Date {
+	if d.IsZero() {
+		return pgtype.Date{}
+	}
+	return pgtype.Date{Time: timeFromLocalDate(d), Valid: true}
+}
+
+func pgUUIDFromUUID(id uuid.UUID) pgtype.UUID {
+	if id == uuid.Nil {
+		return pgtype.UUID{}
+	}
+	return pgtype.UUID{Bytes: [16]byte(id), Valid: true}
+}
+
+func uuidFromPG(id pgtype.UUID) uuid.UUID {
+	if !id.Valid {
+		return uuid.Nil
+	}
+	return uuid.UUID(id.Bytes)
 }
 
 func optionalTime(ts pgtype.Timestamptz) *time.Time {

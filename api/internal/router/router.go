@@ -99,12 +99,16 @@ func New(
 	expenseService := service.NewExpenseService(store)
 	rhythmService := service.NewRhythmService(store)
 	accountService := service.NewAccountService(store)
+	commitmentService := service.NewCommitmentService(store)
+	goalService := service.NewGoalService(store)
 
 	authHandler := handler.NewAuthHandler(authService, cfg)
 	budgetHandler := handler.NewBudgetHandler(budgetService)
 	expenseHandler := handler.NewExpenseHandler(expenseService)
 	rhythmHandler := handler.NewRhythmHandler(rhythmService)
 	accountHandler := handler.NewAccountHandler(accountService, cfg)
+	commitmentHandler := handler.NewCommitmentHandler(commitmentService)
+	goalHandler := handler.NewGoalHandler(goalService)
 
 	limiter := middleware.NewRateLimiter()
 	authRateLimit := middleware.RateLimit(limiter, cfg.AuthRateLimitPerMinute, middleware.ClientIPKey)
@@ -132,6 +136,7 @@ func New(
 	protected.DELETE("/budgets/:budgetId", budgetHandler.Delete)
 	protected.POST("/budgets/:budgetId/complete", budgetHandler.Complete)
 	protected.GET("/budgets/:budgetId/state", budgetHandler.State)
+	protected.POST("/budgets/:budgetId/preview", budgetHandler.Preview)
 
 	protected.GET("/budgets/:budgetId/expenses", expenseHandler.List)
 	protected.POST("/budgets/:budgetId/expenses", expenseHandler.Create)
@@ -141,6 +146,23 @@ func New(
 	protected.POST("/day-closures", rhythmHandler.CreateClosure)
 	protected.DELETE("/day-closures/:date", rhythmHandler.DeleteClosure)
 	protected.GET("/progress", rhythmHandler.Progress)
+
+	protected.GET("/planned-items", commitmentHandler.ListItems)
+	protected.POST("/planned-items", commitmentHandler.CreateItem)
+	protected.GET("/planned-items/occurrences", commitmentHandler.ListOccurrences)
+	protected.PATCH("/planned-items/:itemId", commitmentHandler.UpdateItem)
+	protected.DELETE("/planned-items/:itemId", commitmentHandler.DeleteItem)
+	protected.POST("/planned-items/:itemId/occurrences/:date/pay", commitmentHandler.Pay)
+	protected.POST("/planned-items/:itemId/occurrences/:date/skip", commitmentHandler.Skip)
+	protected.DELETE("/planned-items/:itemId/occurrences/:date/skip", commitmentHandler.Unskip)
+
+	protected.GET("/goals", goalHandler.List)
+	protected.POST("/goals", goalHandler.Create)
+	protected.PATCH("/goals/:goalId", goalHandler.Update)
+	protected.DELETE("/goals/:goalId", goalHandler.Delete)
+	protected.GET("/goals/:goalId/contributions", goalHandler.ListContributions)
+	protected.POST("/goals/:goalId/contributions", goalHandler.CreateContribution)
+	protected.DELETE("/goals/:goalId/contributions/:contributionId", goalHandler.DeleteContribution)
 
 	return engine, nil
 }

@@ -43,11 +43,11 @@ func TestMigrationsUpDownUp(t *testing.T) {
 	if err != nil {
 		t.Fatalf("migrate status: %v", err)
 	}
-	if !status.Applied || status.Dirty || status.Version != 1 {
+	if !status.Applied || status.Dirty || status.Version != 2 {
 		t.Fatalf("unexpected status after up: %+v", status)
 	}
 
-	if err := database.MigrateDown(url, 1); err != nil {
+	if err := database.MigrateDown(url, 2); err != nil {
 		t.Fatalf("migrate down: %v", err)
 	}
 	afterDown, err := database.MigrateStatus(url)

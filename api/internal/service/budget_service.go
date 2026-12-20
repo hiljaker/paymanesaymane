@@ -247,18 +247,80 @@ func (s *BudgetService) State(
 	if err != nil {
 		return nil, apperror.Internal(err)
 	}
-	return calculateState(item, expenses, referenceDate)
+	reserved, err := loadReserved(ctx, s.store, item, userID)
+	if err != nil {
+		return nil, apperror.Internal(err)
+	}
+	return calculateState(item, expenses, reserved, referenceDate)
+}
+
+func (s *BudgetService) Preview(
+	ctx context.Context,
+	userID, budgetID uuid.UUID,
+	amount int64,
+	dateParam *string,
+) (*engine.PreviewResult, error) {
+	if amount <= 0 || amount > value.MaxMoney.Int64() {
+		return nil, apperror.BadRequest("INVALID_PREVIEW_AMOUNT", "Nominal pratinjau harus lebih dari 0.")
+	}
+	item, err := s.store.GetBudget(ctx, budgetID, userID)
+	if err != nil {
+		return nil, budgetLookupError(err)
+	}
+	if item.IsClosed() {
+		return nil, apperror.Conflict("BUDGET_ALREADY_CLOSED", "Periode anggaran sudah ditutup.")
+	}
+	referenceDate, err := parseReferenceDate(dateParam, s.now().UTC())
+	if err != nil {
+		return nil, err
+	}
+	if !item.Period().Contains(referenceDate) {
+		return nil, apperror.BadRequest("PREVIEW_OUTSIDE_PERIOD", "Tanggal pratinjau berada di luar periode anggaran.")
+	}
+	expenses, err := s.store.ListExpensesByBudget(ctx, budgetID, userID)
+	if err != nil {
+		return nil, apperror.Internal(err)
+	}
+	reserved, err := loadReserved(ctx, s.store, item, userID)
+	if err != nil {
+		return nil, apperror.Internal(err)
+	}
+	beforeState, err := calculateState(item, expenses, reserved, referenceDate)
+	if err != nil {
+		return nil, err
+	}
+	now := s.now().UTC()
+	hypothetical, err := expense.New(expense.NewInput{
+		ID: uuid.New(), BudgetID: budgetID, Amount: value.Money(amount),
+		OccurredOn: referenceDate, Category: value.CategoryOther, CreatedAt: now, UpdatedAt: now,
+	})
+	if err != nil {
+		return nil, mapDomainError(err)
+	}
+	afterExpenses := make([]expense.Expense, 0, len(expenses)+1)
+	afterExpenses = append(afterExpenses, expenses...)
+	afterExpenses = append(afterExpenses, hypothetical)
+	afterState, err := calculateState(item, afterExpenses, reserved, referenceDate)
+	if err != nil {
+		return nil, err
+	}
+	result := engine.NewPreview(beforeState, afterState, referenceDate, value.Money(amount))
+	if result == nil {
+		return nil, apperror.Internal(errors.New("preview result nil"))
+	}
+	return result, nil
 }
 
 func calculateState(
 	item budget.Budget,
 	expenses []expense.Expense,
+	reserved value.Money,
 	referenceDate value.LocalDate,
 ) (*engine.BudgetState, error) {
 	state, err := engine.CalculateBudgetState(engine.Facts{
 		Budget:        &item,
 		Expenses:      expenses,
-		Reserved:      0,
+		Reserved:      reserved,
 		ReferenceDate: referenceDate,
 	})
 	if err != nil {

@@ -1,0 +1,180 @@
+"use client";
+
+import { useState } from "react";
+
+import Alert from "@mui/material/Alert";
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
+
+import { NeoBadge, type BadgeTone } from "@/components/common/NeoBadge";
+import { NeoButton } from "@/components/common/NeoButton";
+import { NeoCurrencyInput } from "@/components/common/NeoCurrencyInput";
+import { NeoModal } from "@/components/common/NeoModal";
+import { previewExpense } from "@/lib/api/budgetApi";
+import { getErrorMessage } from "@/lib/api/client";
+import { PACE_LABELS, formatIDR } from "@/lib/utils/format";
+import { tokens } from "@/theme/tokens";
+import type { PreviewPace, PreviewResult } from "@/types/api";
+
+interface SpendPreviewModalProps {
+  open: boolean;
+  budgetId: string | null;
+  referenceDate: string;
+  initialAmount?: number;
+  onClose: () => void;
+  onRecord: (amount: number) => void;
+}
+
+const paceTone: Record<PreviewPace, BadgeTone> = {
+  ON_TRACK: "mint",
+  AT_RISK: "yellow",
+  OVER: "coral",
+};
+
+function PreviewContent({
+  budgetId,
+  referenceDate,
+  initialAmount,
+  onClose,
+  onRecord,
+}: Omit<SpendPreviewModalProps, "open">) {
+  const [amount, setAmount] = useState<number | undefined>(initialAmount);
+  const [preview, setPreview] = useState<{ amount: number; result: PreviewResult } | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
+
+  const hasValidAmount = typeof amount === "number" && Number.isFinite(amount) && amount > 0;
+
+  const handlePreview = async () => {
+    if (!budgetId) {
+      setError("Pilih anggaran aktif terlebih dahulu.");
+      return;
+    }
+    if (!hasValidAmount) {
+      setPreview(null);
+      setError("Nominal pratinjau harus lebih dari 0.");
+      return;
+    }
+    setLoading(true);
+    setError(null);
+    try {
+      const response = await previewExpense(budgetId, amount, referenceDate);
+      setPreview({ amount, result: response });
+    } catch (caught) {
+      setPreview(null);
+      setError(getErrorMessage(caught));
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const canRecord = preview !== null && preview.amount === amount;
+
+  return (
+    <NeoModal
+      open
+      title="Boleh Belanja?"
+      onClose={onClose}
+      maxWidth="sm"
+      actions={
+        <>
+          <NeoButton tone="outline" onClick={onClose} disabled={loading}>
+            Tutup
+          </NeoButton>
+          <NeoButton
+            onClick={() => {
+              if (canRecord && typeof amount === "number") {
+                onRecord(amount);
+              }
+            }}
+            disabled={!canRecord || loading}
+          >
+            Catat sebagai Pengeluaran
+          </NeoButton>
+        </>
+      }
+    >
+      <Box sx={{ display: "grid", gap: 2 }}>
+        <Typography variant="body2" color="text.secondary">
+          Masukkan nominal yang ingin dibelanjakan. Pratinjau memakai aturan engine yang sama tanpa menyimpan data.
+        </Typography>
+        {error ? (
+          <Alert severity="error" role="alert">
+            {error}
+          </Alert>
+        ) : null}
+        <NeoCurrencyInput
+          label="Nominal yang ingin dicek"
+          name="previewAmount"
+          value={amount}
+          onValueChange={(value) => {
+            setAmount(value);
+            setPreview(null);
+            setError(null);
+          }}
+          helperText="Nominal Rupiah utuh."
+          required
+          autoFocus
+        />
+        <Box>
+          <NeoButton tone="secondary" onClick={() => void handlePreview()} disabled={loading || !budgetId}>
+            {loading ? "Menghitung..." : "Lihat Dampak"}
+          </NeoButton>
+        </Box>
+        <Box aria-live="polite" role="status" sx={{ minHeight: 24 }}>
+          {preview ? <PreviewResultPanel result={preview.result} /> : null}
+        </Box>
+      </Box>
+    </NeoModal>
+  );
+}
+
+function PreviewResultPanel({ result }: { result: PreviewResult }) {
+  return (
+    <Box
+      sx={{
+        border: "2px solid",
+        borderColor: "text.primary",
+        borderRadius: "12px",
+        boxShadow: tokens.shadows.sm,
+        p: 1.5,
+        display: "grid",
+        gap: 1,
+        backgroundColor: "background.default",
+      }}
+    >
+      <Box sx={{ display: "flex", justifyContent: "space-between", gap: 1, alignItems: "center", flexWrap: "wrap" }}>
+        <Typography variant="h4" component="h3">
+          Dampak pratinjau
+        </Typography>
+        <NeoBadge tone={paceTone[result.pace]}>{PACE_LABELS[result.pace] ?? result.pace}</NeoBadge>
+      </Box>
+      <Typography variant="body2">
+        Aman dibelanjakan hari ini: {formatIDR(result.before.safeToSpendToday)} →{" "}
+        <strong>{formatIDR(result.after.safeToSpendToday)}</strong>
+      </Typography>
+      <Typography variant="body2">
+        Sisa anggaran: {formatIDR(result.before.remainingBudget)} →{" "}
+        <strong>{formatIDR(result.after.remainingBudget)}</strong>
+      </Typography>
+      {result.nextActiveDay ? (
+        <Typography variant="body2">
+          Jatah hari aktif berikutnya ({result.nextActiveDay.date}):{" "}
+          {formatIDR(result.nextActiveDay.allocationBefore)} →{" "}
+          <strong>{formatIDR(result.nextActiveDay.allocationAfter)}</strong>
+        </Typography>
+      ) : (
+        <Typography variant="body2" color="text.secondary">
+          Tidak ada hari aktif berikutnya dalam periode ini.
+        </Typography>
+      )}
+    </Box>
+  );
+}
+
+export function SpendPreviewModal({ open, ...props }: SpendPreviewModalProps) {
+  if (!open) {
+    return null;
+  }
+  return <PreviewContent {...props} />;
+}
