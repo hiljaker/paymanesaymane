@@ -70,6 +70,16 @@ type GoalContribution struct {
 	CreatedAt      time.Time
 }
 
+type IdempotencyRecord struct {
+	UserID         uuid.UUID
+	Endpoint       string
+	IdempotencyKey string
+	RequestHash    string
+	ResponseStatus int
+	ResponseBody   []byte
+	CreatedAt      time.Time
+}
+
 type ImportBatch struct {
 	ID                uuid.UUID
 	UserID            uuid.UUID
@@ -91,6 +101,28 @@ type ImportRow struct {
 	BatchID   uuid.UUID
 	RowNumber int
 	Cells     []byte
+}
+
+type NotificationLog struct {
+	ID            uuid.UUID
+	UserID        uuid.UUID
+	Kind          string
+	OccurrenceKey string
+	SentAt        time.Time
+}
+
+type NotificationPreference struct {
+	UserID              uuid.UUID
+	DailyCloseEnabled   bool
+	DailyCloseTime      string
+	BillReminderEnabled bool
+	BillReminderDays    int
+	WeeklyRecapEnabled  bool
+	QuietHoursStart     string
+	QuietHoursEnd       string
+	Timezone            string
+	CreatedAt           time.Time
+	UpdatedAt           time.Time
 }
 
 type PasswordResetToken struct {
@@ -126,6 +158,18 @@ type PlannedItemOccurrence struct {
 	Status         string
 	ExpenseID      pgtype.UUID
 	CreatedAt      time.Time
+}
+
+type PushSubscription struct {
+	ID        uuid.UUID
+	UserID    uuid.UUID
+	Endpoint  string
+	P256dh    string
+	Auth      string
+	UserAgent string
+	Active    bool
+	CreatedAt time.Time
+	UpdatedAt time.Time
 }
 
 type Session struct {
