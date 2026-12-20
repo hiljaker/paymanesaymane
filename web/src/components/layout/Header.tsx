@@ -131,6 +131,16 @@ export function Header() {
               </Button>
               <Button
                 component={NextLink}
+                href="/import"
+                variant="text"
+                size="small"
+                aria-current={pathname === "/import" ? "page" : undefined}
+                sx={{ color: "text.primary", fontWeight: pathname === "/import" ? 800 : 700 }}
+              >
+                Impor
+              </Button>
+              <Button
+                component={NextLink}
                 href="/settings"
                 variant="text"
                 size="small"
