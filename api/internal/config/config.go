@@ -17,7 +17,7 @@ const (
 	envTest        = "test"
 	envDevelopment = "development"
 
-	defaultDatabaseURL = "postgres://paymanesaymane:paymanesaymane@localhost:5432/paymanesaymane?sslmode=disable"
+	defaultDatabaseURL = "postgres://paymanesaymane:paymanesaymane@localhost:5432/paymanesaymane?sslmode=disable" // #nosec G101 -- kredensial dummy PostgreSQL lokal, bukan production
 	defaultEmailFrom   = "PayManeSayMane <onboarding@resend.dev>"
 	minSecretBytes     = 32
 )
