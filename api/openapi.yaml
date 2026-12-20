@@ -49,6 +49,62 @@ paths:
                     type: string
                     const: paymanesaymane-api
 
+  /readyz:
+    get:
+      tags: [Health]
+      operationId: getReadyz
+      summary: Readiness check (database)
+      security: []
+      responses:
+        "200":
+          description: Semua dependency siap
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status, checks]
+                properties:
+                  status:
+                    type: string
+                    const: ok
+                  checks:
+                    type: object
+                    properties:
+                      database:
+                        type: string
+                        const: up
+        "503":
+          description: Dependency tidak siap
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status, checks]
+                properties:
+                  status:
+                    type: string
+                    const: down
+                  checks:
+                    type: object
+                    properties:
+                      database:
+                        type: string
+                        const: down
+
+  /metrics:
+    get:
+      tags: [Health]
+      operationId: getMetrics
+      summary: Metrik Prometheus
+      security: []
+      responses:
+        "200":
+          description: Metrik dalam format teks Prometheus
+          content:
+            text/plain:
+              schema:
+                type: string
+
   /api/v1/auth/register:
     post:
       tags: [Auth]

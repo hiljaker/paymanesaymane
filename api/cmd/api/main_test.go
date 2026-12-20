@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 	"time"
 
@@ -76,5 +77,41 @@ func TestUnknownRouteReturnsErrorEnvelope(t *testing.T) {
 	}
 	if body.Error.Code != "NOT_FOUND" || body.Error.RequestID == "" {
 		t.Fatalf("unexpected error envelope: %+v", body.Error)
+	}
+}
+
+func TestReadyzWithoutDatabaseReturns503(t *testing.T) {
+	t.Parallel()
+
+	engine, err := router.New(testConfig(), nil, nil, nil)
+	if err != nil {
+		t.Fatalf("router.New: %v", err)
+	}
+	req := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/readyz", nil)
+	rec := httptest.NewRecorder()
+	engine.ServeHTTP(rec, req)
+	if rec.Code != http.StatusServiceUnavailable {
+		t.Fatalf("readyz status = %d, want 503", rec.Code)
+	}
+}
+
+func TestMetricsEndpointExposesPrometheusText(t *testing.T) {
+	t.Parallel()
+
+	engine, err := router.New(testConfig(), nil, nil, nil)
+	if err != nil {
+		t.Fatalf("router.New: %v", err)
+	}
+	req := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/metrics", nil)
+	rec := httptest.NewRecorder()
+	engine.ServeHTTP(rec, req)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("metrics status = %d, want 200", rec.Code)
+	}
+	if ct := rec.Header().Get("Content-Type"); ct != "text/plain; version=0.0.4; charset=utf-8; escaping=underscores" && !strings.HasPrefix(ct, "text/plain") {
+		t.Fatalf("metrics content-type = %q", ct)
+	}
+	if !strings.Contains(rec.Body.String(), "go_goroutines") {
+		t.Fatalf("metrics body missing go_goroutines")
 	}
 }

@@ -1,11 +1,14 @@
 package router
 
 import (
+	"context"
 	"fmt"
 	"log/slog"
 	"net/http"
+	"time"
 
 	"github.com/gin-gonic/gin"
+	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/hiljaker/paymanesaymane/api/internal/config"
 	"github.com/hiljaker/paymanesaymane/api/internal/handler"
@@ -13,6 +16,7 @@ import (
 	"github.com/hiljaker/paymanesaymane/api/internal/pkg/apperror"
 	"github.com/hiljaker/paymanesaymane/api/internal/pkg/httpapi"
 	"github.com/hiljaker/paymanesaymane/api/internal/platform/mailer"
+	"github.com/hiljaker/paymanesaymane/api/internal/platform/observability"
 	"github.com/hiljaker/paymanesaymane/api/internal/repository"
 	"github.com/hiljaker/paymanesaymane/api/internal/service"
 )
@@ -33,11 +37,18 @@ func New(
 		return nil, fmt.Errorf("set trusted proxies: %w", err)
 	}
 
+	var pool *pgxpool.Pool
+	if store != nil {
+		pool = store.Pool()
+	}
+	metrics := observability.NewMetrics(pool)
+
 	engine.Use(
 		middleware.Recovery(),
 		middleware.RequestID(),
 		middleware.SecurityHeaders(),
 		middleware.Logger(logger),
+		metrics.Middleware(),
 		middleware.CORS(cfg.AllowedOrigins),
 		middleware.RequireAllowedOrigin(cfg.AllowedOrigins),
 		middleware.BodyLimit(cfg.BodyLimitBytes),
@@ -49,6 +60,29 @@ func New(
 			"service": "paymanesaymane-api",
 		})
 	})
+	engine.GET("/readyz", func(c *gin.Context) {
+		if pool == nil {
+			c.JSON(http.StatusServiceUnavailable, gin.H{
+				"status": "down",
+				"checks": gin.H{"database": "down"},
+			})
+			return
+		}
+		ctx, cancel := context.WithTimeout(c.Request.Context(), 2*time.Second)
+		defer cancel()
+		if err := pool.Ping(ctx); err != nil {
+			c.JSON(http.StatusServiceUnavailable, gin.H{
+				"status": "down",
+				"checks": gin.H{"database": "down"},
+			})
+			return
+		}
+		c.JSON(http.StatusOK, gin.H{
+			"status": "ok",
+			"checks": gin.H{"database": "up"},
+		})
+	})
+	engine.GET("/metrics", gin.WrapH(metrics.Handler()))
 	engine.NoRoute(func(c *gin.Context) {
 		httpapi.Error(c, apperror.NotFound("Rute tidak ditemukan."))
 	})
