@@ -1,0 +1,125 @@
+"use client";
+
+import { useState } from "react";
+
+import NextLink from "next/link";
+import { useRouter } from "next/navigation";
+
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useForm } from "react-hook-form";
+import { z } from "zod";
+
+import Alert from "@mui/material/Alert";
+import Box from "@mui/material/Box";
+import MuiButton from "@mui/material/Button";
+import TextField from "@mui/material/TextField";
+import Typography from "@mui/material/Typography";
+
+import { AuthShell } from "@/components/auth/AuthShell";
+import { NeoButton } from "@/components/common/NeoButton";
+import { loginUser, registerUser } from "@/lib/api/authApi";
+import { getErrorMessage } from "@/lib/api/client";
+import { meQueryKey } from "@/lib/hooks/useMe";
+
+const registerSchema = z
+  .object({
+    email: z.string().email("Format email tidak valid."),
+    password: z
+      .string()
+      .min(12, "Kata sandi minimal 12 karakter.")
+      .max(128, "Kata sandi maksimal 128 karakter.")
+      .regex(/[A-Za-z]/, "Kata sandi harus memuat huruf.")
+      .regex(/[0-9]/, "Kata sandi harus memuat angka."),
+    confirmPassword: z.string().min(1, "Ulangi kata sandi."),
+  })
+  .refine((values) => values.password === values.confirmPassword, {
+    message: "Ulangi kata sandi yang sama.",
+    path: ["confirmPassword"],
+  });
+
+type RegisterValues = z.infer<typeof registerSchema>;
+
+export default function RegisterPage() {
+  const router = useRouter();
+  const queryClient = useQueryClient();
+  const [serverError, setServerError] = useState<string | null>(null);
+  const {
+    register,
+    handleSubmit,
+    formState: { errors },
+  } = useForm<RegisterValues>({
+    resolver: zodResolver(registerSchema),
+    defaultValues: { email: "", password: "", confirmPassword: "" },
+  });
+
+  const mutation = useMutation({
+    mutationFn: async (values: RegisterValues) => {
+      await registerUser(values.email, values.password);
+      return loginUser(values.email, values.password);
+    },
+    onSuccess: (result) => {
+      queryClient.setQueryData(meQueryKey, result.user);
+      router.replace("/dashboard");
+    },
+    onError: (error) => setServerError(getErrorMessage(error)),
+  });
+
+  return (
+    <AuthShell
+      title="Buat akun PayManeSayMane"
+      description="Gunakan email dan kata sandi minimal 12 karakter berisi huruf dan angka."
+    >
+      <Box component="form" noValidate onSubmit={handleSubmit((values) => mutation.mutate(values))} sx={{ display: "grid", gap: 2 }}>
+        {serverError ? (
+          <Alert severity="error" role="alert">
+            {serverError}
+          </Alert>
+        ) : null}
+        <TextField
+          label="Email"
+          type="email"
+          autoComplete="email"
+          fullWidth
+          {...register("email")}
+          error={Boolean(errors.email)}
+          helperText={errors.email?.message}
+        />
+        <TextField
+          label="Kata sandi"
+          type="password"
+          autoComplete="new-password"
+          fullWidth
+          {...register("password")}
+          error={Boolean(errors.password)}
+          helperText={errors.password?.message}
+        />
+        <TextField
+          label="Ulangi kata sandi"
+          type="password"
+          autoComplete="new-password"
+          fullWidth
+          {...register("confirmPassword")}
+          error={Boolean(errors.confirmPassword)}
+          helperText={errors.confirmPassword?.message}
+        />
+        <NeoButton type="submit" disabled={mutation.isPending} fullWidth>
+          {mutation.isPending ? "Membuat akun..." : "Daftar"}
+        </NeoButton>
+      </Box>
+      <Typography variant="body2" color="text.secondary" sx={{ mt: 2.5 }}>
+        Sudah punya akun?{" "}
+        <MuiButton component={NextLink} href="/auth/login" variant="text" size="small">
+          Masuk
+        </MuiButton>
+      </Typography>
+      <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
+        Dengan mendaftar, kamu memahami data disimpan untuk menjalankan aplikasi sesuai{" "}
+        <NextLink href="/privacy" style={{ color: "inherit", fontWeight: 700, textDecoration: "underline" }}>
+          kebijakan privasi
+        </NextLink>
+        .
+      </Typography>
+    </AuthShell>
+  );
+}
