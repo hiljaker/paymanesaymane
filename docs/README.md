@@ -26,12 +26,12 @@ satu angka jujur untuk dibelanjakan hari ini, dihitung deterministik dari fakta 
 | --- | --- | --- |
 | `00-project-brief.md` | Masalah, tujuan, scope, non-goals | reviewed |
 | `01-glossary.md` | Istilah domain | reviewed |
-| `02-domain-budget-engine.md` | Carry Forward, Rebalance, invariant, edge case | draft (M0) |
-| `03-domain-expense-impact.md` | Expense, impact, pratinjau Boleh Belanja? | draft (M0) |
+| `02-domain-budget-engine.md` | Carry Forward, Rebalance, invariant, edge case | reviewed |
+| `03-domain-expense-impact.md` | Expense, impact, pratinjau Boleh Belanja? | reviewed |
 | `04-domain-commitments-recurrence.md` | Tagihan/pemasukan berulang & reservasi | draft (M0) |
 | `05-domain-goals.md` | Goals, setoran, progress | draft (M0) |
 | `06-domain-import.md` | Impor mutasi CSV/XLS, dedupe, undo | draft (M0) |
-| `07-domain-review-rhythm-pwa-push.md` | Tutup buku, ritme, offline, push | draft (M0) |
+| `07-domain-review-rhythm-pwa-push.md` | Tutup buku, ritme, offline, push | reviewed |
 | `08-brd.md` | Business requirements | reviewed |
 | `09-prd.md` | Product requirements | reviewed |
 | `10-srs.md` | System requirements | reviewed |
