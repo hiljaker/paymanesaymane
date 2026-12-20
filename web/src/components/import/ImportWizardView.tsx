@@ -14,6 +14,8 @@ import MenuItem from "@mui/material/MenuItem";
 import Skeleton from "@mui/material/Skeleton";
 import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
+import { useTheme } from "@mui/material/styles";
+import useMediaQuery from "@mui/material/useMediaQuery";
 
 import { NeoBadge, type BadgeTone } from "@/components/common/NeoBadge";
 import { NeoButton } from "@/components/common/NeoButton";
@@ -57,6 +59,7 @@ import type {
 import { currentLoginPath } from "@/lib/utils/authRedirect";
 
 type Step = 1 | 2 | 3 | 4;
+const PREVIEW_PAGE_SIZE = 25;
 
 const statusTone: Record<ImportBatchStatus, BadgeTone> = {
   uploaded: "blue",
@@ -116,6 +119,8 @@ export function ImportWizardView() {
   const router = useRouter();
   const queryClient = useQueryClient();
   const isClient = useIsClient();
+  const theme = useTheme();
+  const isCompact = useMediaQuery(theme.breakpoints.down("sm"));
   const today = isClient ? todayLocalDate() : null;
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -130,6 +135,7 @@ export function ImportWizardView() {
   const [upload, setUpload] = useState<ImportUploadResponse | null>(null);
   const [mapping, setMapping] = useState<ImportMapping | null>(null);
   const [preview, setPreview] = useState<ImportPreviewResponse | null>(null);
+  const [previewPage, setPreviewPage] = useState(0);
   const [selectedRows, setSelectedRows] = useState<Set<number>>(new Set());
   const [category, setCategory] = useState("");
   const [commitKey, setCommitKey] = useState("");
@@ -176,6 +182,7 @@ export function ImportWizardView() {
     setUpload(null);
     setMapping(null);
     setPreview(null);
+    setPreviewPage(0);
     setSelectedRows(new Set());
     setCategory("");
     setCommitKey("");
@@ -230,6 +237,7 @@ export function ImportWizardView() {
       setSummary(null);
       setStep(2);
       setLiveMessage(`File ${result.filename} terunggah dengan ${result.rowCount} baris.`);
+      await queryClient.invalidateQueries({ queryKey: ["imports"] });
     } catch (caught) {
       setError(getErrorMessage(caught));
     } finally {
@@ -258,10 +266,12 @@ export function ImportWizardView() {
     try {
       const result = await previewImport(upload.id, mapping);
       setPreview(result);
+      setPreviewPage(0);
       setSelectedRows(new Set(validRowNumbers(result.rows)));
       setCommitKey(newIdempotencyKey());
       setStep(3);
       setLiveMessage(`Pratinjau siap: ${result.validCount} baris valid, ${result.duplicateCount} duplikat, ${result.errorCount} error.`);
+      await queryClient.invalidateQueries({ queryKey: ["imports"] });
     } catch (caught) {
       setError(getErrorMessage(caught));
     } finally {
@@ -354,6 +364,10 @@ export function ImportWizardView() {
 
   const allValidRows = preview ? validRowNumbers(preview.rows) : [];
   const allValidSelected = allValidRows.length > 0 && allValidRows.every((row) => selectedRows.has(row));
+  const previewRows = preview
+    ? preview.rows.slice(previewPage * PREVIEW_PAGE_SIZE, (previewPage + 1) * PREVIEW_PAGE_SIZE)
+    : [];
+  const previewPageCount = preview ? Math.max(1, Math.ceil(preview.rows.length / PREVIEW_PAGE_SIZE)) : 1;
 
   if (!today || me.isLoading) {
     return (
@@ -442,32 +456,64 @@ export function ImportWizardView() {
             borderColor: "divider",
           }}
         >
-          <TextField
-            select
-            size="small"
-            label="Anggaran tujuan impor"
-            value={activeBudgetId ?? ""}
-            onChange={(event) => {
-              setSelectedBudgetId(event.target.value);
-              window.localStorage.setItem("pmsm_selected_budget", event.target.value);
-              resetWizard();
-            }}
-            sx={{ minWidth: { xs: "100%", sm: 300 } }}
-            disabled={budgetsQuery.isLoading || pending || step > 1}
-            slotProps={{ select: { displayEmpty: true }, inputLabel: { shrink: true } }}
-          >
-            {budgets.length === 0 ? (
-              <MenuItem value="" disabled>
-                Belum ada anggaran
-              </MenuItem>
-            ) : null}
-            {budgets.map((budget) => (
-              <MenuItem key={budget.id} value={budget.id}>
-                {budget.name}
-                {budget.closedAt ? " (ditutup)" : ""}
-              </MenuItem>
-            ))}
-          </TextField>
+          {step === 1 ? (
+            <TextField
+              select
+              size="small"
+              label="Anggaran tujuan impor"
+              value={activeBudgetId ?? ""}
+              onChange={(event) => {
+                setSelectedBudgetId(event.target.value);
+                window.localStorage.setItem("pmsm_selected_budget", event.target.value);
+                resetWizard();
+              }}
+              sx={{ minWidth: { xs: "100%", sm: 300 } }}
+              disabled={budgetsQuery.isLoading || pending}
+              slotProps={{ select: { displayEmpty: true }, inputLabel: { shrink: true } }}
+            >
+              {budgets.length === 0 ? (
+                <MenuItem value="" disabled>
+                  Belum ada anggaran
+                </MenuItem>
+              ) : null}
+              {budgets.map((budget) => (
+                <MenuItem key={budget.id} value={budget.id}>
+                  {budget.name}
+                  {budget.closedAt ? " (ditutup)" : ""}
+                </MenuItem>
+              ))}
+            </TextField>
+          ) : activeBudget ? (
+            <Box
+              sx={{
+                display: "flex",
+                alignItems: "center",
+                gap: 1,
+                flexWrap: "wrap",
+                minHeight: 44,
+                px: 1.5,
+                py: 0.75,
+                border: "2px solid",
+                borderColor: "text.primary",
+                borderRadius: "12px",
+                backgroundColor: "background.default",
+              }}
+            >
+              <Typography variant="body2" sx={{ fontWeight: 800 }}>
+                Tujuan: {activeBudget.name}
+                {activeBudget.closedAt ? " (ditutup)" : ""}
+              </Typography>
+              <NeoButton
+                tone="outline"
+                size="small"
+                onClick={resetWizard}
+                sx={{ ml: "auto" }}
+                title="Kembali ke langkah 1; unggahan dan pratinjau saat ini akan dihapus."
+              >
+                Ganti anggaran
+              </NeoButton>
+            </Box>
+          ) : null}
           {budgetsQuery.isLoading ? <Skeleton variant="rounded" width={180} height={44} /> : null}
           {budgetsQuery.isError ? (
             <Alert severity="error" role="alert">
@@ -746,13 +792,22 @@ export function ImportWizardView() {
         <NeoCard sx={{ p: 2.5, display: "grid", gap: 2 }}>
           <Box sx={{ display: "flex", justifyContent: "space-between", gap: 1.5, flexWrap: "wrap", alignItems: "center" }}>
             <Typography component="h2" variant="h4">
-              Pratinjau baris
+              Pratinjau baris{upload ? ` — ${upload.filename}` : ""}
             </Typography>
-            <Box sx={{ display: "flex", gap: 1, flexWrap: "wrap" }}>
-              <NeoBadge tone="mint">{preview.validCount} valid</NeoBadge>
-              <NeoBadge tone="coral">{preview.errorCount} error</NeoBadge>
-              <NeoBadge tone="gray">{preview.duplicateCount} duplikat</NeoBadge>
-              <NeoBadge tone="yellow">{preview.ignoredCount} diabaikan</NeoBadge>
+            <Box sx={{ display: "flex", gap: 1, flexWrap: "wrap", alignItems: "center" }}>
+              <NeoBadge tone={preview.validCount > 0 ? "mint" : "gray"}>{preview.validCount} valid</NeoBadge>
+              {preview.errorCount > 0 ? <NeoBadge tone="coral">{preview.errorCount} error</NeoBadge> : null}
+              {preview.duplicateCount > 0 ? (
+                <NeoBadge tone="gray">{preview.duplicateCount} duplikat</NeoBadge>
+              ) : null}
+              {preview.ignoredCount > 0 ? (
+                <NeoBadge tone="yellow">{preview.ignoredCount} diabaikan</NeoBadge>
+              ) : null}
+              {preview.errorCount === 0 && preview.duplicateCount === 0 && preview.ignoredCount === 0 ? (
+                <Typography variant="body2" color="text.secondary" sx={{ fontWeight: 700 }}>
+                  tanpa error
+                </Typography>
+              ) : null}
             </Box>
           </Box>
           <Box sx={{ display: "flex", gap: 1.5, flexWrap: "wrap", alignItems: "center" }}>
@@ -777,9 +832,45 @@ export function ImportWizardView() {
               {selectedRows.size} baris dipilih dari {allValidRows.length} baris valid.
             </Typography>
           </Box>
+          {preview.rows.length > PREVIEW_PAGE_SIZE ? (
+            <Box
+              sx={{
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "space-between",
+                gap: 1,
+                flexWrap: "wrap",
+              }}
+            >
+              <Typography variant="body2" color="text.secondary">
+                Baris {previewPage * PREVIEW_PAGE_SIZE + 1}–
+                {Math.min((previewPage + 1) * PREVIEW_PAGE_SIZE, preview.rows.length)} dari {preview.rows.length}
+              </Typography>
+              <Box sx={{ display: "flex", gap: 1 }}>
+                <NeoButton
+                  tone="outline"
+                  size="small"
+                  disabled={previewPage === 0}
+                  onClick={() => setPreviewPage((value) => Math.max(0, value - 1))}
+                >
+                  Sebelumnya
+                </NeoButton>
+                <NeoButton
+                  tone="outline"
+                  size="small"
+                  disabled={previewPage >= previewPageCount - 1}
+                  onClick={() => setPreviewPage((value) => Math.min(previewPageCount - 1, value + 1))}
+                >
+                  Berikutnya
+                </NeoButton>
+              </Box>
+            </Box>
+          ) : null}
+          {isCompact ? (
+          <>
           <Box
             sx={{
-              display: { xs: "flex", sm: "none" },
+              display: "flex",
               alignItems: "center",
               gap: 1,
               border: "2px solid",
@@ -801,9 +892,9 @@ export function ImportWizardView() {
           <Box
             component="ul"
             aria-label="Daftar pratinjau baris impor"
-            sx={{ display: { xs: "grid", sm: "none" }, listStyle: "none", m: 0, p: 0, gap: 1.25 }}
+            sx={{ display: "grid", listStyle: "none", m: 0, p: 0, gap: 1.25 }}
           >
-            {preview.rows.map((row) => {
+            {previewRows.map((row) => {
               const isSelected = selectedRows.has(row.rowNumber);
               return (
                 <Box
@@ -862,7 +953,9 @@ export function ImportWizardView() {
               );
             })}
           </Box>
-          <Box sx={{ display: { xs: "none", sm: "block" }, overflowX: "auto" }}>
+          </>
+          ) : (
+          <Box sx={{ overflowX: "auto" }}>
             <Box component="table" aria-label="Tabel pratinjau baris impor" sx={{ width: "100%", borderCollapse: "collapse", fontSize: "0.8rem" }}>
               <Box component="thead">
                 <Box component="tr">
@@ -889,7 +982,7 @@ export function ImportWizardView() {
                 </Box>
               </Box>
               <Box component="tbody">
-                {preview.rows.map((row) => (
+                {previewRows.map((row) => (
                   <Box
                     component="tr"
                     key={`${row.rowNumber}-${row.fingerprint}`}
@@ -935,7 +1028,21 @@ export function ImportWizardView() {
               </Box>
             </Box>
           </Box>
-          <Box sx={{ display: "flex", gap: 1.5, flexWrap: "wrap" }}>
+          )}
+          <Box
+            sx={{
+              display: "flex",
+              gap: 1.5,
+              flexWrap: "wrap",
+              position: "sticky",
+              bottom: { xs: "calc(72px + env(safe-area-inset-bottom))", md: 0 },
+              backgroundColor: "background.paper",
+              py: 1,
+              zIndex: 2,
+              borderTop: "1.5px dashed",
+              borderColor: "divider",
+            }}
+          >
             <NeoButton
               tone="outline"
               onClick={() => {
@@ -1053,7 +1160,7 @@ export function ImportWizardView() {
                     tone="danger"
                     onClick={() => setUndoBatch(batch)}
                     disabled={pending}
-                    aria-label={`Batalkan impor ${batch.filename} (${statusLabel[batch.status]}, ${formatCompactDate(batch.createdAt.slice(0, 10))})`}
+                    aria-label={`Batalkan impor ${batch.filename} (${statusLabel[batch.status]}, ${formatCompactDate(batch.createdAt.slice(0, 10))}, ${batch.id.slice(0, 8)})`}
                   >
                     Batalkan Impor
                   </NeoButton>
@@ -1063,7 +1170,7 @@ export function ImportWizardView() {
                     tone="outline"
                     onClick={() => setDiscardBatch(batch)}
                     disabled={pending}
-                    aria-label={`Hapus impor ${batch.filename} dari riwayat (${statusLabel[batch.status]}, ${formatCompactDate(batch.createdAt.slice(0, 10))})`}
+                    aria-label={`Hapus impor ${batch.filename} dari riwayat (${statusLabel[batch.status]}, ${formatCompactDate(batch.createdAt.slice(0, 10))}, ${batch.id.slice(0, 8)})`}
                   >
                     Hapus
                   </NeoButton>

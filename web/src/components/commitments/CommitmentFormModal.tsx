@@ -75,7 +75,9 @@ export function CommitmentFormModal({
     control,
     register,
     handleSubmit,
+    getValues,
     reset,
+    setValue,
     watch,
     formState: { errors, isDirty, isSubmitting },
   } = useForm<FormValues>({
@@ -132,8 +134,16 @@ export function CommitmentFormModal({
 
   const direction = watch("direction");
   const frequency = watch("frequency");
+  const startDate = watch("startDate");
   const intervalUnit =
     frequency === "WEEKLY" ? "minggu" : frequency === "MONTHLY" ? "bulan" : frequency === "YEARLY" ? "tahun" : "periode";
+
+  useEffect(() => {
+    const endDate = getValues("endDate");
+    if (endDate && startDate && endDate < startDate) {
+      setValue("endDate", startDate, { shouldValidate: true, shouldDirty: true });
+    }
+  }, [startDate, getValues, setValue]);
 
   const submit = handleSubmit(async (values) => {
     setServerError(null);
@@ -346,6 +356,7 @@ export function CommitmentFormModal({
                   name="endDate"
                   value={field.value}
                   onValueChange={field.onChange}
+                  min={startDate || undefined}
                   error={Boolean(errors.endDate)}
                   helperText={errors.endDate?.message ?? "Kosongkan bila tanpa batas akhir."}
                 />

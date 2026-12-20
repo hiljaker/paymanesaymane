@@ -130,6 +130,25 @@ export default function SettingsPage() {
     nav.scrollTo({ left: target, behavior: prefersReducedMotion ? "auto" : "smooth" });
   }, [activeSection, me.data]);
 
+  useEffect(() => {
+    if (!me.data) {
+      return;
+    }
+    const applyHash = () => {
+      const id = window.location.hash.replace(/^#/, "");
+      if (!id || !SETTINGS_SECTIONS.some((section) => section.id === id)) {
+        return;
+      }
+      window.requestAnimationFrame(() => {
+        document.getElementById(id)?.scrollIntoView({ behavior: "auto", block: "start" });
+        setActiveSection(id);
+      });
+    };
+    applyHash();
+    window.addEventListener("hashchange", applyHash);
+    return () => window.removeEventListener("hashchange", applyHash);
+  }, [me.data]);
+
   const budgetsQuery = useQuery({
     queryKey: ["budgets"],
     queryFn: listBudgets,

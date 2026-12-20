@@ -102,6 +102,7 @@ export function ExpenseFormModal({
   const [previewLoading, setPreviewLoading] = useState(false);
   const [formRevision, setFormRevision] = useState(0);
   const isEdit = Boolean(expense);
+  const draftKey = budgetId ? `${DRAFT_KEY}:${budgetId}` : DRAFT_KEY;
   const resolver = useMemo(
     () => zodResolver(createExpenseSchema(periodStartDate, periodEndDate)),
     [periodStartDate, periodEndDate],
@@ -149,12 +150,12 @@ export function ExpenseFormModal({
       ? (storedCategory as ExpenseCategory)
       : "Food";
     const fallbackDate = clampDateToPeriod(referenceDate || todayLocalDate(), periodStartDate, periodEndDate);
-    const rawDraft = window.localStorage.getItem(DRAFT_KEY);
+    const rawDraft = window.localStorage.getItem(draftKey);
     if (rawDraft) {
       try {
         const draft = JSON.parse(rawDraft) as Partial<ExpenseValues> & { budgetId?: string };
         if (draft.budgetId && budgetId && draft.budgetId !== budgetId) {
-          window.localStorage.removeItem(DRAFT_KEY);
+          window.localStorage.removeItem(draftKey);
         } else {
           reset({
             amount:
@@ -177,7 +178,7 @@ export function ExpenseFormModal({
           return;
         }
       } catch {
-        window.localStorage.removeItem(DRAFT_KEY);
+        window.localStorage.removeItem(draftKey);
       }
     }
     reset({
@@ -186,7 +187,7 @@ export function ExpenseFormModal({
       category: defaultCategory,
       note: "",
     });
-  }, [open, expense, referenceDate, reset, initialAmount, periodStartDate, periodEndDate, budgetId]);
+  }, [open, expense, referenceDate, reset, initialAmount, periodStartDate, periodEndDate, budgetId, draftKey]);
 
   useEffect(() => {
     if (!open || expense) {
@@ -196,13 +197,13 @@ export function ExpenseFormModal({
       const hasAmount = typeof values.amount === "number" && values.amount > 0;
       const hasNote = typeof values.note === "string" && values.note.trim() !== "";
       if (!hasAmount && !hasNote) {
-        window.localStorage.removeItem(DRAFT_KEY);
+        window.localStorage.removeItem(draftKey);
         return;
       }
-      window.localStorage.setItem(DRAFT_KEY, JSON.stringify({ ...values, budgetId }));
+      window.localStorage.setItem(draftKey, JSON.stringify({ ...values, budgetId }));
     });
     return () => subscription.unsubscribe();
-  }, [open, expense, watch, budgetId]);
+  }, [open, expense, watch, budgetId, draftKey]);
 
   const handleInlinePreview = async () => {
     const currentAmount = getValues("amount");
@@ -244,7 +245,7 @@ export function ExpenseFormModal({
           referenceDate: values.occurredOn,
         });
         if (!expense) {
-          window.localStorage.removeItem(DRAFT_KEY);
+          window.localStorage.removeItem(draftKey);
           setDraftRestored(false);
         }
         window.localStorage.setItem(LAST_CATEGORY_KEY, values.category);
@@ -260,7 +261,7 @@ export function ExpenseFormModal({
   );
 
   const handleDiscardDraft = () => {
-    window.localStorage.removeItem(DRAFT_KEY);
+    window.localStorage.removeItem(draftKey);
     setDraftRestored(false);
     setPreview(null);
     setPreviewError(null);

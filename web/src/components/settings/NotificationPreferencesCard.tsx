@@ -134,9 +134,9 @@ function PreferencesForm({ initial }: { initial: NotificationPreferences }) {
     setSaving(true);
     setSaveError(null);
     setSaveNotice(null);
-    const days = Number.parseInt(billReminderDays, 10);
+    const days = Number(billReminderDays);
     if (!Number.isInteger(days) || days < 1 || days > 7) {
-      setSaveError("Pengingat tagihan harus 1-7 hari sebelum jatuh tempo.");
+      setSaveError("Pengingat tagihan harus bilangan bulat 1-7 hari sebelum jatuh tempo.");
       setSaving(false);
       return;
     }
@@ -145,6 +145,7 @@ function PreferencesForm({ initial }: { initial: NotificationPreferences }) {
         dailyCloseEnabled, dailyCloseTime, billReminderEnabled, billReminderDays: days,
         weeklyRecapEnabled, quietHoursStart, quietHoursEnd, timezone,
       });
+      setBillReminderDays(String(days));
       setSaveNotice("Preferensi notifikasi tersimpan.");
       await queryClient.invalidateQueries({ queryKey: ["notification-preferences"] });
     } catch (error) {

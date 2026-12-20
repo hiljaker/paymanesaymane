@@ -12,7 +12,7 @@ import { NeoCurrencyInput } from "@/components/common/NeoCurrencyInput";
 import { NeoModal } from "@/components/common/NeoModal";
 import { previewExpense } from "@/lib/api/budgetApi";
 import { getErrorMessage } from "@/lib/api/client";
-import { PACE_LABELS, formatIDR, formatShortDate } from "@/lib/utils/format";
+import { PACE_LABELS, formatIDR, formatLongDate, formatShortDate, todayLocalDate } from "@/lib/utils/format";
 import { tokens } from "@/theme/tokens";
 import type { PreviewPace, PreviewResult } from "@/types/api";
 
@@ -100,6 +100,9 @@ function PreviewContent({
     >
       <Box sx={{ display: "grid", gap: 2 }}>
         <Typography variant="body2" color="text.secondary">
+          {referenceDate !== todayLocalDate()
+            ? `Pratinjau untuk ${formatLongDate(referenceDate)}. `
+            : ""}
           Masukkan nominal yang ingin dibelanjakan. Pratinjau memakai cara hitung yang sama tanpa menyimpan data.
         </Typography>
         {error ? (
@@ -140,6 +143,7 @@ function PreviewContent({
 }
 
 function PreviewResultPanel({ result }: { result: PreviewResult }) {
+  const isToday = result.referenceDate === todayLocalDate();
   return (
     <Box
       sx={{
@@ -155,19 +159,21 @@ function PreviewResultPanel({ result }: { result: PreviewResult }) {
     >
       <Box sx={{ display: "flex", justifyContent: "space-between", gap: 1, alignItems: "center", flexWrap: "wrap" }}>
         <Typography variant="h4" component="h3">
-          Dampak pratinjau
+          Dampak pratinjau{isToday ? "" : ` ${formatLongDate(result.referenceDate)}`}
         </Typography>
         <NeoBadge tone={paceTone[result.pace]}>{PACE_LABELS[result.pace] ?? result.pace}</NeoBadge>
       </Box>
       <Typography variant="body2">
-        Sisa aman hari ini: {formatIDR(result.before.safeToSpendToday)} →{" "}
+        {isToday ? "Sisa aman hari ini" : `Sisa aman ${formatLongDate(result.referenceDate)}`}:{" "}
+        {formatIDR(result.before.safeToSpendToday)} →{" "}
         <strong>{formatIDR(result.after.safeToSpendToday)}</strong>
       </Typography>
       <Typography variant="body2">
         Sisa anggaran: {formatIDR(result.before.remainingBudget)} →{" "}
         <strong>{formatIDR(result.after.remainingBudget)}</strong>
       </Typography>
-      {result.nextActiveDay ? (
+      {result.nextActiveDay &&
+      result.nextActiveDay.allocationBefore !== result.nextActiveDay.allocationAfter ? (
         <Typography variant="body2">
           Jatah hari aktif berikutnya ({formatShortDate(result.nextActiveDay.date)}):{" "}
           {formatIDR(result.nextActiveDay.allocationBefore)} →{" "}

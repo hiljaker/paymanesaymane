@@ -140,7 +140,7 @@ export function NeoDatePicker({
       />
       <Box sx={{ display: "flex", justifyContent: "flex-end", mt: { xs: 0.5, sm: 1.5 } }}>
         <Typography variant="body2" color="text.secondary" sx={{ fontWeight: 700, fontSize: "0.78rem" }}>
-          Pilih tanggal dengan keyboard atau klik.
+          Ketuk atau gunakan keyboard untuk memilih tanggal.
         </Typography>
       </Box>
     </>

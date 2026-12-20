@@ -51,9 +51,9 @@ describe("NeoDateRangePicker", () => {
     await user.click(screen.getByRole("button", { name: /Tanggal mulai/ }));
     expect(screen.getByRole("dialog", { name: /Desember 2026/ })).toBeInTheDocument();
 
-    await user.click(screen.getByRole("button", { name: formatLongDate("2026-12-12") }));
+    await user.click(screen.getByRole("button", { name: new RegExp(formatLongDate("2026-12-12")) }));
     expect(screen.getByText("Pilih tanggal akhir.")).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: formatLongDate("2026-12-18") }));
+    await user.click(screen.getByRole("button", { name: new RegExp(formatLongDate("2026-12-18")) }));
 
     expect(onChangeSpy).toHaveBeenCalledWith({ start: "2026-12-12", end: "2026-12-18" });
     expect(screen.getByTestId("range-value")).toHaveTextContent("2026-12-12|2026-12-18");
@@ -66,7 +66,7 @@ describe("NeoDateRangePicker", () => {
     render(<Harness onChangeSpy={onChangeSpy} />);
 
     await user.click(screen.getByRole("button", { name: /Tanggal selesai/ }));
-    await user.click(screen.getByRole("button", { name: formatLongDate("2026-12-18") }));
+    await user.click(screen.getByRole("button", { name: new RegExp(formatLongDate("2026-12-18")) }));
 
     expect(onChangeSpy).toHaveBeenCalledWith({ start: "2026-12-10", end: "2026-12-18" });
     expect(screen.getByTestId("range-value")).toHaveTextContent("2026-12-10|2026-12-18");
@@ -79,7 +79,7 @@ describe("NeoDateRangePicker", () => {
     render(<Harness onChangeSpy={onChangeSpy} />);
 
     await user.click(screen.getByRole("button", { name: /Tanggal selesai/ }));
-    await user.click(screen.getByRole("button", { name: formatLongDate("2026-12-08") }));
+    await user.click(screen.getByRole("button", { name: new RegExp(formatLongDate("2026-12-08")) }));
 
     expect(onChangeSpy).toHaveBeenCalledWith({ start: "2026-12-08", end: "2026-12-10" });
   });
@@ -89,9 +89,9 @@ describe("NeoDateRangePicker", () => {
     render(<Harness min="2026-12-05" max="2026-12-20" />);
 
     await user.click(screen.getByRole("button", { name: /Tanggal mulai/ }));
-    expect(screen.getByRole("button", { name: formatLongDate("2026-12-03") })).toBeDisabled();
-    expect(screen.getByRole("button", { name: formatLongDate("2026-12-25") })).toBeDisabled();
-    expect(screen.getByRole("button", { name: formatLongDate("2026-12-10") })).toBeEnabled();
+    expect(screen.getByRole("button", { name: new RegExp(formatLongDate("2026-12-03")) })).toBeDisabled();
+    expect(screen.getByRole("button", { name: new RegExp(formatLongDate("2026-12-25")) })).toBeDisabled();
+    expect(screen.getByRole("button", { name: new RegExp(formatLongDate("2026-12-10")) })).toBeEnabled();
   });
 
   it("applies presets and clears an allowed empty range", async () => {
@@ -118,7 +118,7 @@ describe("NeoDateRangePicker", () => {
     render(<Harness onChangeSpy={onChangeSpy} />);
 
     await user.click(screen.getByRole("button", { name: /Tanggal mulai/ }));
-    const selectedDay = screen.getByRole("button", { name: formatLongDate("2026-12-10") });
+    const selectedDay = screen.getByRole("button", { name: new RegExp(formatLongDate("2026-12-10")) });
     expect(selectedDay).toHaveFocus();
     await user.keyboard("{ArrowRight}{Enter}{ArrowRight}{Enter}");
 

@@ -64,21 +64,38 @@ export function RulebookModal({ open, onClose }: RulebookModalProps) {
         </NeoButton>
       }
     >
-      <Box sx={{ display: "grid", gap: 2 }}>
-        {sections.map((section) => (
+      <Box sx={{ display: "grid", gap: 1.25 }}>
+        {sections.map((section, index) => (
           <Box
+            component="details"
             key={section.question}
+            open={index === 0 ? true : undefined}
             sx={{
               border: "2px dashed",
               borderColor: "text.primary",
               borderRadius: "12px",
-              p: 1.5,
+              "&[open]": { backgroundColor: "background.default" },
             }}
           >
-            <Typography variant="h4" component="h3">
+            <Typography
+              component="summary"
+              variant="h4"
+              sx={{
+                cursor: "pointer",
+                p: 1.5,
+                minHeight: 44,
+                display: "flex",
+                alignItems: "center",
+                gap: 1,
+                fontSize: "1rem",
+              }}
+            >
+              <Box component="span" sx={{ color: "text.secondary", fontFamily: '"JetBrains Mono", monospace' }}>
+                {index + 1}.
+              </Box>
               {section.question}
             </Typography>
-            <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
+            <Typography variant="body2" color="text.secondary" sx={{ px: 1.5, pb: 1.5 }}>
               {section.answer}
             </Typography>
           </Box>

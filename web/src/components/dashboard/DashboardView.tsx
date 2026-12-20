@@ -43,7 +43,7 @@ import { getProgress } from "@/lib/api/rhythmApi";
 import { useIsClient } from "@/lib/hooks/useIsClient";
 import { isUnauthorizedError, useMe } from "@/lib/hooks/useMe";
 import { sendOrQueueMutation } from "@/lib/offline/queueStore";
-import { categoryLabel, formatIDR, todayLocalDate } from "@/lib/utils/format";
+import { categoryLabel, formatCompactDate, formatIDR, todayLocalDate } from "@/lib/utils/format";
 import type { Budget, BudgetCreateInput, Expense, ExpenseCreateInput, ExpenseImpact, ExpenseMutation } from "@/types/api";
 import { currentLoginPath } from "@/lib/utils/authRedirect";
 
@@ -398,6 +398,14 @@ export function DashboardView() {
     selectedBudget !== null && today >= selectedBudget.startDate && today <= selectedBudget.endDate;
   const stateCompleted =
     stateQuery.data?.status === "COMPLETED" || Boolean(selectedBudget?.closedAt) || periodEnded;
+  const previewReferenceDate =
+    selectedBudget && today
+      ? today < selectedBudget.startDate
+        ? selectedBudget.startDate
+        : today > selectedBudget.endDate
+          ? selectedBudget.endDate
+          : today
+      : today;
   const closedToday =
     progressQuery.data?.week.days.find((day) => day.date === today)?.closed ?? false;
   const tutupBadge = selectedBudget?.closedAt
@@ -718,7 +726,7 @@ export function DashboardView() {
       <SpendPreviewModal
         open={previewState.open}
         budgetId={activeBudgetId}
-        referenceDate={today}
+        referenceDate={previewReferenceDate ?? today ?? ""}
         initialAmount={previewState.amount}
         onClose={() => setPreviewState({ open: false })}
         onRecord={(amount) => {
@@ -746,7 +754,11 @@ export function DashboardView() {
         title="Hapus pengeluaran?"
         message={
           deletingExpense
-            ? `Pengeluaran ${deletingExpense.note || categoryLabel(deletingExpense.category)} akan dihapus dan jatah dihitung ulang. Tindakan ini tidak bisa dibatalkan.`
+            ? `Pengeluaran ${
+                deletingExpense.note
+                  ? `"${deletingExpense.note}" (${categoryLabel(deletingExpense.category)})`
+                  : categoryLabel(deletingExpense.category)
+              } ${formatIDR(deletingExpense.amount)} tanggal ${formatCompactDate(deletingExpense.occurredOn)} akan dihapus dan jatah dihitung ulang. Tindakan ini tidak bisa dibatalkan.`
             : ""
         }
         confirmLabel="Hapus Pengeluaran"

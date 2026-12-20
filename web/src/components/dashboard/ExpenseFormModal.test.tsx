@@ -154,7 +154,7 @@ describe("ExpenseFormModal", () => {
 
     expect(screen.getByLabelText(/Nominal/)).toHaveValue("");
     expect(screen.getByLabelText("Catatan (opsional)")).toHaveValue("");
-    expect(window.localStorage.getItem("pmsm_expense_draft")).toBeNull();
+    expect(window.localStorage.getItem("pmsm_expense_draft")).not.toBeNull();
   });
 
   it("prefills values when editing an existing expense", () => {

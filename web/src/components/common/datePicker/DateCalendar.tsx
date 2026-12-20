@@ -248,16 +248,28 @@ export function DateCalendar({
               const isToday = iso === todayLocalDate();
               const isFocused = iso === activeDate;
               return (
-                <Box key={iso} role="gridcell" sx={{ minWidth: 0 }}>
+                <Box
+                  key={iso}
+                  role="gridcell"
+                  aria-selected={isInRange || undefined}
+                  sx={{ minWidth: 0 }}
+                >
                   <Box
                     component="button"
                     type="button"
                     data-date={iso}
                     disabled={isDisabled}
                     tabIndex={isFocused ? 0 : -1}
-                    aria-label={formatLongDate(iso)}
+                    aria-label={`${formatLongDate(iso)}${
+                      isEndpoint
+                        ? isStart
+                          ? ", awal rentang"
+                          : ", akhir rentang"
+                        : isInRange
+                          ? ", dalam rentang"
+                          : ""
+                    }`}
                     aria-current={isToday ? "date" : undefined}
-                    aria-pressed={isInRange || undefined}
                     onMouseEnter={() => onHoverDate?.(iso)}
                     onFocus={() => onActiveDateChange(iso)}
                     onClick={() => onSelect(iso)}

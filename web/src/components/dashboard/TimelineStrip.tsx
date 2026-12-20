@@ -163,7 +163,7 @@ export function TimelineStrip({ timeline, referenceDate, completed = false }: Ti
                       fontWeight: 800,
                     }}
                   >
-                    HARI INI
+                    Hari ini
                   </Box>
                 ) : null}
                 {!day.isEligible ? (
