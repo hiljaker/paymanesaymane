@@ -69,6 +69,7 @@ export function CommitmentFormModal({
   onSubmit,
 }: CommitmentFormModalProps) {
   const [serverError, setServerError] = useState<string | null>(null);
+  const [showOptional, setShowOptional] = useState(false);
   const isEdit = Boolean(item);
   const {
     control,
@@ -98,6 +99,7 @@ export function CommitmentFormModal({
       return;
     }
     setServerError(null);
+    setShowOptional(Boolean(item?.note || item?.endDate));
     if (item) {
       reset({
         direction: item.direction,
@@ -156,6 +158,7 @@ export function CommitmentFormModal({
       title={isEdit ? "Ubah Komitmen" : "Tambah Komitmen"}
       onClose={onClose}
       maxWidth="sm"
+      fullScreenOnMobile
       actions={
         <>
           <NeoButton tone="outline" onClick={onClose} disabled={isSubmitting}>
@@ -173,6 +176,9 @@ export function CommitmentFormModal({
             {serverError}
           </Alert>
         ) : null}
+        <Typography variant="overline" color="text.secondary" component="p">
+          Jenis & nominal
+        </Typography>
         <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr" }, gap: 2 }}>
           <Controller
             control={control}
@@ -180,7 +186,7 @@ export function CommitmentFormModal({
             render={({ field }) => (
               <TextField
                 select
-                label="Arah"
+                label="Jenis"
                 {...field}
                 error={Boolean(errors.direction)}
                 helperText={errors.direction?.message ?? "Tagihan mengurangi anggaran; pemasukan hanya informasi."}
@@ -223,22 +229,22 @@ export function CommitmentFormModal({
           helperText={errors.name?.message ?? "Misalnya: Internet rumah, Gaji freelance."}
           required
         />
-        <Controller
-          control={control}
-          name="amount"
-          render={({ field }) => (
-            <NeoCurrencyInput
-              label="Nominal"
-              name="amount"
-              value={field.value}
-              onValueChange={field.onChange}
-              error={Boolean(errors.amount)}
-              helperText={errors.amount?.message}
-              required
-            />
-          )}
-        />
         <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr" }, gap: 2 }}>
+          <Controller
+            control={control}
+            name="amount"
+            render={({ field }) => (
+              <NeoCurrencyInput
+                label="Nominal"
+                name="amount"
+                value={field.value}
+                onValueChange={field.onChange}
+                error={Boolean(errors.amount)}
+                helperText={errors.amount?.message}
+                required
+              />
+            )}
+          />
           <Controller
             control={control}
             name="category"
@@ -259,13 +265,10 @@ export function CommitmentFormModal({
               </TextField>
             )}
           />
-          <TextField
-            label="Catatan (opsional)"
-            {...register("note")}
-            error={Boolean(errors.note)}
-            helperText={errors.note?.message ?? "Maksimal 200 karakter."}
-          />
         </Box>
+        <Typography variant="overline" color="text.secondary" component="p">
+          Jadwal
+        </Typography>
         <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr" }, gap: 2 }}>
           <Controller
             control={control}
@@ -289,37 +292,57 @@ export function CommitmentFormModal({
             helperText={errors.interval?.message ?? (frequency === "FIXED" ? "Sekali selalu interval 1." : "1-120.")}
           />
         </Box>
-        <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr" }, gap: 2 }}>
-          <Controller
-            control={control}
-            name="startDate"
-            render={({ field }) => (
-              <NeoDatePicker
-                label="Tanggal mulai"
-                name="startDate"
-                value={field.value}
-                onValueChange={field.onChange}
-                error={Boolean(errors.startDate)}
-                helperText={errors.startDate?.message}
-                required
-              />
-            )}
-          />
-          <Controller
-            control={control}
-            name="endDate"
-            render={({ field }) => (
-              <NeoDatePicker
-                label="Tanggal selesai (opsional)"
-                name="endDate"
-                value={field.value}
-                onValueChange={field.onChange}
-                error={Boolean(errors.endDate)}
-                helperText={errors.endDate?.message ?? "Kosongkan bila tanpa batas akhir."}
-              />
-            )}
-          />
+        <Controller
+          control={control}
+          name="startDate"
+          render={({ field }) => (
+            <NeoDatePicker
+              label="Tanggal mulai"
+              name="startDate"
+              value={field.value}
+              onValueChange={field.onChange}
+              error={Boolean(errors.startDate)}
+              helperText={errors.startDate?.message}
+              required
+            />
+          )}
+        />
+        <Box>
+          <NeoButton
+            type="button"
+            tone="outline"
+            size="small"
+            aria-expanded={showOptional}
+            aria-controls="commitment-optional"
+            onClick={() => setShowOptional((value) => !value)}
+          >
+            {showOptional ? "Sembunyikan opsi lanjutan" : "Opsi lanjutan (catatan, tanggal selesai)"}
+          </NeoButton>
         </Box>
+        {showOptional ? (
+          <Box id="commitment-optional" sx={{ display: "grid", gap: 2 }}>
+            <TextField
+              label="Catatan (opsional)"
+              {...register("note")}
+              error={Boolean(errors.note)}
+              helperText={errors.note?.message ?? "Maksimal 200 karakter."}
+            />
+            <Controller
+              control={control}
+              name="endDate"
+              render={({ field }) => (
+                <NeoDatePicker
+                  label="Tanggal selesai (opsional)"
+                  name="endDate"
+                  value={field.value}
+                  onValueChange={field.onChange}
+                  error={Boolean(errors.endDate)}
+                  helperText={errors.endDate?.message ?? "Kosongkan bila tanpa batas akhir."}
+                />
+              )}
+            />
+          </Box>
+        ) : null}
         <Typography variant="body2" color="text.secondary">
           Jadwal tagihan atau pemasukan diturunkan otomatis dari tanggal mulai. Tanggal 31 di bulan pendek mengikuti hari terakhir bulan.
         </Typography>

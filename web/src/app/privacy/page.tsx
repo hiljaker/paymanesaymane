@@ -12,7 +12,7 @@ import { useMe } from "@/lib/hooks/useMe";
 const sections = [
   {
     title: "Data yang disimpan",
-    body: "Email, hash kata sandi Argon2id, sesi login, serta fakta keuangan yang kamu masukkan: anggaran, pengeluaran, tutup buku, dan setelan terkait. Kami tidak meminta nomor rekening, kredensial bank, atau data kartu pembayaran.",
+    body: "Email, kata sandi yang disimpan dalam bentuk acak sehingga tidak bisa dibaca siapa pun, sesi login, serta catatan keuangan yang kamu masukkan: anggaran, pengeluaran, tutup buku, dan pengaturan terkait. Kami tidak meminta nomor rekening, kredensial bank, atau data kartu pembayaran.",
   },
   {
     title: "Cara data dipakai",
@@ -20,11 +20,11 @@ const sections = [
   },
   {
     title: "Cookie dan penyimpanan browser",
-    body: "Sesi login memakai cookie HttpOnly yang tidak dapat dibaca JavaScript. Browser lokal menyimpan preferensi tema, draft pengeluaran, dan preferensi tampilan lain yang tidak berisi token sesi.",
+    body: "Sesi login memakai cookie khusus yang tidak dapat dibaca skrip di halaman. Browser lokal menyimpan preferensi tema, draft pengeluaran, dan pengaturan tampilan lain tanpa berisi kunci login.",
   },
   {
     title: "Kontrol dan penghapusan",
-    body: "Di halaman Pengaturan kamu dapat mengekspor seluruh data sebagai cadangan JSON dan ekspor CSV per anggaran, atau menghapus akun secara permanen. Penghapusan akun mencabut sesi dan menghapus seluruh data terkait.",
+    body: "Di halaman Setelan kamu dapat mengekspor seluruh data sebagai cadangan JSON dan ekspor CSV per anggaran, atau menghapus akun secara permanen. Penghapusan akun mencabut sesi dan menghapus seluruh data terkait.",
   },
   {
     title: "Batas layanan",
@@ -68,7 +68,7 @@ export default function PrivacyPage() {
           Kembali ke Beranda
         </NeoButton>
         <NeoButton component={NextLink} href={user ? "/settings" : "/auth/login"} tone="outline">
-          {user ? "Kelola Data di Pengaturan" : "Masuk untuk Mengelola Data"}
+          {user ? "Kelola Data di Setelan" : "Masuk untuk Mengelola Data"}
         </NeoButton>
       </Box>
     </Box>

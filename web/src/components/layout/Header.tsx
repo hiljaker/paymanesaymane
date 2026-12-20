@@ -27,11 +27,11 @@ import { useThemeStore } from "@/lib/stores/useThemeStore";
 import { ON_COLOR_INK, tokens } from "@/theme/tokens";
 
 const NAV_ITEMS = [
-  { href: "/dashboard", label: "Dashboard" },
+  { href: "/dashboard", label: "Beranda" },
   { href: "/commitments", label: "Komitmen" },
   { href: "/goals", label: "Target" },
   { href: "/import", label: "Impor" },
-  { href: "/settings", label: "Pengaturan" },
+  { href: "/settings", label: "Setelan" },
 ] as const;
 
 export function Header() {
@@ -219,7 +219,7 @@ export function Header() {
                   href="/settings"
                   onClick={() => setAccountMenuAnchor(null)}
                 >
-                  Pengaturan
+                  Setelan
                 </MenuItem>
                 <MenuItem
                   onClick={() => {

@@ -80,6 +80,8 @@ export function DashboardView() {
   const [deletingExpense, setDeletingExpense] = useState<Expense | null>(null);
   const [deletingBudget, setDeletingBudget] = useState<Budget | null>(null);
   const [completingBudget, setCompletingBudget] = useState<Budget | null>(null);
+  const [confirmPending, setConfirmPending] = useState(false);
+  const [confirmError, setConfirmError] = useState<string | null>(null);
 
   const me = useMe();
   useEffect(() => {
@@ -120,6 +122,12 @@ export function DashboardView() {
     queryFn: () => getProgress(today ?? ""),
     enabled: ready,
   });
+
+  useEffect(() => {
+    const handleRecordShortcut = () => setPendingShortcut(true);
+    window.addEventListener("pmsm:record-expense", handleRecordShortcut);
+    return () => window.removeEventListener("pmsm:record-expense", handleRecordShortcut);
+  }, []);
 
   useEffect(() => {
     if (!isClient) {
@@ -286,7 +294,8 @@ export function DashboardView() {
     if (!deletingExpense || !today) {
       return;
     }
-    setActionError(null);
+    setConfirmPending(true);
+    setConfirmError(null);
     try {
       if (deletingExpense.budgetId !== activeBudgetId) {
         setDeletingExpense(null);
@@ -309,7 +318,9 @@ export function DashboardView() {
         }
       }
     } catch (error) {
-      setActionError(getErrorMessage(error));
+      setConfirmError(getErrorMessage(error));
+    } finally {
+      setConfirmPending(false);
     }
   };
 
@@ -317,7 +328,8 @@ export function DashboardView() {
     if (!deletingBudget) {
       return;
     }
-    setActionError(null);
+    setConfirmPending(true);
+    setConfirmError(null);
     try {
       await deleteBudget(deletingBudget.id);
       await invalidateBudgetData();
@@ -327,7 +339,9 @@ export function DashboardView() {
       }
       setDeletingBudget(null);
     } catch (error) {
-      setActionError(getErrorMessage(error));
+      setConfirmError(getErrorMessage(error));
+    } finally {
+      setConfirmPending(false);
     }
   };
 
@@ -335,13 +349,16 @@ export function DashboardView() {
     if (!completingBudget || !today) {
       return;
     }
-    setActionError(null);
+    setConfirmPending(true);
+    setConfirmError(null);
     try {
       await completeBudget(completingBudget.id, today);
       await invalidateBudgetData();
       setCompletingBudget(null);
     } catch (error) {
-      setActionError(getErrorMessage(error));
+      setConfirmError(getErrorMessage(error));
+    } finally {
+      setConfirmPending(false);
     }
   };
 
@@ -502,7 +519,7 @@ export function DashboardView() {
                 </NeoButton>
               }
             >
-              Gagal memuat state anggaran: {stateError}
+              Gagal memuat angka anggaran: {stateError}
             </Alert>
           ) : stateQuery.data ? (
             <Box sx={{ display: "grid", gap: 2.5, gridTemplateColumns: "minmax(0, 1fr)" }}>
@@ -668,7 +685,14 @@ export function DashboardView() {
             : ""
         }
         confirmLabel="Hapus Pengeluaran"
-        onCancel={() => setDeletingExpense(null)}
+        isLoading={confirmPending}
+        error={confirmError}
+        onCancel={() => {
+          if (!confirmPending) {
+            setDeletingExpense(null);
+            setConfirmError(null);
+          }
+        }}
         onConfirm={() => {
           void confirmDeleteExpense();
         }}
@@ -682,7 +706,14 @@ export function DashboardView() {
             : ""
         }
         confirmLabel="Hapus Anggaran"
-        onCancel={() => setDeletingBudget(null)}
+        isLoading={confirmPending}
+        error={confirmError}
+        onCancel={() => {
+          if (!confirmPending) {
+            setDeletingBudget(null);
+            setConfirmError(null);
+          }
+        }}
         onConfirm={() => {
           void confirmDeleteBudget();
         }}
@@ -697,7 +728,14 @@ export function DashboardView() {
         }
         confirmLabel="Tutup Periode"
         tone="primary"
-        onCancel={() => setCompletingBudget(null)}
+        isLoading={confirmPending}
+        error={confirmError}
+        onCancel={() => {
+          if (!confirmPending) {
+            setCompletingBudget(null);
+            setConfirmError(null);
+          }
+        }}
         onConfirm={() => {
           void confirmCompleteBudget();
         }}

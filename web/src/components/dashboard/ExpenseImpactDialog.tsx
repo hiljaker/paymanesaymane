@@ -2,6 +2,7 @@
 
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
+import { useTheme } from "@mui/material/styles";
 
 import { NeoButton } from "@/components/common/NeoButton";
 import { NeoModal } from "@/components/common/NeoModal";
@@ -17,6 +18,7 @@ interface ExpenseImpactDialogProps {
 }
 
 export function ExpenseImpactDialog({ open, impact, onClose, onRecordAnother }: ExpenseImpactDialogProps) {
+  const theme = useTheme();
   if (!impact) {
     return null;
   }
@@ -47,7 +49,7 @@ export function ExpenseImpactDialog({ open, impact, onClose, onRecordAnother }: 
       }
     >
       <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-        Dihitung pada {formatShortDate(impact.referenceDate)}. Angka sebelum dan sesudah memakai aturan engine yang
+        Dihitung pada {formatShortDate(impact.referenceDate)}. Angka sebelum dan sesudah memakai cara hitung yang
         sama.
       </Typography>
       <Box component="dl" sx={{ m: 0, display: "grid", gap: 1.5 }}>
@@ -85,15 +87,16 @@ export function ExpenseImpactDialog({ open, impact, onClose, onRecordAnother }: 
         <Box
           sx={{
             mt: 2,
-            backgroundColor: tokens.colors.warm.light,
-            color: "#000000",
-            border: "2px solid #000000",
+            backgroundColor: theme.palette.mode === "dark" ? tokens.colors.warm.dark : tokens.colors.warm.light,
+            color: "text.primary",
+            border: "2px solid",
+            borderColor: "text.primary",
             borderRadius: "12px",
             boxShadow: tokens.shadows.sm,
             p: 1.5,
           }}
         >
-          <Typography variant="body2" sx={{ fontWeight: 700, color: "#000000" }}>
+          <Typography variant="body2" sx={{ fontWeight: 700, color: "text.primary" }}>
             Jatah hari aktif berikutnya ({formatShortDate(nextActiveDay.date)}): {formatIDR(nextActiveDay.allocationBefore)}{" "}
             → {formatIDR(nextActiveDay.allocationAfter)}
           </Typography>

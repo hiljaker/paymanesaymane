@@ -34,8 +34,9 @@ export function NeoPasswordField({
                 onClick={() => setVisible((value) => !value)}
                 edge="end"
                 sx={{
-                  width: 36,
-                  height: 36,
+                  width: 44,
+                  height: 44,
+                  marginRight: -1,
                   border: "none",
                   boxShadow: "none",
                   backgroundColor: "transparent",

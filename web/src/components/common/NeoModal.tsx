@@ -49,7 +49,23 @@ export function NeoModal({
       aria-labelledby={titleId}
       slotProps={{
         paper: isFullScreen
-          ? { sx: { m: 0, maxWidth: "none", width: "100%", height: "100%", maxHeight: "none", borderRadius: 0, border: "none", boxShadow: "none" } }
+          ? {
+              sx: {
+                m: 0,
+                maxWidth: "none",
+                width: "100%",
+                height: "100%",
+                maxHeight: "none",
+                borderRadius: 0,
+                border: "none",
+                boxShadow: "none",
+                "& .MuiDialogActions-root": {
+                  borderTop: "1.5px solid",
+                  borderColor: "divider",
+                  pt: 1.5,
+                },
+              },
+            }
           : undefined,
       }}
     >

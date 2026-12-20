@@ -75,6 +75,16 @@ export function NeoDateRangePicker({
   const committedEnd = isISODate(value.end) ? value.end : "";
   const canClear = allowEmpty && (!isDateRangeEmpty(value) || Boolean(draftStart));
 
+  const closePicker = () => {
+    setOpen(false);
+    setHoverDate(null);
+    if (isCompact) {
+      window.requestAnimationFrame(() => {
+        anchorEl?.querySelector<HTMLButtonElement>("button")?.focus();
+      });
+    }
+  };
+
   useEffect(() => {
     if (!open || !isCompact) {
       return;
@@ -87,6 +97,21 @@ export function NeoDateRangePicker({
       });
     });
     return () => window.cancelAnimationFrame(frame);
+  }, [open, isCompact]);
+
+  useEffect(() => {
+    if (!open || !isCompact) {
+      return;
+    }
+    const handleEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        event.stopPropagation();
+        closePicker();
+      }
+    };
+    window.addEventListener("keydown", handleEscape, true);
+    return () => window.removeEventListener("keydown", handleEscape, true);
   }, [open, isCompact]);
 
   const openPicker = () => {
@@ -106,11 +131,6 @@ export function NeoDateRangePicker({
     setDraftEnd(committedEnd);
     setHoverDate(null);
     setOpen(true);
-  };
-
-  const closePicker = () => {
-    setOpen(false);
-    setHoverDate(null);
   };
 
   const handleSelect = (iso: string) => {
@@ -160,15 +180,33 @@ export function NeoDateRangePicker({
 
   const pickerPanel = (
     <>
-      {resolvedPresets.length > 0 ? (
-        <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1, mb: 1.5 }}>
+      {resolvedPresets.length > 0 || canClear ? (
+        <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1, mb: 1 }}>
           {resolvedPresets.map((preset) => (
             <NeoButton key={preset.label} tone="outline" size="small" onClick={() => applyResolvedRange(preset.range)}>
               {preset.label}
             </NeoButton>
           ))}
+          {canClear ? (
+            <NeoButton tone="outline" size="small" onClick={handleClear}>
+              {clearLabel}
+            </NeoButton>
+          ) : null}
         </Box>
       ) : null}
+      <Typography
+        role="status"
+        aria-live="polite"
+        variant="body2"
+        color="text.secondary"
+        sx={{ fontWeight: 700, fontSize: "0.78rem", mb: 1 }}
+      >
+        {draftStart && !draftEnd
+          ? "Pilih tanggal akhir."
+          : draftStart && draftEnd
+            ? "Rentang dipilih."
+            : "Pilih tanggal mulai."}
+      </Typography>
       <DateCalendar
         month={viewMonth}
         onMonthChange={setViewMonth}
@@ -182,26 +220,8 @@ export function NeoDateRangePicker({
         min={min}
         max={max}
         labelledBy={dialogTitleId}
+        onClose={closePicker}
       />
-      <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 1, mt: 1.5 }}>
-        <Typography variant="body2" color="text.secondary" sx={{ fontWeight: 700, fontSize: "0.78rem" }}>
-          {draftStart && !draftEnd
-            ? "Pilih tanggal akhir."
-            : draftStart && draftEnd
-              ? "Rentang dipilih."
-              : "Pilih tanggal mulai."}
-        </Typography>
-        <Box sx={{ display: "flex", gap: 1 }}>
-          {canClear ? (
-            <NeoButton tone="outline" size="small" onClick={handleClear}>
-              {clearLabel}
-            </NeoButton>
-          ) : null}
-          <NeoButton tone="outline" size="small" onClick={closePicker}>
-            Tutup
-          </NeoButton>
-        </Box>
-      </Box>
     </>
   );
 

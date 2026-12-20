@@ -85,6 +85,7 @@ export function ExpenseFormModal({
   onSubmit,
 }: ExpenseFormModalProps) {
   const [serverError, setServerError] = useState<string | null>(null);
+  const [draftRestored, setDraftRestored] = useState(false);
   const [preview, setPreview] = useState<{ amount: number; result: PreviewResult } | null>(null);
   const [previewError, setPreviewError] = useState<string | null>(null);
   const [previewLoading, setPreviewLoading] = useState(false);
@@ -117,6 +118,7 @@ export function ExpenseFormModal({
     setServerError(null);
     setPreview(null);
     setPreviewError(null);
+    setDraftRestored(false);
     if (expense) {
       reset({
         amount: expense.amount,
@@ -149,6 +151,7 @@ export function ExpenseFormModal({
               : defaultCategory,
           note: typeof draft.note === "string" ? draft.note : "",
         });
+        setDraftRestored(true);
         return;
       } catch {
         window.localStorage.removeItem(DRAFT_KEY);
@@ -209,6 +212,7 @@ export function ExpenseFormModal({
       });
       if (!expense) {
         window.localStorage.removeItem(DRAFT_KEY);
+        setDraftRestored(false);
       }
       window.localStorage.setItem(LAST_CATEGORY_KEY, values.category);
     } catch (error) {
@@ -220,25 +224,12 @@ export function ExpenseFormModal({
     <NeoModal
       open={open}
       title={isEdit ? "Ubah Pengeluaran" : "Catat Pengeluaran"}
-      onClose={() => {
-        if (!expense) {
-          window.localStorage.removeItem(DRAFT_KEY);
-        }
-        onClose();
-      }}
+      onClose={onClose}
       maxWidth="sm"
+      fullScreenOnMobile
       actions={
         <>
-          <NeoButton
-            tone="outline"
-            onClick={() => {
-              if (!expense) {
-                window.localStorage.removeItem(DRAFT_KEY);
-              }
-              onClose();
-            }}
-            disabled={isSubmitting}
-          >
+          <NeoButton tone="outline" onClick={onClose} disabled={isSubmitting}>
             Batal
           </NeoButton>
           <NeoButton onClick={() => void submit()} disabled={isSubmitting}>
@@ -263,6 +254,38 @@ export function ExpenseFormModal({
           <Alert severity="error" role="alert">
             {serverError}
           </Alert>
+        ) : null}
+        {draftRestored && !expense ? (
+          <Box
+            sx={{
+              display: "flex",
+              justifyContent: "space-between",
+              alignItems: "center",
+              gap: 1,
+              flexWrap: "wrap",
+              border: "2px dashed",
+              borderColor: "text.primary",
+              borderRadius: "12px",
+              p: 1,
+            }}
+          >
+            <Typography variant="body2" color="text.secondary">
+              Draft sebelumnya dipulihkan.
+            </Typography>
+            <NeoButton
+              type="button"
+              tone="outline"
+              size="small"
+              onClick={() => {
+                window.localStorage.removeItem(DRAFT_KEY);
+                setDraftRestored(false);
+                setPreview(null);
+                reset({ amount: undefined, occurredOn: referenceDate, category: "Food", note: "" });
+              }}
+            >
+              Buang draft
+            </NeoButton>
+          </Box>
         ) : null}
         <Controller
           control={control}

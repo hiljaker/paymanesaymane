@@ -109,6 +109,7 @@ export function GoalFormModal({ open, goal, budgets, onClose, onSubmit }: GoalFo
       title={isEdit ? "Ubah Target" : "Buat Target"}
       onClose={onClose}
       maxWidth="sm"
+      fullScreenOnMobile
       actions={
         <>
           <NeoButton tone="outline" onClick={onClose} disabled={isSubmitting}>

@@ -10,7 +10,7 @@ interface RulebookButtonProps {
   label?: string;
 }
 
-export function RulebookButton({ tone = "outline", label = "Aturan Engine" }: RulebookButtonProps) {
+export function RulebookButton({ tone = "outline", label = "Cara Hitung" }: RulebookButtonProps) {
   const [open, setOpen] = useState(false);
   return (
     <>

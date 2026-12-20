@@ -30,7 +30,7 @@ const sections = [
   {
     question: "Dari mana angka-angka ini berasal?",
     answer:
-      "Database menyimpan fakta: anggaran, pengeluaran, tutup buku, komitmen, dan setoran target. Jatah harian, timeline, dan status selalu dihitung ulang oleh mesin anggaran yang sama.",
+      "Semua angka dihitung ulang dari catatan yang sama: anggaran, pengeluaran, tutup buku, komitmen, dan setoran target. Tidak ada angka yang disimpan terpisah dari catatan itu.",
   },
   {
     question: "Pintasan keyboard",
@@ -43,9 +43,10 @@ export function RulebookModal({ open, onClose }: RulebookModalProps) {
   return (
     <NeoModal
       open={open}
-      title="Aturan Engine"
+      title="Cara Hitung"
       onClose={onClose}
       maxWidth="md"
+      fullScreenOnMobile
       actions={
         <NeoButton onClick={onClose} tone="primary">
           Mengerti

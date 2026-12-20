@@ -32,6 +32,7 @@ from "@/lib/api/importApi";
 import { useIsClient } from "@/lib/hooks/useIsClient";
 import { isUnauthorizedError, useMe } from "@/lib/hooks/useMe";
 import {
+  downloadBlob,
   EXPENSE_CATEGORIES,
   categoryLabel,
   formatCompactDate,
@@ -372,11 +373,11 @@ export function ImportWizardView() {
             IMPOR MUTASI
           </Typography>
           <Typography component="h1" variant="h2">
-            Impor Mutasi CSV/XLS
+            Impor Mutasi CSV/XLSX
           </Typography>
           <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5, maxWidth: 650 }}>
             Unggah mutasi rekening, petakan kolom, pilih baris pengeluaran, lalu catat menjadi pengeluaran. File tidak
-            disimpan permanen dan PDF tidak didukung.
+            disimpan permanen dan PDF tidak didukung. Butuh contoh? Unduh template di langkah unggah.
           </Typography>
         </Box>
       </Box>
@@ -457,16 +458,24 @@ export function ImportWizardView() {
               borderRadius: "12px",
               p: 3,
               textAlign: "center",
-              backgroundColor: dragActive ? tokens.colors.warm.light : "background.default",
+              backgroundColor: dragActive ? "action.hover" : "background.default",
             }}
           >
             <Typography variant="body1" sx={{ fontWeight: 700 }}>
               Seret file ke sini atau pilih dari perangkat
             </Typography>
-            <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5, mb: 2 }}>
-              CSV (pemisah koma, titik koma, atau tab; UTF-8/Windows-1252) atau XLSX sheet pertama. Maksimal 5 MB dan
-              5.000 baris.
+            <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5, mb: 1.5 }}>
+              File CSV atau XLSX, maksimal 5 MB dan 5.000 baris.
             </Typography>
+            <Box component="details" sx={{ mb: 2, textAlign: "left", maxWidth: 520, mx: "auto" }}>
+              <Typography component="summary" variant="body2" sx={{ cursor: "pointer", fontWeight: 700 }}>
+                Detail format file
+              </Typography>
+              <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
+                CSV dengan pemisah koma, titik koma, atau tab; encoding UTF-8 atau Windows-1252. Untuk XLSX, hanya
+                lembar pertama yang dibaca.
+              </Typography>
+            </Box>
             <input
               ref={fileInputRef}
               id="import-file"
@@ -476,9 +485,25 @@ export function ImportWizardView() {
               aria-label="Pilih file mutasi CSV atau XLSX"
               style={{ position: "absolute", width: 1, height: 1, overflow: "hidden", clip: "rect(0 0 0 0)" }}
             />
-            <NeoButton type="button" tone="outline" onClick={() => fileInputRef.current?.click()} disabled={pending}>
-              Pilih File
-            </NeoButton>
+            <Box sx={{ display: "flex", gap: 1, justifyContent: "center", flexWrap: "wrap" }}>
+              <NeoButton type="button" tone="outline" onClick={() => fileInputRef.current?.click()} disabled={pending}>
+                Pilih File
+              </NeoButton>
+              <NeoButton
+                type="button"
+                tone="ghost"
+                onClick={() =>
+                  downloadBlob(
+                    new Blob(["Tanggal;Keterangan;Nominal\n21/12/2026;Makan siang;25000\n22/12/2026;Transport;15000\n"], {
+                      type: "text/csv;charset=utf-8",
+                    }),
+                    "contoh-mutasi.csv",
+                  )
+                }
+              >
+                Unduh contoh CSV
+              </NeoButton>
+            </Box>
             {file ? (
               <Typography variant="body2" sx={{ mt: 1.5, fontWeight: 700 }}>
                 File dipilih: {file.name} ({formatNumber(Math.ceil(file.size / 1024))} KB)
@@ -524,14 +549,15 @@ export function ImportWizardView() {
             </TextField>
             <TextField
               select
-              label="Mode nominal"
+              label="Cara mencatat nominal"
+              helperText={mapping.amountMode === "SINGLE_AMOUNT" ? "Nilai negatif dianggap pengeluaran." : "Debit dianggap pengeluaran; kredit diabaikan."}
               value={mapping.amountMode}
               onChange={(event) =>
                 setMapping({ ...mapping, amountMode: event.target.value as ImportMapping["amountMode"] })
               }
             >
-              <MenuItem value="SINGLE_AMOUNT">Nominal tunggal (negatif = pengeluaran)</MenuItem>
-              <MenuItem value="DEBIT_CREDIT">Debit / Kredit terpisah</MenuItem>
+              <MenuItem value="SINGLE_AMOUNT">Satu kolom nominal</MenuItem>
+              <MenuItem value="DEBIT_CREDIT">Kolom debit dan kredit</MenuItem>
             </TextField>
             {mapping.amountMode === "SINGLE_AMOUNT" ? (
               <TextField
@@ -558,7 +584,7 @@ export function ImportWizardView() {
                 </TextField>
                 <TextField
                   select
-                  label="Kolom kredit (bukan pengeluaran)"
+                  label="Kolom kredit (diabaikan)"
                   value={mapping.creditColumn ?? ""}
                   onChange={(event) => setMapping({ ...mapping, creditColumn: event.target.value })}
                 >
@@ -589,8 +615,8 @@ export function ImportWizardView() {
                 setMapping({ ...mapping, numberFormat: event.target.value as ImportMapping["numberFormat"] })
               }
             >
-              <MenuItem value="id">Indonesia (1.234,56)</MenuItem>
-              <MenuItem value="en">Internasional (1,234.56)</MenuItem>
+              <MenuItem value="id">1.234,56 (Indonesia)</MenuItem>
+              <MenuItem value="en">1,234.56 (Internasional)</MenuItem>
             </TextField>
           </Box>
 

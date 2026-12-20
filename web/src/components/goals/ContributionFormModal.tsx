@@ -60,6 +60,11 @@ function ContributionContent({
 }: Omit<ContributionFormModalProps, "open" | "goal"> & { goal: Goal }) {
   const [serverError, setServerError] = useState<string | null>(null);
   const [idempotencyKey] = useState(newIdempotencyKey);
+  const suggestion = suggestedMonthlyContribution(
+    goal.progress.remainingAmount,
+    goal.targetDate,
+    referenceDate,
+  );
   const {
     control,
     register,
@@ -67,13 +72,12 @@ function ContributionContent({
     formState: { errors, isSubmitting },
   } = useForm<FormValues>({
     resolver: zodResolver(schema),
-    defaultValues: { amount: undefined, occurredOn: referenceDate, note: "" },
+    defaultValues: {
+      amount: suggestion > 0 ? suggestion : undefined,
+      occurredOn: referenceDate,
+      note: "",
+    },
   });
-  const suggestion = suggestedMonthlyContribution(
-    goal.progress.remainingAmount,
-    goal.targetDate,
-    referenceDate,
-  );
 
   const submit = handleSubmit(async (values) => {
     setServerError(null);
@@ -98,6 +102,7 @@ function ContributionContent({
       title={`Catat Setoran — ${goal.name}`}
       onClose={onClose}
       maxWidth="sm"
+      fullScreenOnMobile
       actions={
         <>
           <NeoButton tone="outline" onClick={onClose} disabled={isSubmitting}>
@@ -117,7 +122,9 @@ function ContributionContent({
         ) : null}
         <Typography variant="body2" color="text.secondary">
           Sisa target {formatIDR(goal.progress.remainingAmount)}.
-          {suggestion > 0 ? ` Saran setoran bulanan: ${formatIDR(suggestion)}.` : " Target sudah tercapai."}
+          {suggestion > 0
+            ? ` Saran setoran bulanan ${formatIDR(suggestion)} sudah diisi dan bisa diubah.`
+            : " Target sudah tercapai."}
         </Typography>
         <Controller
           control={control}

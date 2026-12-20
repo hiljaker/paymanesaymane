@@ -52,7 +52,7 @@ type PasswordValues = z.infer<typeof passwordSchema>;
 export default function SettingsPage() {
   const router = useRouter();
   const queryClient = useQueryClient();
-  const { preference, mode, setPreference } = useThemeStore();
+  const { preference, setPreference } = useThemeStore();
   const me = useMe();
   const isClient = useIsClient();
   const [notice, setNotice] = useState<string | null>(null);
@@ -171,7 +171,7 @@ export default function SettingsPage() {
           AKUN
         </Typography>
         <Typography component="h1" variant="h2">
-          Pengaturan
+          Setelan
         </Typography>
         <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
           Masuk sebagai {me.data.email}
@@ -240,8 +240,8 @@ export default function SettingsPage() {
           Tampilan
         </Typography>
         <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5, mb: 1.5 }}>
-          Mode terang memakai kanvas ivory hangat; mode gelap adalah edisi obsidian dari sistem yang sama. Pilihan
-          sistem mengikuti preferensi perangkat.
+          Pilih tema terang, gelap, atau ikuti perangkat. Mode gelap memakai warna lebih gelap dengan kontras yang
+          sama.
         </Typography>
         <Box sx={{ display: "flex", alignItems: "center", gap: 1, flexWrap: "wrap" }}>
           {(
@@ -262,9 +262,6 @@ export default function SettingsPage() {
             </NeoButton>
           ))}
         </Box>
-        <Typography variant="body2" color="text.secondary" sx={{ mt: 1.25 }}>
-          Tampilan aktif: {isClient && mode === "dark" ? "gelap" : "terang"}.
-        </Typography>
       </NeoCard>
 
       <NeoCard id="ekspor" sx={{ p: 2.5, scrollMarginTop: 88 }}>

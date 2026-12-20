@@ -78,6 +78,7 @@ export function CommitmentsView() {
   const [deletingItem, setDeletingItem] = useState<PlannedItem | null>(null);
   const [pendingAction, setPendingAction] = useState<{ occurrence: Occurrence; action: PendingAction } | null>(null);
   const [actionPending, setActionPending] = useState(false);
+  const [confirmError, setConfirmError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [liveMessage, setLiveMessage] = useState("");
 
@@ -129,14 +130,14 @@ export function CommitmentsView() {
       return;
     }
     setActionPending(true);
-    setActionError(null);
+    setConfirmError(null);
     try {
       await deletePlannedItem(deletingItem.id);
       setLiveMessage(`Komitmen ${deletingItem.name} dihapus.`);
       await refreshPlanning();
       setDeletingItem(null);
     } catch (error) {
-      setActionError(getErrorMessage(error));
+      setConfirmError(getErrorMessage(error));
     } finally {
       setActionPending(false);
     }
@@ -148,7 +149,7 @@ export function CommitmentsView() {
     }
     const { occurrence, action } = pendingAction;
     setActionPending(true);
-    setActionError(null);
+    setConfirmError(null);
     let snapshot: Array<[QueryKey, Occurrence[] | undefined]> = [];
     if (action === "skip" || action === "unskip") {
       snapshot = queryClient.getQueriesData<Occurrence[]>({ queryKey: ["planned-occurrences"] });
@@ -179,8 +180,7 @@ export function CommitmentsView() {
       for (const [key, data] of snapshot) {
         queryClient.setQueryData(key, data);
       }
-      setActionError(getErrorMessage(error));
-      setPendingAction(null);
+      setConfirmError(getErrorMessage(error));
       await refreshPlanning();
     } finally {
       setActionPending(false);
@@ -302,7 +302,7 @@ export function CommitmentsView() {
         </Alert>
       ) : null}
 
-      <Box sx={{ display: "grid", gridTemplateColumns: { xs: "minmax(0, 1fr)", lg: "minmax(0, 1fr)" }, gap: 2.5, alignItems: "start" }}>
+      <Box sx={{ display: "grid", gridTemplateColumns: { xs: "minmax(0, 1fr)", lg: "minmax(0, 0.9fr) minmax(0, 1.1fr)" }, gap: 2.5, alignItems: "start" }}>
         <NeoCard component="section" aria-labelledby="upcoming-heading" sx={{ p: 2.5 }}>
           <Box sx={{ display: "flex", justifyContent: "space-between", gap: 1, alignItems: "center", mb: 1.5 }}>
             <Typography id="upcoming-heading" component="h2" variant="h4">
@@ -384,8 +384,9 @@ export function CommitmentsView() {
                           <>
                             <NeoButton
                               size="small"
+                              tone="secondary"
                               aria-label={`Tandai dibayar ${occurrence.name} ${occurrence.date}`}
-                              onClick={() => setPendingAction({ occurrence, action: "pay" })}
+                              onClick={() => { setConfirmError(null); setPendingAction({ occurrence, action: "pay" }); }}
                             >
                               Tandai Dibayar
                             </NeoButton>
@@ -393,7 +394,7 @@ export function CommitmentsView() {
                               size="small"
                               tone="outline"
                               aria-label={`Lewati ${occurrence.name} ${occurrence.date}`}
-                              onClick={() => setPendingAction({ occurrence, action: "skip" })}
+                              onClick={() => { setConfirmError(null); setPendingAction({ occurrence, action: "skip" }); }}
                             >
                               Lewati
                             </NeoButton>
@@ -404,7 +405,7 @@ export function CommitmentsView() {
                             size="small"
                             tone="outline"
                             aria-label={`Batal lewati ${occurrence.name} ${occurrence.date}`}
-                            onClick={() => setPendingAction({ occurrence, action: "unskip" })}
+                            onClick={() => { setConfirmError(null); setPendingAction({ occurrence, action: "unskip" }); }}
                           >
                             Batal Lewati
                           </NeoButton>
@@ -485,7 +486,7 @@ export function CommitmentsView() {
                           }`}
                           sx={{
                             verticalAlign: "top",
-                            height: 74,
+                            height: 68,
                             border: isToday ? "2.5px solid #000000" : "1.5px solid",
                             borderColor: isToday ? "#000000" : "divider",
                             borderRadius: "8px",
@@ -580,6 +581,9 @@ export function CommitmentsView() {
               </Box>
             </>
           )}
+          <Typography variant="caption" color="text.secondary" component="p" sx={{ display: { xs: "none", sm: "block" }, mt: 1 }}>
+            Simbol: ✓ terbayar · – dilewati · ! terlambat · · mendatang
+          </Typography>
         </NeoCard>
       </Box>
 
@@ -658,7 +662,7 @@ export function CommitmentsView() {
                   <NeoButton size="small" tone="outline" onClick={() => setForm({ open: true, item })}>
                     Ubah
                   </NeoButton>
-                  <NeoButton size="small" tone="danger" onClick={() => setDeletingItem(item)}>
+                  <NeoButton size="small" tone="danger" onClick={() => { setConfirmError(null); setDeletingItem(item); }}>
                     Hapus
                   </NeoButton>
                 </Box>
@@ -686,7 +690,13 @@ export function CommitmentsView() {
         }
         confirmLabel="Hapus Item"
         isLoading={actionPending}
-        onCancel={() => setDeletingItem(null)}
+        error={confirmError}
+        onCancel={() => {
+          if (!actionPending) {
+            setDeletingItem(null);
+            setConfirmError(null);
+          }
+        }}
         onConfirm={() => void handleDeleteItem()}
       />
       <NeoConfirmModal
@@ -696,7 +706,13 @@ export function CommitmentsView() {
         confirmLabel={confirmation?.confirmLabel ?? "Lanjutkan"}
         tone={confirmation?.tone ?? "primary"}
         isLoading={actionPending}
-        onCancel={() => setPendingAction(null)}
+        error={confirmError}
+        onCancel={() => {
+          if (!actionPending) {
+            setPendingAction(null);
+            setConfirmError(null);
+          }
+        }}
         onConfirm={() => void handleOccurrenceAction()}
       />
     </Box>

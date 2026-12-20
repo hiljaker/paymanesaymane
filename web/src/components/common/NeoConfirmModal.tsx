@@ -1,5 +1,7 @@
 "use client";
 
+import Alert from "@mui/material/Alert";
+import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
 
 import { NeoButton } from "./NeoButton";
@@ -13,6 +15,7 @@ interface NeoConfirmModalProps {
   cancelLabel?: string;
   tone?: "danger" | "primary";
   isLoading?: boolean;
+  error?: string | null;
   onConfirm: () => void;
   onCancel: () => void;
 }
@@ -25,6 +28,7 @@ export function NeoConfirmModal({
   cancelLabel = "Batal",
   tone = "danger",
   isLoading = false,
+  error = null,
   onConfirm,
   onCancel,
 }: NeoConfirmModalProps) {
@@ -32,7 +36,11 @@ export function NeoConfirmModal({
     <NeoModal
       open={open}
       title={title}
-      onClose={onCancel}
+      onClose={() => {
+        if (!isLoading) {
+          onCancel();
+        }
+      }}
       maxWidth="xs"
       actions={
         <>
@@ -45,9 +53,16 @@ export function NeoConfirmModal({
         </>
       }
     >
-      <Typography variant="body1" color="text.secondary">
-        {message}
-      </Typography>
+      <Box sx={{ display: "grid", gap: 1.5 }}>
+        {error ? (
+          <Alert severity="error" role="alert">
+            {error}
+          </Alert>
+        ) : null}
+        <Typography variant="body1" color="text.secondary">
+          {message}
+        </Typography>
+      </Box>
     </NeoModal>
   );
 }

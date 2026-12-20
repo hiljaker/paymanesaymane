@@ -71,9 +71,6 @@ export function createNeoTheme(mode: ThemeMode): Theme {
             textDecoration: "none",
           },
           ".skip-link:focus": { top: 12 },
-          "@media (max-width: 599.95px)": {
-            body: { paddingBottom: "calc(64px + env(safe-area-inset-bottom))" },
-          },
           "@media (prefers-reduced-motion: reduce)": {
             "*, *::before, *::after": {
               animationDuration: "0.01ms !important",
@@ -235,6 +232,18 @@ export function createNeoTheme(mode: ThemeMode): Theme {
             },
             "& input, & textarea": { padding: "12px 16px" },
             "& input[type='date']": { minHeight: 24 },
+          },
+        },
+      },
+      MuiSelect: {
+        styleOverrides: {
+          select: {
+            minHeight: 44,
+            boxSizing: "border-box",
+            display: "flex",
+            alignItems: "center",
+            paddingTop: 0,
+            paddingBottom: 0,
           },
         },
       },

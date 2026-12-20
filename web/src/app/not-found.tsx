@@ -34,7 +34,7 @@ export default function NotFound() {
           </NeoButton>
           {user ? (
             <NeoButton component={NextLink} href="/dashboard" tone="outline">
-              Buka Dashboard
+              Buka Beranda
             </NeoButton>
           ) : (
             <NeoButton component={NextLink} href="/auth/login" tone="outline">

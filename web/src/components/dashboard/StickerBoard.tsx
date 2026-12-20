@@ -18,7 +18,6 @@ interface StickerBoardProps {
 export function StickerBoard({ badges }: StickerBoardProps) {
   const theme = useTheme();
   const isDark = theme.palette.mode === "dark";
-  const ink = theme.palette.text.primary;
   const mint = isDark ? tokens.colors.mint.dark : tokens.colors.mint.light;
   const surface = theme.palette.background.paper;
   const earnedSurface = mint;

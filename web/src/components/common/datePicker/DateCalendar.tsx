@@ -5,6 +5,7 @@ import type { KeyboardEvent } from "react";
 
 import ChevronLeftIcon from "@mui/icons-material/ChevronLeft";
 import ChevronRightIcon from "@mui/icons-material/ChevronRight";
+import CloseIcon from "@mui/icons-material/Close";
 import Box from "@mui/material/Box";
 import IconButton from "@mui/material/IconButton";
 import Typography from "@mui/material/Typography";
@@ -45,6 +46,7 @@ interface DateCalendarProps {
   min?: string;
   max?: string;
   labelledBy: string;
+  onClose?: () => void;
 }
 
 export function DateCalendar({
@@ -60,11 +62,12 @@ export function DateCalendar({
   min,
   max,
   labelledBy,
+  onClose,
 }: DateCalendarProps) {
   const theme = useTheme();
   const isDark = theme.palette.mode === "dark";
   const gridRef = useRef<HTMLDivElement | null>(null);
-  const hasFocusedRef = useRef(false);
+  const focusRequestedRef = useRef(true);
   const yellow = theme.palette.primary.main;
   const mint = isDark ? tokens.colors.mint.dark : tokens.colors.mint.light;
   const subtle = isDark ? tokens.colors.subtle.dark : tokens.colors.subtle.light;
@@ -90,14 +93,14 @@ export function DateCalendar({
     if (!grid) {
       return;
     }
-    const shouldFocus = !hasFocusedRef.current || grid.contains(document.activeElement);
+    const shouldFocus = focusRequestedRef.current || grid.contains(document.activeElement);
     if (!shouldFocus) {
       return;
     }
     const dayButton = grid.querySelector<HTMLButtonElement>(`button[data-date="${activeDate}"]`);
     if (dayButton) {
       dayButton.focus({ preventScroll: true });
-      hasFocusedRef.current = true;
+      focusRequestedRef.current = false;
     }
   }, [activeDate, month]);
 
@@ -107,6 +110,7 @@ export function DateCalendar({
     }
     const bounded = clampDateToBounds(candidate, min, max);
     const targetMonth = monthStart(bounded);
+    focusRequestedRef.current = true;
     onActiveDateChange(bounded);
     if (targetMonth !== month) {
       onMonthChange(targetMonth);
@@ -167,12 +171,19 @@ export function DateCalendar({
         >
           <ChevronLeftIcon fontSize="small" />
         </IconButton>
-        <Typography id={labelledBy} component="p" sx={{ fontWeight: 800, fontSize: "0.95rem", textAlign: "center" }}>
+        <Typography id={labelledBy} component="p" sx={{ flex: 1, fontWeight: 800, fontSize: "0.95rem", textAlign: "center" }}>
           {formatMonthLabel(month)}
         </Typography>
-        <IconButton size="small" aria-label="Bulan berikutnya" onClick={() => navigateMonth(1)} disabled={!canGoNext}>
-          <ChevronRightIcon fontSize="small" />
-        </IconButton>
+        <Box sx={{ display: "flex", alignItems: "center", gap: 0.5 }}>
+          <IconButton size="small" aria-label="Bulan berikutnya" onClick={() => navigateMonth(1)} disabled={!canGoNext}>
+            <ChevronRightIcon fontSize="small" />
+          </IconButton>
+          {onClose ? (
+            <IconButton size="small" aria-label="Tutup kalender" onClick={onClose}>
+              <CloseIcon fontSize="small" />
+            </IconButton>
+          ) : null}
+        </Box>
       </Box>
       <Box
         role="grid"
@@ -222,7 +233,7 @@ export function DateCalendar({
                     tabIndex={isFocused ? 0 : -1}
                     aria-label={formatLongDate(iso)}
                     aria-current={isToday ? "date" : undefined}
-                    aria-pressed={isEndpoint || undefined}
+                    aria-pressed={isInRange || undefined}
                     onMouseEnter={() => onHoverDate?.(iso)}
                     onFocus={() => onActiveDateChange(iso)}
                     onClick={() => onSelect(iso)}

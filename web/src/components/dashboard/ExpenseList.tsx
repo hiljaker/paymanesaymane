@@ -19,6 +19,7 @@ import type { Expense, ExpenseCategory } from "@/types/api";
 import { tokens } from "@/theme/tokens";
 
 const INITIAL_VISIBLE_COUNT = 5;
+const LOAD_MORE_STEP = 10;
 
 const FILTER_RANGE_PRESETS: readonly DateRangePreset[] = [
   { label: "7 hari terakhir", resolve: (today) => ({ start: addDays(today, -6), end: today }) },
@@ -45,8 +46,9 @@ export function ExpenseList({
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState<ExpenseCategory | "ALL">("ALL");
   const [dateRange, setDateRange] = useState<DateRange>({ start: "", end: "" });
+  const [showFilters, setShowFilters] = useState(false);
   const [showDateFilter, setShowDateFilter] = useState(false);
-  const [showAll, setShowAll] = useState(false);
+  const [visibleLimit, setVisibleLimit] = useState(INITIAL_VISIBLE_COUNT);
 
   const sorted = useMemo(
     () =>
@@ -61,7 +63,8 @@ export function ExpenseList({
 
   const normalizedQuery = query.trim().toLocaleLowerCase("id-ID");
   const hasDateFilter = isCompleteDateRange(dateRange);
-  const hasActiveFilter = normalizedQuery !== "" || category !== "ALL" || hasDateFilter;
+  const activeFilterCount = (normalizedQuery ? 1 : 0) + (category !== "ALL" ? 1 : 0) + (hasDateFilter ? 1 : 0);
+  const hasActiveFilter = activeFilterCount > 0;
 
   const filtered = useMemo(() => {
     return sorted.filter((expense) => {
@@ -81,15 +84,16 @@ export function ExpenseList({
     });
   }, [category, dateRange.end, dateRange.start, hasDateFilter, normalizedQuery, sorted]);
 
-  const visible = hasActiveFilter || showAll ? filtered : filtered.slice(0, INITIAL_VISIBLE_COUNT);
-  const hiddenCount = Math.max(0, filtered.length - visible.length);
-  const canCollapse = !hasActiveFilter && showAll && filtered.length > INITIAL_VISIBLE_COUNT;
+  const visible = filtered.slice(0, visibleLimit);
+  const remaining = Math.max(0, filtered.length - visible.length);
 
   const resetFilters = () => {
     setQuery("");
     setCategory("ALL");
     setDateRange({ start: "", end: "" });
+    setShowFilters(false);
     setShowDateFilter(false);
+    setVisibleLimit(INITIAL_VISIBLE_COUNT);
   };
 
   return (
@@ -116,78 +120,87 @@ export function ExpenseList({
       </Box>
 
       {sorted.length > 0 ? (
-        <Box
-          component="section"
-          aria-label="Filter pengeluaran"
-          sx={{ display: "grid", gap: 1.5, mb: 2 }}
-        >
-          <Box
-            sx={{
-              display: "grid",
-              gridTemplateColumns: { xs: "minmax(0, 1fr)", md: "minmax(0, 1.3fr) minmax(160px, 0.7fr)" },
-              gap: 1.5,
-              alignItems: "start",
-            }}
-          >
-            <TextField
-              label="Cari pengeluaran"
-              type="search"
-              size="small"
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              placeholder="Catatan atau kategori"
-            />
-            <TextField
-              select
-              label="Kategori"
-              size="small"
-              value={category}
-              onChange={(event) => setCategory(event.target.value as ExpenseCategory | "ALL")}
-            >
-              <MenuItem value="ALL">Semua kategori</MenuItem>
-              {EXPENSE_CATEGORIES.map((value) => (
-                <MenuItem key={value} value={value}>
-                  {categoryLabel(value)}
-                </MenuItem>
-              ))}
-            </TextField>
-          </Box>
-          <Box sx={{ display: "flex", gap: 1, alignItems: "center", flexWrap: "wrap" }}>
+        <Box component="section" aria-label="Filter pengeluaran">
+          <Box sx={{ display: "flex", alignItems: "center", gap: 1, flexWrap: "wrap", mb: showFilters ? 1.5 : 2 }}>
             <NeoButton
               tone="outline"
               size="small"
-              aria-expanded={showDateFilter}
-              aria-controls="expense-date-filter"
-              onClick={() => setShowDateFilter((value) => !value)}
+              aria-expanded={showFilters}
+              aria-controls="expense-filters"
+              onClick={() => setShowFilters((value) => !value)}
             >
-              {showDateFilter ? "Tutup filter tanggal" : hasDateFilter ? "Ubah filter tanggal" : "Filter tanggal"}
+              {showFilters ? "Tutup filter" : hasActiveFilter ? `Filter aktif (${activeFilterCount})` : "Cari & filter"}
             </NeoButton>
-            {hasDateFilter ? (
-              <Typography variant="body2" color="text.secondary" sx={{ fontWeight: 700 }}>
-                {formatCompactDate(dateRange.start)}–{formatCompactDate(dateRange.end)}
-              </Typography>
-            ) : null}
-          </Box>
-          {showDateFilter ? (
-            <Box id="expense-date-filter">
-              <NeoDateRangePicker
-                labelStart="Dari tanggal"
-                labelEnd="Sampai tanggal"
-                value={dateRange}
-                onChange={setDateRange}
-                min={periodStartDate}
-                max={periodEndDate}
-                allowEmpty
-                clearLabel="Hapus tanggal"
-                presets={FILTER_RANGE_PRESETS}
-              />
-            </Box>
-          ) : null}
-          {hasActiveFilter && filtered.length > 0 ? (
-            <Box sx={{ display: "flex", justifyContent: "flex-start" }}>
-              <NeoButton tone="outline" size="small" onClick={resetFilters}>
+            {hasActiveFilter && filtered.length > 0 ? (
+              <NeoButton tone="ghost" size="small" onClick={resetFilters}>
                 Reset filter
               </NeoButton>
+            ) : null}
+          </Box>
+          {showFilters ? (
+            <Box id="expense-filters" sx={{ display: "grid", gap: 1.5, mb: 2 }}>
+              <Box
+                sx={{
+                  display: "grid",
+                  gridTemplateColumns: { xs: "minmax(0, 1fr)", md: "minmax(0, 1.3fr) minmax(160px, 0.7fr)" },
+                  gap: 1.5,
+                  alignItems: "start",
+                }}
+              >
+                <TextField
+                  label="Cari pengeluaran"
+                  type="search"
+                  size="small"
+                  value={query}
+                  onChange={(event) => setQuery(event.target.value)}
+                  placeholder="Catatan atau kategori"
+                />
+                <TextField
+                  select
+                  label="Kategori"
+                  size="small"
+                  value={category}
+                  onChange={(event) => setCategory(event.target.value as ExpenseCategory | "ALL")}
+                >
+                  <MenuItem value="ALL">Semua kategori</MenuItem>
+                  {EXPENSE_CATEGORIES.map((value) => (
+                    <MenuItem key={value} value={value}>
+                      {categoryLabel(value)}
+                    </MenuItem>
+                  ))}
+                </TextField>
+              </Box>
+              <Box sx={{ display: "flex", gap: 1, alignItems: "center", flexWrap: "wrap" }}>
+                <NeoButton
+                  tone="outline"
+                  size="small"
+                  aria-expanded={showDateFilter}
+                  aria-controls="expense-date-filter"
+                  onClick={() => setShowDateFilter((value) => !value)}
+                >
+                  {showDateFilter ? "Tutup filter tanggal" : hasDateFilter ? "Ubah filter tanggal" : "Filter tanggal"}
+                </NeoButton>
+                {hasDateFilter ? (
+                  <Typography variant="body2" color="text.secondary" sx={{ fontWeight: 700 }}>
+                    {formatCompactDate(dateRange.start)}–{formatCompactDate(dateRange.end)}
+                  </Typography>
+                ) : null}
+              </Box>
+              {showDateFilter ? (
+                <Box id="expense-date-filter">
+                  <NeoDateRangePicker
+                    labelStart="Dari tanggal"
+                    labelEnd="Sampai tanggal"
+                    value={dateRange}
+                    onChange={setDateRange}
+                    min={periodStartDate}
+                    max={periodEndDate}
+                    allowEmpty
+                    clearLabel="Hapus tanggal"
+                    presets={FILTER_RANGE_PRESETS}
+                  />
+                </Box>
+              ) : null}
             </Box>
           ) : null}
         </Box>
@@ -243,8 +256,8 @@ export function ExpenseList({
                 key={expense.id}
                 sx={{
                   display: "grid",
-                  gridTemplateColumns: "minmax(0, 1fr) auto auto",
-                  gap: 1.5,
+                  gridTemplateColumns: { xs: "minmax(0, 1fr) auto", sm: "minmax(0, 1fr) auto auto" },
+                  gap: { xs: 1.25, sm: 1.5 },
                   alignItems: "center",
                   border: "2px solid",
                   borderColor: "text.primary",
@@ -254,9 +267,9 @@ export function ExpenseList({
                   p: 1.25,
                 }}
               >
-                <Box sx={{ minWidth: 0 }}>
+                <Box sx={{ minWidth: 0, gridColumn: { xs: "1 / -1", sm: "auto" } }}>
                   <Box sx={{ display: "flex", alignItems: "center", gap: 1, flexWrap: "wrap" }}>
-                    <NeoBadge tone="yellow">{categoryLabel(expense.category)}</NeoBadge>
+                    <NeoBadge tone="gray">{categoryLabel(expense.category)}</NeoBadge>
                     <Typography variant="body2" color="text.secondary">
                       {formatShortDate(expense.occurredOn)}
                     </Typography>
@@ -278,13 +291,13 @@ export function ExpenseList({
                     fontWeight: 700,
                     fontSize: "0.95rem",
                     whiteSpace: "nowrap",
-                    textAlign: "right",
+                    textAlign: { xs: "left", sm: "right" },
                     fontVariantNumeric: "tabular-nums",
                   }}
                 >
                   {formatIDR(expense.amount)}
                 </Typography>
-                <Box sx={{ display: "flex", gap: 0.75 }}>
+                <Box sx={{ display: "flex", gap: 0.75, justifySelf: { xs: "end", sm: "auto" } }}>
                   <IconButton
                     size="small"
                     aria-label={`Ubah pengeluaran ${categoryLabel(expense.category)} ${formatIDR(expense.amount)}`}
@@ -305,17 +318,16 @@ export function ExpenseList({
               </Box>
             ))}
           </Box>
-          {!hasActiveFilter && filtered.length > INITIAL_VISIBLE_COUNT ? (
+          {remaining > 0 ? (
             <Box sx={{ display: "flex", justifyContent: "center", mt: 1.5 }}>
-              <NeoButton tone="outline" size="small" onClick={() => setShowAll((value) => !value)}>
-                {canCollapse ? "Tampilkan lebih sedikit" : `Tampilkan semua (${filtered.length})`}
+              <NeoButton
+                tone="outline"
+                size="small"
+                onClick={() => setVisibleLimit((value) => value + LOAD_MORE_STEP)}
+              >
+                Muat {Math.min(remaining, LOAD_MORE_STEP)} lagi ({remaining} tersisa)
               </NeoButton>
             </Box>
-          ) : null}
-          {hiddenCount > 0 && !showAll && !hasActiveFilter ? (
-            <Typography variant="body2" color="text.secondary" sx={{ mt: 1, textAlign: "center" }}>
-              {hiddenCount} pengeluaran lain disembunyikan.
-            </Typography>
           ) : null}
         </>
       )}

@@ -4,6 +4,7 @@ import NextLink from "next/link";
 
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
+import { useTheme } from "@mui/material/styles";
 
 import { NeoBadge } from "@/components/common/NeoBadge";
 import { NeoButton } from "@/components/common/NeoButton";
@@ -33,10 +34,13 @@ const sampleTimeline = [
   { day: "Sen", allocation: 33_334, isToday: true, spent: 30_000 },
   { day: "Sel", allocation: 36_667, isToday: false, spent: 0 },
   { day: "Rab", allocation: 33_333, isToday: false, spent: 0 },
-  { day: "Kam", allocation: 33_333, isToday: false, spent: 0 },
 ];
 
 export default function LandingPage() {
+  const theme = useTheme();
+  const isDark = theme.palette.mode === "dark";
+  const warmSurface = isDark ? tokens.colors.warm.dark : tokens.colors.warm.light;
+  const warmInk = isDark ? theme.palette.text.primary : ON_COLOR_INK;
   const { data: user } = useMe();
 
   return (
@@ -96,7 +100,7 @@ export default function LandingPage() {
           </Typography>
           <Box sx={{ display: "flex", gap: 2, flexWrap: "wrap", mt: 4 }}>
             <NeoButton component={NextLink} href={user ? "/dashboard" : "/auth/register"} size="large">
-              {user ? "Buka Dashboard" : "Mulai Anggaran Pertama"}
+              {user ? "Buka Beranda" : "Mulai Anggaran Pertama"}
             </NeoButton>
             {!user ? (
               <NeoButton component={NextLink} href="/auth/login" tone="outline" size="large">
@@ -157,13 +161,14 @@ export default function LandingPage() {
               backgroundColor: "rgba(0, 0, 0, 0.04)",
             }}
           >
-            Jatah Rp 33.334 hari ini dikurangi pengeluaran Rp 30.000. Defisit tidak pernah membuat angka aman negatif.
+            Jatah Rp 33.334 hari ini dikurangi pengeluaran Rp 30.000. Sisa anggaran Rp 70.000 untuk 2 hari aktif tersisa.
+            Defisit tidak pernah membuat angka aman negatif.
           </Box>
           <Box sx={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 1, mt: 2 }}>
             {[
               { label: "Jatah", value: 33_334 },
               { label: "Terpakai", value: 30_000 },
-              { label: "Sisa", value: 70_000 },
+              { label: "Sisa anggaran", value: 70_000 },
             ].map((tile) => (
               <Box
                 key={tile.label}
@@ -191,7 +196,7 @@ export default function LandingPage() {
           <Box
             sx={{
               display: "grid",
-              gridTemplateColumns: { xs: "repeat(2, minmax(0, 1fr))", sm: "repeat(4, minmax(0, 1fr))" },
+              gridTemplateColumns: "repeat(3, minmax(0, 1fr))",
               gap: 1,
               mt: 2,
             }}
@@ -275,9 +280,9 @@ export default function LandingPage() {
         sx={{
           mt: { xs: 8, md: 10 },
           p: { xs: 3, sm: 5 },
-          backgroundColor: tokens.colors.warm.light,
-          color: ON_COLOR_INK,
-          border: "2.5px solid #000000",
+          backgroundColor: warmSurface,
+          color: warmInk,
+          border: `2.5px solid ${warmInk}`,
           borderRadius: "16px",
           boxShadow: tokens.shadows.lg,
           display: "grid",
@@ -287,16 +292,16 @@ export default function LandingPage() {
         }}
       >
         <Box>
-          <Typography id="mulai-heading" variant="h2" sx={{ color: ON_COLOR_INK }}>
+          <Typography id="mulai-heading" variant="h2" sx={{ color: warmInk }}>
             Mulai dari satu anggaran.
           </Typography>
-          <Typography variant="body1" sx={{ mt: 1, color: ON_COLOR_INK, maxWidth: 640 }}>
+          <Typography variant="body1" sx={{ mt: 1, color: warmInk, maxWidth: 640 }}>
             Tentukan total uang, periode, dan hari aktif. Kami hitungkan jatah aman pertamamu, lalu kamu cukup
             mencatat pengeluaran dan menutup buku.
           </Typography>
         </Box>
         <NeoButton component={NextLink} href={user ? "/dashboard" : "/auth/register"} size="large">
-          {user ? "Buka Dashboard" : "Mulai Anggaran Pertama"}
+          {user ? "Buka Beranda" : "Mulai Anggaran Pertama"}
         </NeoButton>
       </Box>
     </Box>

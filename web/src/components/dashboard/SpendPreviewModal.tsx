@@ -76,6 +76,7 @@ function PreviewContent({
       title="Boleh Belanja?"
       onClose={onClose}
       maxWidth="sm"
+      fullScreenOnMobile
       actions={
         <>
           <NeoButton tone="outline" onClick={onClose} disabled={loading}>
@@ -95,7 +96,7 @@ function PreviewContent({
     >
       <Box sx={{ display: "grid", gap: 2 }}>
         <Typography variant="body2" color="text.secondary">
-          Masukkan nominal yang ingin dibelanjakan. Pratinjau memakai aturan engine yang sama tanpa menyimpan data.
+          Masukkan nominal yang ingin dibelanjakan. Pratinjau memakai cara hitung yang sama tanpa menyimpan data.
         </Typography>
         {error ? (
           <Alert severity="error" role="alert">

@@ -52,6 +52,7 @@ export function GoalsView() {
   const [deletingGoal, setDeletingGoal] = useState<Goal | null>(null);
   const [goalMenu, setGoalMenu] = useState<{ anchor: HTMLElement; goal: Goal } | null>(null);
   const [pending, setPending] = useState(false);
+  const [confirmError, setConfirmError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [liveMessage, setLiveMessage] = useState("");
 
@@ -110,14 +111,14 @@ export function GoalsView() {
       return;
     }
     setPending(true);
-    setActionError(null);
+    setConfirmError(null);
     try {
       await deleteGoal(deletingGoal.id);
       setLiveMessage(`Target ${deletingGoal.name} dihapus.`);
       await refreshGoals();
       setDeletingGoal(null);
     } catch (error) {
-      setActionError(getErrorMessage(error));
+      setConfirmError(getErrorMessage(error));
     } finally {
       setPending(false);
     }
@@ -351,6 +352,7 @@ export function GoalsView() {
                 <Box sx={{ display: "flex", gap: 1, flexWrap: "wrap", mt: 0.5 }}>
                   <NeoButton
                     size="small"
+                    tone="secondary"
                     onClick={() => setContributingGoal(goal)}
                     disabled={archived || pending}
                     aria-label={`Catat setoran untuk ${goal.name}`}
@@ -433,7 +435,13 @@ export function GoalsView() {
         }
         confirmLabel="Hapus Target"
         isLoading={pending}
-        onCancel={() => setDeletingGoal(null)}
+        error={confirmError}
+        onCancel={() => {
+          if (!pending) {
+            setDeletingGoal(null);
+            setConfirmError(null);
+          }
+        }}
         onConfirm={() => void handleDeleteGoal()}
       />
     </Box>

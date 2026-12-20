@@ -34,6 +34,7 @@ export function SafeToSpendHero({ state, canMutate, onRecordExpense, onPreview }
       : tokens.colors.gray.light
     : theme.palette.primary.main;
   const heroInk = isCompleted ? theme.palette.text.primary : ON_COLOR_INK;
+  const heroFocusColor = isCompleted ? heroInk : ON_COLOR_INK;
   const tileBackground = isDark ? tokens.colors.surface.dark : "#FFFFFF";
   const tileInk = isDark ? theme.palette.text.primary : ON_COLOR_INK;
   const tileBorder = isDark ? "#FFFFFF" : "#000000";
@@ -41,11 +42,11 @@ export function SafeToSpendHero({ state, canMutate, onRecordExpense, onPreview }
   const remainingActiveDays = state.timeline.filter(
     (day) => day.isEligible && day.date >= state.referenceDate,
   ).length;
-  const useRemainingDaysTile = state.todaySpent === 0 && remainingActiveDays > 0;
+  const todayTimeline = state.timeline.find((day) => day.date === state.referenceDate);
+  const baseAllocation = todayTimeline?.baseAllocation ?? state.todayAllocation;
+  const carryAdjustment = todayTimeline?.carryAdjustment ?? 0;
   const tiles = [
-    useRemainingDaysTile
-      ? { label: "Hari aktif tersisa", display: `${remainingActiveDays} hari`, danger: false }
-      : { label: "Jatah hari ini", display: formatIDR(state.todayAllocation), danger: false },
+    { label: "Jatah hari ini", display: formatIDR(state.todayAllocation), danger: false },
     { label: "Terpakai hari ini", display: formatIDR(state.todaySpent), danger: false },
     {
       label: deficit ? "Defisit" : "Sisa anggaran",
@@ -53,10 +54,26 @@ export function SafeToSpendHero({ state, canMutate, onRecordExpense, onPreview }
       danger: deficit,
     },
   ];
-  const noteText =
-    remainingActiveDays > 0
-      ? `${state.reservedAmount > 0 ? `Cadangan ${formatIDR(state.reservedAmount)} sudah dikurangkan. ` : ""}Sisa anggaran ${formatIDR(state.remainingBudget)} untuk ${remainingActiveDays} hari aktif tersisa; sisa aman hari ini ${formatIDR(state.safeToSpendToday)}. Defisit tidak membuat angka aman negatif.`
-      : "Tidak ada hari aktif tersisa dalam periode ini. Defisit tidak membuat angka aman negatif.";
+  const noteParts: string[] = [];
+  if (state.reservedAmount > 0) {
+    noteParts.push(`Cadangan ${formatIDR(state.reservedAmount)} sudah dikurangkan.`);
+  }
+  if (carryAdjustment !== 0) {
+    noteParts.push(
+      `Jatah hari ini ${formatIDR(state.todayAllocation)} = jatah dasar ${formatIDR(baseAllocation)} ${carryAdjustment > 0 ? "+" : "−"} sisa dibawa ${formatIDR(Math.abs(carryAdjustment))}.`,
+    );
+  } else {
+    noteParts.push(`Jatah hari ini ${formatIDR(state.todayAllocation)}.`);
+  }
+  if (remainingActiveDays > 0) {
+    noteParts.push(`Sisa anggaran ${formatIDR(state.remainingBudget)} untuk ${remainingActiveDays} hari aktif tersisa.`);
+  } else {
+    noteParts.push("Tidak ada hari aktif tersisa dalam periode ini.");
+  }
+  if (deficit) {
+    noteParts.push("Defisit tidak membuat angka aman negatif.");
+  }
+  const noteText = noteParts.join(" ");
 
   return (
     <Box
@@ -124,15 +141,16 @@ export function SafeToSpendHero({ state, canMutate, onRecordExpense, onPreview }
       <Box
         sx={{
           display: "grid",
-          gridTemplateColumns: "repeat(3, minmax(0, 1fr))",
+          gridTemplateColumns: { xs: "repeat(2, minmax(0, 1fr))", sm: "repeat(3, minmax(0, 1fr))" },
           gap: { xs: 0.75, sm: 1.25 },
           mt: 2,
         }}
       >
-        {tiles.map((tile) => (
+        {tiles.map((tile, index) => (
           <Box
             key={tile.label}
             sx={{
+              gridColumn: { xs: index === 2 ? "1 / -1" : "auto", sm: "auto" },
               backgroundColor: tile.danger
                 ? isDark
                   ? tokens.colors.coral.dark
@@ -145,12 +163,12 @@ export function SafeToSpendHero({ state, canMutate, onRecordExpense, onPreview }
               p: { xs: 1, sm: 1.5 },
             }}
           >
-            <Typography component="span" sx={{ display: "block", fontSize: { xs: "0.72rem", sm: "0.75rem" }, lineHeight: 1.15, fontWeight: 800, letterSpacing: "0.03em", textTransform: "uppercase", textAlign: "right" }}>
+            <Typography component="span" sx={{ display: "block", fontSize: { xs: "0.72rem", sm: "0.75rem" }, lineHeight: 1.15, fontWeight: 800, letterSpacing: "0.03em", textTransform: "uppercase", textAlign: { xs: "left", sm: "right" } }}>
               {tile.label}
             </Typography>
             <Typography
               component="span"
-              sx={{ display: "block", fontFamily: tokens.fonts.mono, fontWeight: 700, fontSize: { xs: "0.72rem", sm: "1rem" }, lineHeight: 1.2, mt: 0.5, textAlign: "right", fontVariantNumeric: "tabular-nums", overflowWrap: "anywhere" }}
+              sx={{ display: "block", fontFamily: tokens.fonts.mono, fontWeight: 700, fontSize: { xs: "0.8rem", sm: "1rem" }, lineHeight: 1.2, mt: 0.5, textAlign: { xs: "left", sm: "right" }, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" }}
             >
               {tile.display}
             </Typography>
@@ -165,6 +183,7 @@ export function SafeToSpendHero({ state, canMutate, onRecordExpense, onPreview }
           disabled={!canMutate}
           aria-keyshortcuts="n"
           title="Pintasan keyboard: N"
+          sx={{ "&:focus-visible": { outline: `3px solid ${heroFocusColor}`, outlineOffset: "2px" } }}
         >
           Catat Pengeluaran
           <Box
@@ -192,7 +211,12 @@ export function SafeToSpendHero({ state, canMutate, onRecordExpense, onPreview }
           </Box>
         </NeoButton>
         {onPreview ? (
-          <NeoButton tone="outline" onClick={onPreview} disabled={!canMutate}>
+          <NeoButton
+            tone="outline"
+            onClick={onPreview}
+            disabled={!canMutate}
+            sx={{ "&:focus-visible": { outline: `3px solid ${heroFocusColor}`, outlineOffset: "2px" } }}
+          >
             Boleh Belanja?
           </NeoButton>
         ) : null}

@@ -111,7 +111,7 @@ function PreferencesForm({ initial }: { initial: NotificationPreferences }) {
         return;
       }
       if (!("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)) {
-        setPushError(ios ? "Web Push di iOS membutuhkan iOS 16.4+ dan aplikasi yang ditambahkan ke Layar Utama." : "Browser ini belum mendukung Web Push.");
+        setPushError(ios ? "Notifikasi di iPhone/iPad membutuhkan versi terbaru dan aplikasi yang ditambahkan ke Layar Utama." : "Browser ini belum mendukung notifikasi.");
         return;
       }
       const permission = await Notification.requestPermission();
@@ -243,7 +243,7 @@ export function NotificationPreferencesCard() {
         Notifikasi & pengingat
       </Typography>
       <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5, mb: 1.5 }}>
-        Pengingat dikirim lewat Web Push setelah kamu mengaktifkannya di perangkat. Jam tenang menahan semua pengingat pada rentang jam tersebut.
+        Pengingat dikirim lewat notifikasi browser setelah kamu mengaktifkannya di perangkat. Jam tenang menahan semua pengingat pada rentang jam tersebut.
       </Typography>
       {query.isLoading ? (
         <Skeleton variant="rounded" height={180} />

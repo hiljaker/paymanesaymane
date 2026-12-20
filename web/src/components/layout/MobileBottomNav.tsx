@@ -4,6 +4,7 @@ import NextLink from "next/link";
 import { usePathname } from "next/navigation";
 
 import AccountBalanceWalletOutlinedIcon from "@mui/icons-material/AccountBalanceWalletOutlined";
+import AddIcon from "@mui/icons-material/Add";
 import FileUploadOutlinedIcon from "@mui/icons-material/FileUploadOutlined";
 import FlagOutlinedIcon from "@mui/icons-material/FlagOutlined";
 import ReceiptLongOutlinedIcon from "@mui/icons-material/ReceiptLongOutlined";
@@ -30,6 +31,44 @@ export function MobileBottomNav() {
   }
 
   return (
+    <>
+    <Box
+      aria-hidden="true"
+      sx={{ display: { xs: "block", sm: "none" }, height: "calc(128px + env(safe-area-inset-bottom))" }}
+    />
+    <Box
+      component={NextLink}
+      href="/dashboard?action=record"
+      aria-label="Catat Pengeluaran"
+      onClick={(event) => {
+        if (pathname === "/dashboard") {
+          event.preventDefault();
+          window.dispatchEvent(new Event("pmsm:record-expense"));
+        }
+      }}
+      sx={{
+        display: { xs: "flex", sm: "none" },
+        alignItems: "center",
+        gap: 0.5,
+        position: "fixed",
+        right: 16,
+        bottom: "calc(74px + env(safe-area-inset-bottom))",
+        zIndex: 1095,
+        minHeight: 48,
+        px: 1.5,
+        border: "2.5px solid #000000",
+        borderRadius: "14px",
+        backgroundColor: tokens.colors.yellow.light,
+        color: ON_COLOR_INK,
+        boxShadow: tokens.shadows.lg,
+        fontWeight: 800,
+        fontSize: "0.8rem",
+        textDecoration: "none",
+      }}
+    >
+      <AddIcon fontSize="small" aria-hidden="true" />
+      Catat
+    </Box>
     <Box
       component="nav"
       aria-label="Navigasi utama mobile"
@@ -85,5 +124,6 @@ export function MobileBottomNav() {
         );
       })}
     </Box>
+    </>
   );
 }

@@ -21,6 +21,9 @@ export function TimelineStrip({ timeline, referenceDate }: TimelineStripProps) {
   const isDark = theme.palette.mode === "dark";
   const todayRef = useRef<HTMLLIElement | null>(null);
   const stripRef = useRef<HTMLDivElement | null>(null);
+  const remainingActiveDays = timeline.filter(
+    (day) => day.isEligible && day.date >= referenceDate,
+  ).length;
 
   const scrollStrip = (direction: 1 | -1) => {
     const strip = stripRef.current;
@@ -43,7 +46,7 @@ export function TimelineStrip({ timeline, referenceDate }: TimelineStripProps) {
     }
     const prefersReducedMotion =
       typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const target = today.offsetLeft - strip.clientWidth / 2 + today.clientWidth / 2;
+    const target = today.offsetLeft - 4;
     strip.scrollTo({ left: Math.max(0, target), behavior: prefersReducedMotion ? "auto" : "smooth" });
   }, [referenceDate]);
 
@@ -62,7 +65,7 @@ export function TimelineStrip({ timeline, referenceDate }: TimelineStripProps) {
         maxWidth: "100%",
       }}
     >
-      <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 1, mb: 1.5 }}>
+      <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 1, mb: 0.5 }}>
         <Typography id="timeline-heading" component="h2" variant="h4">
           Timeline jatah harian
         </Typography>
@@ -75,6 +78,9 @@ export function TimelineStrip({ timeline, referenceDate }: TimelineStripProps) {
           </NeoButton>
         </Box>
       </Box>
+      <Typography variant="caption" color="text.secondary" component="p" sx={{ display: { xs: "block", md: "none" }, mb: 1 }}>
+        {remainingActiveDays} hari aktif tersisa · geser untuk melihat hari lain.
+      </Typography>
       <Box
         component="ol"
         ref={stripRef}
@@ -90,6 +96,8 @@ export function TimelineStrip({ timeline, referenceDate }: TimelineStripProps) {
           pl: 0,
           listStyle: "none",
           scrollbarWidth: "thin",
+          scrollSnapType: "x proximity",
+          scrollPaddingLeft: 0,
           position: "relative",
           width: "100%",
           maxWidth: "100%",
@@ -110,7 +118,8 @@ export function TimelineStrip({ timeline, referenceDate }: TimelineStripProps) {
                 day.isEligible ? `jatah ${formatIDR(day.allocation)}, terpakai ${formatIDR(day.spent)}` : "hari libur"
               }${isToday ? ", hari ini" : ""}`}
               sx={{
-                flex: "0 0 200px",
+                flex: { xs: "0 0 84%", sm: "0 0 200px" },
+                scrollSnapAlign: "start",
                 minHeight: 150,
                 border: isToday ? `3px solid #000000` : "2.5px solid",
                 borderColor: isToday ? "#000000" : "text.primary",
@@ -185,6 +194,12 @@ export function TimelineStrip({ timeline, referenceDate }: TimelineStripProps) {
               >
                 {formatIDR(day.allocation)}
               </Typography>
+              {day.carryAdjustment !== 0 ? (
+                <Typography component="span" sx={{ fontSize: "0.75rem", fontWeight: 700, color: labelColor, textAlign: "right" }}>
+                  Dibawa {day.carryAdjustment > 0 ? "+" : "−"}
+                  {formatIDR(Math.abs(day.carryAdjustment))}
+                </Typography>
+              ) : null}
               <Typography component="span" sx={{ fontSize: "0.75rem", fontWeight: 800, letterSpacing: "0.03em", color: labelColor, textAlign: "right" }}>
                 TERPAKAI
               </Typography>

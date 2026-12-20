@@ -97,8 +97,8 @@ export const ACTIVE_DAYS_LABELS: Record<string, string> = {
 };
 
 export const ALLOCATION_MODE_LABELS: Record<string, string> = {
-  CARRY_FORWARD: "Bawa sisa (Carry Forward)",
-  REBALANCE: "Bagi ulang (Rebalance)",
+  CARRY_FORWARD: "Bawa sisa",
+  REBALANCE: "Bagi ulang",
 };
 
 export const STATUS_LABELS: Record<string, string> = {

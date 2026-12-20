@@ -21,17 +21,16 @@ function makeExpense(index: number, overrides: Partial<Expense> = {}): Expense {
 }
 
 describe("ExpenseList", () => {
-  it("shows the latest five by default and expands all", async () => {
+  it("shows the latest five by default and loads more", async () => {
     const user = userEvent.setup();
     const expenses = Array.from({ length: 7 }, (_, index) => makeExpense(index + 1, { note: `Pengeluaran ${index + 1}` }));
     render(<ExpenseList expenses={expenses} canMutate onEdit={vi.fn()} onDelete={vi.fn()} />);
 
     expect(screen.getByText("Pengeluaran 7")).toBeInTheDocument();
     expect(screen.queryByText("Pengeluaran 1")).not.toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Tampilkan semua (7)" }));
+    await user.click(screen.getByRole("button", { name: "Muat 2 lagi (2 tersisa)" }));
     expect(screen.getByText("Pengeluaran 1")).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Tampilkan lebih sedikit" }));
-    expect(screen.queryByText("Pengeluaran 1")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Muat .* lagi/ })).not.toBeInTheDocument();
   });
 
   it("filters by search and category and resets", async () => {
@@ -42,6 +41,7 @@ describe("ExpenseList", () => {
     ];
     render(<ExpenseList expenses={expenses} canMutate onEdit={vi.fn()} onDelete={vi.fn()} />);
 
+    await user.click(screen.getByRole("button", { name: "Cari & filter" }));
     await user.type(screen.getByLabelText("Cari pengeluaran"), "bensin");
     expect(screen.getByText("Bensin motor")).toBeInTheDocument();
     expect(screen.queryByText("Kopi kantor")).not.toBeInTheDocument();
@@ -70,6 +70,7 @@ describe("ExpenseList", () => {
       />,
     );
 
+    await user.click(screen.getByRole("button", { name: "Cari & filter" }));
     await user.click(screen.getByRole("button", { name: "Filter tanggal" }));
     await user.click(screen.getByRole("button", { name: /Dari tanggal/ }));
     await user.click(screen.getByRole("button", { name: "Bulan ini" }));
