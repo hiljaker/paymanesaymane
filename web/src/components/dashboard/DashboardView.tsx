@@ -45,6 +45,7 @@ import { isUnauthorizedError, useMe } from "@/lib/hooks/useMe";
 import { sendOrQueueMutation } from "@/lib/offline/queueStore";
 import { categoryLabel, formatIDR, todayLocalDate } from "@/lib/utils/format";
 import type { Budget, BudgetCreateInput, Expense, ExpenseCreateInput, ExpenseImpact, ExpenseMutation } from "@/types/api";
+import { currentLoginPath } from "@/lib/utils/authRedirect";
 
 const SELECTED_BUDGET_KEY = "pmsm_selected_budget";
 
@@ -88,7 +89,7 @@ export function DashboardView() {
   const me = useMe();
   useEffect(() => {
     if (me.isError && isUnauthorizedError(me.error)) {
-      router.replace("/auth/login");
+      router.replace(currentLoginPath());
     }
   }, [me.isError, me.error, router]);
 
@@ -382,13 +383,35 @@ export function DashboardView() {
       id="konten-utama"
       sx={{ maxWidth: 1200, mx: "auto", px: { xs: 2, sm: 3 }, pt: { xs: 2, md: 4 }, pb: 2 }}
     >
-      <Box sx={{ mb: { xs: 1.5, md: 2.5 } }}>
-        <Typography variant="overline" color="text.secondary">
-          BUKU KAS HARIAN
-        </Typography>
-        <Typography component="h1" variant="h2">
-          Ringkasan Harian
-        </Typography>
+      <Box
+        sx={{
+          mb: { xs: 1.5, md: 2.5 },
+          display: "flex",
+          alignItems: "flex-end",
+          justifyContent: "space-between",
+          gap: 1.5,
+          flexWrap: "wrap",
+        }}
+      >
+        <Box>
+          <Typography variant="overline" color="text.secondary">
+            BUKU KAS HARIAN
+          </Typography>
+          <Typography component="h1" variant="h2">
+            Ringkasan Harian
+          </Typography>
+        </Box>
+        {budgets.length > 0 ? (
+          <NeoButton
+            component={NextLink}
+            href="/import"
+            tone="outline"
+            size="small"
+            sx={{ display: { md: "none" } }}
+          >
+            Impor Mutasi
+          </NeoButton>
+        ) : null}
       </Box>
 
       {actionError ? (
@@ -464,9 +487,6 @@ export function DashboardView() {
           </Box>
           <Box sx={{ mt: 3, display: "flex", gap: 1.5, justifyContent: "center", flexWrap: "wrap" }}>
             <NeoButton onClick={() => setBudgetForm({ open: true, budget: null })}>Buat Anggaran Pertama</NeoButton>
-            <NeoButton component={NextLink} href="/import" tone="outline">
-              Impor Mutasi
-            </NeoButton>
             <NeoButton component={NextLink} href="/settings" tone="outline">
               Buka Pengaturan
             </NeoButton>

@@ -46,6 +46,7 @@ import {
 } from "@/lib/utils/format";
 import { ON_COLOR_INK, tokens } from "@/theme/tokens";
 import type { Occurrence, OccurrenceStatus, PlannedItem, PlannedItemCreateInput } from "@/types/api";
+import { currentLoginPath } from "@/lib/utils/authRedirect";
 
 type PendingAction = "pay" | "skip" | "unskip";
 
@@ -85,7 +86,7 @@ export function CommitmentsView() {
   const me = useMe();
   useEffect(() => {
     if (me.isError && isUnauthorizedError(me.error)) {
-      router.replace("/auth/login");
+      router.replace(currentLoginPath());
     }
   }, [me.isError, me.error, router]);
 
@@ -590,9 +591,9 @@ export function CommitmentsView() {
       <NeoCard component="section" aria-labelledby="planned-items-heading" sx={{ p: 2.5 }}>
         <Box sx={{ display: "flex", justifyContent: "space-between", gap: 1, alignItems: "center", mb: 1.5 }}>
           <Typography id="planned-items-heading" component="h2" variant="h4">
-            Item terencana
+            Daftar Komitmen
           </Typography>
-          <NeoBadge tone="gray">{items.length} item</NeoBadge>
+          <NeoBadge tone="gray">{items.length} komitmen</NeoBadge>
         </Box>
         {itemsQuery.isLoading ? (
           <Skeleton variant="rounded" height={160} />
@@ -606,7 +607,7 @@ export function CommitmentsView() {
               </NeoButton>
             }
           >
-            Gagal memuat item terencana: {getErrorMessage(itemsQuery.error)}
+            Gagal memuat daftar komitmen: {getErrorMessage(itemsQuery.error)}
           </Alert>
         ) : items.length === 0 ? (
           <Box sx={{ border: "2px dashed", borderColor: "text.primary", borderRadius: "12px", p: 3, textAlign: "center" }}>
@@ -662,7 +663,7 @@ export function CommitmentsView() {
                   <NeoButton size="small" tone="outline" onClick={() => setForm({ open: true, item })}>
                     Ubah
                   </NeoButton>
-                  <NeoButton size="small" tone="danger" onClick={() => { setConfirmError(null); setDeletingItem(item); }}>
+                  <NeoButton size="small" tone="outline" onClick={() => { setConfirmError(null); setDeletingItem(item); }}>
                     Hapus
                   </NeoButton>
                 </Box>
@@ -682,13 +683,13 @@ export function CommitmentsView() {
       />
       <NeoConfirmModal
         open={Boolean(deletingItem)}
-        title="Hapus item terencana?"
+        title="Hapus komitmen?"
         message={
           deletingItem
-            ? `"${deletingItem.name}" dan jadwalnya akan dihapus permanen. Pengeluaran yang sudah pernah dibuat tetap tersimpan sebagai fakta.`
+            ? `Komitmen "${deletingItem.name}" dan jadwalnya akan dihapus permanen. Pengeluaran yang sudah pernah dibuat tetap tersimpan sebagai fakta.`
             : ""
         }
-        confirmLabel="Hapus Item"
+        confirmLabel="Hapus Komitmen"
         isLoading={actionPending}
         error={confirmError}
         onCancel={() => {

@@ -188,7 +188,10 @@ export function SafeToSpendHero({ state, canMutate, onRecordExpense, onPreview }
           disabled={!canMutate}
           aria-keyshortcuts="n"
           title="Pintasan keyboard: N"
-          sx={{ "&:focus-visible": { outline: `3px solid ${heroFocusColor}`, outlineOffset: "2px" } }}
+          sx={{
+            width: { xs: "100%", sm: "auto" },
+            "&:focus-visible": { outline: `3px solid ${heroFocusColor}`, outlineOffset: "2px" },
+          }}
         >
           Catat Pengeluaran
           <Box
@@ -220,7 +223,10 @@ export function SafeToSpendHero({ state, canMutate, onRecordExpense, onPreview }
             tone="outline"
             onClick={onPreview}
             disabled={!canMutate}
-            sx={{ "&:focus-visible": { outline: `3px solid ${heroFocusColor}`, outlineOffset: "2px" } }}
+            sx={{
+              width: { xs: "100%", sm: "auto" },
+              "&:focus-visible": { outline: `3px solid ${heroFocusColor}`, outlineOffset: "2px" },
+            }}
           >
             Boleh Belanja?
           </NeoButton>

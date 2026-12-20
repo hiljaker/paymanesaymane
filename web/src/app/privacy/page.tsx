@@ -20,7 +20,7 @@ const sections = [
   },
   {
     title: "Cookie dan penyimpanan browser",
-    body: "Sesi login memakai cookie khusus yang tidak dapat dibaca skrip di halaman. Browser lokal menyimpan preferensi tema, draft pengeluaran, dan pengaturan tampilan lain tanpa berisi kunci login.",
+    body: "Sesi login memakai cookie khusus yang tidak dapat dibaca skrip di halaman. Browser lokal menyimpan preferensi tema, draf pengeluaran, dan pengaturan tampilan lain tanpa berisi kunci login.",
   },
   {
     title: "Kontrol dan penghapusan",

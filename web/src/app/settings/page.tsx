@@ -31,6 +31,7 @@ import { isUnauthorizedError, useMe } from "@/lib/hooks/useMe";
 import { useThemeStore } from "@/lib/stores/useThemeStore";
 import { downloadBlob, formatCompactDate, formatIDR, todayLocalDate } from "@/lib/utils/format";
 import { ON_COLOR_INK, tokens } from "@/theme/tokens";
+import { currentLoginPath } from "@/lib/utils/authRedirect";
 
 const passwordSchema = z
   .object({
@@ -77,7 +78,7 @@ export default function SettingsPage() {
 
   useEffect(() => {
     if (me.isError && isUnauthorizedError(me.error)) {
-      router.replace("/auth/login");
+      router.replace(currentLoginPath());
     }
   }, [me.isError, me.error, router]);
 
@@ -88,14 +89,17 @@ export default function SettingsPage() {
     const updateActiveSection = () => {
       const anchor = window.innerWidth >= 1200 ? 100 : 150;
       let current: string = SETTINGS_SECTIONS[0].id;
+      let closestDistance = Number.POSITIVE_INFINITY;
       for (const section of SETTINGS_SECTIONS) {
         const element = document.getElementById(section.id);
-        if (element && element.getBoundingClientRect().top <= anchor) {
+        if (!element) {
+          continue;
+        }
+        const distance = Math.abs(element.getBoundingClientRect().top - anchor);
+        if (distance < closestDistance) {
+          closestDistance = distance;
           current = section.id;
         }
-      }
-      if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 8) {
-        current = SETTINGS_SECTIONS[SETTINGS_SECTIONS.length - 1].id;
       }
       setActiveSection((previous) => (previous === current ? previous : current));
     };

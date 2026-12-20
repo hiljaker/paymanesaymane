@@ -22,6 +22,7 @@ import { NeoPasswordField } from "@/components/common/NeoPasswordField";
 import { loginUser } from "@/lib/api/authApi";
 import { getErrorMessage } from "@/lib/api/client";
 import { meQueryKey } from "@/lib/hooks/useMe";
+import { resolveNextPath } from "@/lib/utils/authRedirect";
 
 const loginSchema = z.object({
   email: z.string().trim().min(1, "Email wajib diisi.").email("Format email tidak valid."),
@@ -47,7 +48,7 @@ export default function LoginPage() {
     mutationFn: (values: LoginValues) => loginUser(values.email, values.password),
     onSuccess: (result) => {
       queryClient.setQueryData(meQueryKey, result.user);
-      router.replace("/dashboard");
+      router.replace(resolveNextPath(window.location.search));
     },
     onError: (error) => setServerError(getErrorMessage(error)),
   });

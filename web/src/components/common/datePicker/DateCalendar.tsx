@@ -69,7 +69,7 @@ export function DateCalendar({
   const gridRef = useRef<HTMLDivElement | null>(null);
   const focusRequestedRef = useRef(true);
   const yellow = theme.palette.primary.main;
-  const mint = isDark ? tokens.colors.mint.dark : tokens.colors.mint.light;
+  const rangeTint = isDark ? "rgba(255, 210, 51, 0.32)" : "rgba(255, 225, 93, 0.42)";
   const subtle = isDark ? tokens.colors.subtle.dark : tokens.colors.subtle.light;
   const weeks = monthCalendarWeeks(month);
   const previousMonth = addMonthsToMonthStart(month, -1);
@@ -270,8 +270,8 @@ export function DateCalendar({
                       justifyContent: "center",
                       border: "2px solid transparent",
                       borderRadius: "8px",
-                      backgroundColor: isEndpoint ? yellow : isInRange ? mint : "transparent",
-                      color: isEndpoint || isInRange ? "#000000" : "text.primary",
+                      backgroundColor: isEndpoint ? yellow : isInRange ? rangeTint : "transparent",
+                      color: isEndpoint ? "#000000" : "text.primary",
                       borderColor: isToday && !isEndpoint ? "text.primary" : isEndpoint ? "#000000" : "transparent",
                       boxShadow: isEndpoint ? tokens.shadows.sm : "none",
                       fontWeight: isEndpoint || isToday ? 900 : 600,
@@ -279,7 +279,7 @@ export function DateCalendar({
                       cursor: isDisabled ? "not-allowed" : "pointer",
                       opacity: isDisabled ? 0.32 : 1,
                       transition: "background-color 100ms ease, transform 100ms ease",
-                      "&:hover:not(:disabled)": { backgroundColor: isEndpoint ? yellow : isInRange ? mint : subtle },
+                      "&:hover:not(:disabled)": { backgroundColor: isEndpoint ? yellow : isInRange ? rangeTint : subtle },
                       "&:active:not(:disabled)": {
                         transform: "translate(1px, 1px)",
                         boxShadow: "none",

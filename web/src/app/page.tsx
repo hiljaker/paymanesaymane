@@ -278,7 +278,7 @@ export default function LandingPage() {
               <Typography
                 variant="body1"
                 color="text.secondary"
-                sx={{ gridColumn: { xs: "1 / -1", md: "auto" }, pl: { xs: "56px", md: 0 }, maxWidth: 560 }}
+                sx={{ gridColumn: { xs: "1 / -1", md: "auto" }, maxWidth: 560 }}
               >
                 {item.body}
               </Typography>

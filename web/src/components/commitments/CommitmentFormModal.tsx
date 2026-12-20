@@ -292,7 +292,7 @@ export function CommitmentFormModal({
             disabled={frequency === "FIXED"}
             {...register("interval", { valueAsNumber: true })}
             error={Boolean(errors.interval)}
-            helperText={errors.interval?.message ?? (frequency === "FIXED" ? "Sekali selalu interval 1." : "1-120.")}
+            helperText={errors.interval?.message ?? (frequency === "FIXED" ? "Sekali selalu interval 1." : "Berapa kali per periode (1-120).")}
           />
         </Box>
         <Controller

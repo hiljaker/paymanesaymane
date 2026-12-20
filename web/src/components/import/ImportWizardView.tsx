@@ -53,6 +53,7 @@ import type {
   ImportPreviewRow,
   ImportUploadResponse,
 } from "@/types/api";
+import { currentLoginPath } from "@/lib/utils/authRedirect";
 
 type Step = 1 | 2 | 3 | 4;
 
@@ -142,7 +143,7 @@ export function ImportWizardView() {
   const me = useMe();
   useEffect(() => {
     if (me.isError && isUnauthorizedError(me.error)) {
-      router.replace("/auth/login");
+      router.replace(currentLoginPath());
     }
   }, [me.isError, me.error, router]);
 
@@ -376,7 +377,7 @@ export function ImportWizardView() {
           <Typography component="h1" variant="h2">
             Impor Mutasi CSV/XLSX
           </Typography>
-          <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5, maxWidth: 650 }}>
+          <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5, maxWidth: 520 }}>
             Unggah mutasi rekening, petakan kolom, pilih baris pengeluaran, lalu catat menjadi pengeluaran. File tidak
             disimpan permanen dan PDF tidak didukung. Butuh contoh? Unduh template di langkah unggah.
           </Typography>
@@ -422,7 +423,7 @@ export function ImportWizardView() {
               resetWizard();
             }}
             sx={{ minWidth: { xs: "100%", sm: 300 } }}
-            disabled={budgetsQuery.isLoading || pending}
+            disabled={budgetsQuery.isLoading || pending || step > 1}
             slotProps={{ select: { displayEmpty: true } }}
           >
             {budgets.length === 0 ? (
@@ -486,7 +487,11 @@ export function ImportWizardView() {
               File CSV atau XLSX, maksimal 5 MB dan 5.000 baris.
             </Typography>
             <Box component="details" sx={{ mb: 2, textAlign: "left", maxWidth: 520, mx: "auto" }}>
-              <Typography component="summary" variant="body2" sx={{ cursor: "pointer", fontWeight: 700 }}>
+              <Typography
+                component="summary"
+                variant="body2"
+                sx={{ cursor: "pointer", fontWeight: 700, py: 1.5, minHeight: 44 }}
+              >
                 Detail format file
               </Typography>
               <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
@@ -513,7 +518,7 @@ export function ImportWizardView() {
                 tone="ghost"
                 onClick={() =>
                   downloadBlob(
-                    new Blob(["Tanggal;Keterangan;Nominal\n21/12/2026;Makan siang;25000\n22/12/2026;Transport;15000\n"], {
+                    new Blob(["Tanggal;Keterangan;Nominal\n21/12/2026;Makan siang;-25000\n22/12/2026;Transport;-15000\n"], {
                       type: "text/csv;charset=utf-8",
                     }),
                     "contoh-mutasi.csv",
@@ -717,7 +722,92 @@ export function ImportWizardView() {
               {selectedRows.size} baris dipilih dari {allValidRows.length} baris valid.
             </Typography>
           </Box>
-          <Box sx={{ overflowX: "auto" }}>
+          <Box
+            sx={{
+              display: { xs: "flex", sm: "none" },
+              alignItems: "center",
+              gap: 1,
+              border: "2px solid",
+              borderColor: "text.primary",
+              borderRadius: "12px",
+              p: 0.5,
+            }}
+          >
+            <Checkbox
+              checked={allValidSelected}
+              disabled={pending || allValidRows.length === 0}
+              onChange={() => setSelectedRows(allValidSelected ? new Set() : new Set(allValidRows))}
+              slotProps={{ input: { "aria-label": "Pilih semua baris valid" } }}
+            />
+            <Typography variant="body2" sx={{ fontWeight: 700 }}>
+              Pilih semua baris valid
+            </Typography>
+          </Box>
+          <Box
+            component="ul"
+            aria-label="Daftar pratinjau baris impor"
+            sx={{ display: { xs: "grid", sm: "none" }, listStyle: "none", m: 0, p: 0, gap: 1.25 }}
+          >
+            {preview.rows.map((row) => {
+              const isSelected = selectedRows.has(row.rowNumber);
+              return (
+                <Box
+                  component="li"
+                  key={`${row.rowNumber}-${row.fingerprint}`}
+                  sx={{
+                    display: "grid",
+                    gap: 0.75,
+                    border: "2px solid",
+                    borderColor: "text.primary",
+                    borderRadius: "12px",
+                    p: 1,
+                    backgroundColor: isSelected ? "rgba(255, 225, 93, 0.18)" : "background.default",
+                  }}
+                >
+                  <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
+                    <Checkbox
+                      checked={isSelected}
+                      disabled={row.status !== "valid" || pending}
+                      onChange={() => toggleRow(row)}
+                      slotProps={{
+                        input: { "aria-label": `Pilih baris ${row.rowNumber} ${row.description}` },
+                      }}
+                    />
+                    <Typography variant="body2" sx={{ fontWeight: 800 }}>
+                      Baris {row.rowNumber}
+                    </Typography>
+                    <Box sx={{ ml: "auto" }}>
+                      <NeoBadge tone={rowStatusTone[row.status]}>{rowStatusLabel[row.status]}</NeoBadge>
+                    </Box>
+                  </Box>
+                  <Typography variant="body2" sx={{ fontWeight: 700 }}>
+                    {row.description || "—"}
+                  </Typography>
+                  <Box sx={{ display: "flex", justifyContent: "space-between", gap: 1, flexWrap: "wrap" }}>
+                    <Typography variant="body2" color="text.secondary">
+                      {row.date ? formatShortDate(row.date) : "Tanggal —"}
+                    </Typography>
+                    <Typography
+                      variant="body2"
+                      sx={{
+                        fontFamily: tokens.fonts.mono,
+                        fontWeight: 700,
+                        fontVariantNumeric: "tabular-nums",
+                      }}
+                    >
+                      {row.amount > 0 ? formatIDR(row.amount) : "—"}
+                    </Typography>
+                  </Box>
+                  {row.errorMessage ? (
+                    <Typography variant="body2" color="text.secondary" sx={{ fontWeight: 600 }}>
+                      {row.errorMessage}
+                    </Typography>
+                  ) : null}
+                </Box>
+              );
+            })}
+          </Box>
+          <Box sx={{ display: { xs: "none", sm: "block" }, overflowX: "auto" }}>
             <Box component="table" aria-label="Tabel pratinjau baris impor" sx={{ width: "100%", borderCollapse: "collapse", fontSize: "0.8rem" }}>
               <Box component="thead">
                 <Box component="tr">

@@ -60,16 +60,28 @@ describe("NeoDateRangePicker", () => {
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
   });
 
-  it("swaps when the second selected date is earlier", async () => {
+  it("updates the end date directly when Tanggal selesai is clicked", async () => {
     const user = userEvent.setup();
     const onChangeSpy = vi.fn();
     render(<Harness onChangeSpy={onChangeSpy} />);
 
     await user.click(screen.getByRole("button", { name: /Tanggal selesai/ }));
     await user.click(screen.getByRole("button", { name: formatLongDate("2026-12-18") }));
-    await user.click(screen.getByRole("button", { name: formatLongDate("2026-12-12") }));
 
-    expect(onChangeSpy).toHaveBeenCalledWith({ start: "2026-12-12", end: "2026-12-18" });
+    expect(onChangeSpy).toHaveBeenCalledWith({ start: "2026-12-10", end: "2026-12-18" });
+    expect(screen.getByTestId("range-value")).toHaveTextContent("2026-12-10|2026-12-18");
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+  });
+
+  it("normalizes when the chosen end date is earlier than the start", async () => {
+    const user = userEvent.setup();
+    const onChangeSpy = vi.fn();
+    render(<Harness onChangeSpy={onChangeSpy} />);
+
+    await user.click(screen.getByRole("button", { name: /Tanggal selesai/ }));
+    await user.click(screen.getByRole("button", { name: formatLongDate("2026-12-08") }));
+
+    expect(onChangeSpy).toHaveBeenCalledWith({ start: "2026-12-08", end: "2026-12-10" });
   });
 
   it("disables dates outside min and max", async () => {

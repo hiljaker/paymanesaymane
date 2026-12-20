@@ -41,7 +41,7 @@ export function Header() {
   const inactiveNavColor = theme.palette.text.primary;
   const queryClient = useQueryClient();
   const { data: user } = useMe();
-  const { mode, toggleMode } = useThemeStore();
+  const { mode, preference, toggleMode } = useThemeStore();
   const isClient = useIsClient();
   const [logoutError, setLogoutError] = useState<string | null>(null);
   const [accountMenuAnchor, setAccountMenuAnchor] = useState<HTMLElement | null>(null);
@@ -59,6 +59,18 @@ export function Header() {
 
   const activeMode = isClient ? mode : "light";
   const isAuthRoute = pathname.startsWith("/auth/");
+  const themeToggleTooltip =
+    preference === "system"
+      ? `Ikuti sistem (${activeMode === "dark" ? "gelap" : "terang"}) - klik untuk memilih mode eksplisit`
+      : activeMode === "dark"
+        ? "Mode terang"
+        : "Mode gelap";
+  const themeToggleLabel =
+    preference === "system"
+      ? `Saat ini ikuti sistem (${activeMode === "dark" ? "gelap" : "terang"}); pilih mode ${activeMode === "dark" ? "terang" : "gelap"}`
+      : activeMode === "dark"
+        ? "Ganti ke mode terang"
+        : "Ganti ke mode gelap";
 
   useEffect(() => {
     if (!user) {
@@ -153,7 +165,7 @@ export function Header() {
             component="nav"
             aria-label="Navigasi utama"
             sx={{
-              display: { xs: "none", sm: "flex" },
+              display: { xs: "none", md: "flex" },
               alignItems: "center",
               gap: 0.5,
               minWidth: 0,
@@ -209,12 +221,8 @@ export function Header() {
             </Button>
           ) : null}
 
-          <Tooltip title={activeMode === "dark" ? "Mode terang" : "Mode gelap"}>
-            <IconButton
-              size="small"
-              aria-label={activeMode === "dark" ? "Ganti ke mode terang" : "Ganti ke mode gelap"}
-              onClick={toggleMode}
-            >
+          <Tooltip title={themeToggleTooltip}>
+            <IconButton size="small" aria-label={themeToggleLabel} onClick={toggleMode}>
               {activeMode === "dark" ? (
                 <Brightness7Icon fontSize="small" />
               ) : (

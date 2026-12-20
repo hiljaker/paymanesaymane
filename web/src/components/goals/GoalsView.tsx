@@ -40,6 +40,7 @@ import {
 } from "@/lib/utils/format";
 import { tokens } from "@/theme/tokens";
 import type { Goal, GoalCreateInput } from "@/types/api";
+import { currentLoginPath } from "@/lib/utils/authRedirect";
 
 export function GoalsView() {
   const router = useRouter();
@@ -59,7 +60,7 @@ export function GoalsView() {
   const me = useMe();
   useEffect(() => {
     if (me.isError && isUnauthorizedError(me.error)) {
-      router.replace("/auth/login");
+      router.replace(currentLoginPath());
     }
   }, [me.isError, me.error, router]);
 

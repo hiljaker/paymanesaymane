@@ -26,7 +26,13 @@ import {
 } from "@/lib/api/notificationApi";
 import type { NotificationPreferences } from "@/types/api";
 
-const TIMEZONES = ["Asia/Jakarta", "Asia/Makassar", "Asia/Jayapura", "UTC"];
+const TIMEZONES = ["Asia/Jakarta", "Asia/Makassar", "Asia/Jayapura", "UTC"] as const;
+const TIMEZONE_LABELS: Record<string, string> = {
+  "Asia/Jakarta": "WIB - Jakarta (Asia/Jakarta)",
+  "Asia/Makassar": "WITA - Makassar (Asia/Makassar)",
+  "Asia/Jayapura": "WIT - Jayapura (Asia/Jayapura)",
+  UTC: "UTC",
+};
 
 function urlBase64ToUint8Array(value: string): Uint8Array<ArrayBuffer> {
   const padding = "=".repeat((4 - (value.length % 4)) % 4);
@@ -239,32 +245,64 @@ function PreferencesForm({ initial }: { initial: NotificationPreferences }) {
     }
   };
 
+  const anyReminderEnabled = dailyCloseEnabled || billReminderEnabled || weeklyRecapEnabled;
+
   return (
     <Box sx={{ display: "grid", gap: 2 }}>
       {saveError ? <Alert severity="error" role="alert">{saveError}</Alert> : null}
       {saveNotice ? <Alert severity="success" role="status">{saveNotice}</Alert> : null}
       <Box sx={{ display: "grid", gap: 1 }}>
+        <Typography component="h3" variant="h4" sx={{ fontSize: "1rem" }}>
+          Jadwal pengingat
+        </Typography>
         <FormControlLabel control={<Checkbox checked={dailyCloseEnabled} onChange={(event) => setDailyCloseEnabled(event.target.checked)} />} label="Pengingat Tutup Buku harian" />
-        <TextField label="Jam pengingat Tutup Buku" type="time" value={dailyCloseTime} onChange={(event) => setDailyCloseTime(event.target.value)} sx={{ maxWidth: 240 }} />
+        {dailyCloseEnabled ? (
+          <TextField label="Jam pengingat Tutup Buku" type="time" value={dailyCloseTime} onChange={(event) => setDailyCloseTime(event.target.value)} sx={{ maxWidth: 240 }} />
+        ) : null}
         <FormControlLabel control={<Checkbox checked={billReminderEnabled} onChange={(event) => setBillReminderEnabled(event.target.checked)} />} label="Pengingat tagihan berulang" />
-        <TextField label="Pengingat tagihan H-berapa (hari)" type="number" slotProps={{ htmlInput: { min: 1, max: 7 } }} value={billReminderDays} onChange={(event) => setBillReminderDays(event.target.value)} helperText="1-7 hari sebelum jatuh tempo." sx={{ maxWidth: 240 }} />
+        {billReminderEnabled ? (
+          <TextField
+            label="Ingatkan berapa hari sebelum jatuh tempo"
+            type="number"
+            slotProps={{ htmlInput: { min: 1, max: 7 } }}
+            value={billReminderDays}
+            onChange={(event) => setBillReminderDays(event.target.value)}
+            helperText="1-7 hari sebelum jatuh tempo."
+            sx={{ maxWidth: 300 }}
+          />
+        ) : null}
         <FormControlLabel control={<Checkbox checked={weeklyRecapEnabled} onChange={(event) => setWeeklyRecapEnabled(event.target.checked)} />} label="Rapor mingguan (Senin pagi)" />
       </Box>
-      <Box sx={{ display: "grid", gridTemplateColumns: { xs: "minmax(0, 1fr)", sm: "repeat(3, minmax(0, 1fr))" }, gap: 2 }}>
-        <TextField label="Jam tenang mulai" type="time" value={quietHoursStart} onChange={(event) => setQuietHoursStart(event.target.value)} />
-        <TextField label="Jam tenang selesai" type="time" value={quietHoursEnd} onChange={(event) => setQuietHoursEnd(event.target.value)} />
-        <TextField select label="Zona waktu" value={timezone} onChange={(event) => setTimezone(event.target.value)}>
-          {Array.from(new Set([...TIMEZONES, initial.timezone])).map((zone) => (
-            <MenuItem key={zone} value={zone}>{zone}</MenuItem>
-          ))}
-        </TextField>
-      </Box>
+      {anyReminderEnabled ? (
+        <Box sx={{ display: "grid", gridTemplateColumns: { xs: "minmax(0, 1fr)", sm: "repeat(3, minmax(0, 1fr))" }, gap: 2 }}>
+          <TextField label="Jam tenang mulai" type="time" value={quietHoursStart} onChange={(event) => setQuietHoursStart(event.target.value)} />
+          <TextField label="Jam tenang selesai" type="time" value={quietHoursEnd} onChange={(event) => setQuietHoursEnd(event.target.value)} />
+          <TextField
+            select
+            label="Zona waktu"
+            value={timezone}
+            onChange={(event) => setTimezone(event.target.value)}
+            helperText="Dipakai untuk jadwal pengingat dan jam tenang."
+          >
+            {Array.from(new Set([...TIMEZONES, initial.timezone])).map((zone) => (
+              <MenuItem key={zone} value={zone}>{TIMEZONE_LABELS[zone] ?? zone}</MenuItem>
+            ))}
+          </TextField>
+        </Box>
+      ) : (
+        <Typography variant="body2" color="text.secondary">
+          Aktifkan minimal satu pengingat untuk mengatur jam tenang dan zona waktu.
+        </Typography>
+      )}
       <Box>
         <NeoButton onClick={() => void savePreferences()} disabled={saving}>
           {saving ? "Menyimpan..." : "Simpan Preferensi Notifikasi"}
         </NeoButton>
       </Box>
       <Box sx={{ borderTop: "2px dashed", borderColor: "text.primary", pt: 2, display: "grid", gap: 1.5 }}>
+        <Typography component="h3" variant="h4" sx={{ fontSize: "1rem" }}>
+          Notifikasi perangkat ini
+        </Typography>
         <Typography variant="body2" sx={{ fontWeight: 800 }}>
           Perangkat ini:{" "}
           {deviceStatus === "checking"

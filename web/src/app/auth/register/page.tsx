@@ -22,6 +22,7 @@ import { NeoPasswordField } from "@/components/common/NeoPasswordField";
 import { loginUser, registerUser } from "@/lib/api/authApi";
 import { getErrorMessage } from "@/lib/api/client";
 import { meQueryKey } from "@/lib/hooks/useMe";
+import { resolveNextPath } from "@/lib/utils/authRedirect";
 
 const registerSchema = z
   .object({
@@ -61,7 +62,7 @@ export default function RegisterPage() {
     },
     onSuccess: (result) => {
       queryClient.setQueryData(meQueryKey, result.user);
-      router.replace("/dashboard");
+      router.replace(resolveNextPath(window.location.search));
     },
     onError: (error) => setServerError(getErrorMessage(error)),
   });

@@ -69,6 +69,7 @@ export function NeoDateRangePicker({
   const [activeDate, setActiveDate] = useState(() => todayLocalDate());
   const [draftStart, setDraftStart] = useState("");
   const [draftEnd, setDraftEnd] = useState("");
+  const [activeField, setActiveField] = useState<"start" | "end">("start");
   const [hoverDate, setHoverDate] = useState<string | null>(null);
 
   const committedStart = isISODate(value.start) ? value.start : "";
@@ -114,27 +115,43 @@ export function NeoDateRangePicker({
     return () => window.removeEventListener("keydown", handleEscape, true);
   }, [open, isCompact, closePicker]);
 
-  const openPicker = () => {
+  const openPicker = (field: "start" | "end") => {
     if (disabled) {
       return;
     }
     const today = clampDateToBounds(todayLocalDate(), min, max);
-    const preferred = isISODate(value.start)
-      ? value.start
-      : isISODate(value.end)
-        ? value.end
-        : today;
+    const preferred =
+      field === "end" && isISODate(value.start)
+        ? value.start
+        : isISODate(value.start)
+          ? value.start
+          : isISODate(value.end)
+            ? value.end
+            : today;
     const firstActive = clampDateToBounds(preferred, min, max);
     setViewMonth(monthStart(firstActive));
     setActiveDate(firstActive);
+    setActiveField(field);
     setDraftStart(committedStart);
-    setDraftEnd(committedEnd);
+    setDraftEnd(field === "end" ? "" : committedEnd);
     setHoverDate(null);
     setOpen(true);
   };
 
   const handleSelect = (iso: string) => {
+    if (activeField === "end" && draftStart) {
+      const next = normalizeDateRange(draftStart, iso, min, max);
+      if (!next) {
+        return;
+      }
+      onChange(next);
+      setDraftStart(next.start);
+      setDraftEnd(next.end);
+      closePicker();
+      return;
+    }
     if (!draftStart || draftEnd) {
+      setActiveField("start");
       setDraftStart(iso);
       setDraftEnd("");
       setHoverDate(null);
@@ -221,11 +238,13 @@ export function NeoDateRangePicker({
         color="text.secondary"
         sx={{ fontWeight: 700, fontSize: "0.78rem", mb: { xs: 0.5, sm: 1 } }}
       >
-        {draftStart && !draftEnd
+        {activeField === "end" && draftStart
           ? "Pilih tanggal akhir."
-          : draftStart && draftEnd
-            ? "Rentang dipilih."
-            : "Pilih tanggal mulai."}
+          : draftStart && !draftEnd
+            ? "Pilih tanggal akhir."
+            : draftStart && draftEnd
+              ? "Rentang dipilih."
+              : "Pilih tanggal mulai."}
       </Typography>
       <DateCalendar
         month={viewMonth}
@@ -278,7 +297,7 @@ export function NeoDateRangePicker({
           label={labelStart}
           value={draftStart && open ? draftStart : committedStart}
           placeholder="Pilih tanggal"
-          onClick={openPicker}
+          onClick={() => openPicker("start")}
           disabled={disabled}
           error={error}
           required={required}
@@ -290,7 +309,7 @@ export function NeoDateRangePicker({
           label={labelEnd}
           value={open ? draftEnd : committedEnd}
           placeholder="Pilih tanggal"
-          onClick={openPicker}
+          onClick={() => openPicker("end")}
           disabled={disabled}
           error={error}
           required={required}

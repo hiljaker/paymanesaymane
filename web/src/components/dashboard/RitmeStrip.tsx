@@ -82,7 +82,7 @@ export function RitmeStrip({ week, referenceDate }: RitmeStripProps) {
         borderRadius: "16px",
         boxShadow: tokens.shadows.lg,
         backgroundColor: "background.paper",
-        p: 2.5,
+        p: { xs: 1.5, sm: 2.5 },
         height: "100%",
         display: "flex",
         flexDirection: "column",
@@ -109,10 +109,8 @@ export function RitmeStrip({ week, referenceDate }: RitmeStripProps) {
           m: 0,
           p: 0,
           display: "grid",
-          gridTemplateColumns: { xs: "repeat(7, minmax(44px, 1fr))", sm: "repeat(7, minmax(0, 1fr))" },
+          gridTemplateColumns: "repeat(7, minmax(0, 1fr))",
           gap: { xs: 0.25, sm: 0.75 },
-          overflowX: "auto",
-          pb: 0.5,
         }}
       >
         {week.days.map((day) => {
@@ -127,14 +125,14 @@ export function RitmeStrip({ week, referenceDate }: RitmeStripProps) {
               title={state.label}
               className={!day.isEligible ? "hatch" : undefined}
               sx={{
-                border: isToday ? "2.5px solid #000000" : "2px solid",
-                borderColor: isToday ? "#000000" : "text.primary",
+                border: isToday ? "2.5px solid" : "2px solid",
+                borderColor: "text.primary",
                 borderRadius: "10px",
                 backgroundColor: isTransparent ? "transparent" : state.background,
                 color: isTransparent ? "text.primary" : state.color,
                 boxShadow: isToday ? tokens.shadows.sm : "none",
                 minHeight: 64,
-                px: { xs: 0.25, sm: 0.5 },
+                px: { xs: 0, sm: 0.5 },
                 py: 0.5,
                 display: "flex",
                 flexDirection: "column",
@@ -144,18 +142,18 @@ export function RitmeStrip({ week, referenceDate }: RitmeStripProps) {
                 textAlign: "center",
               }}
             >
-              <Typography component="span" sx={{ fontSize: "0.72rem", fontWeight: 800, lineHeight: 1.15 }}>
+              <Typography component="span" sx={{ fontSize: { xs: "0.69rem", sm: "0.72rem" }, fontWeight: 800, lineHeight: 1.15 }}>
                 {formatShortDate(day.date).split(",")[0]}
               </Typography>
               <Typography
                 component="span"
-                sx={{ fontFamily: tokens.fonts.mono, fontSize: "0.72rem", fontWeight: 700, lineHeight: 1.15, fontVariantNumeric: "tabular-nums" }}
+                sx={{ fontFamily: tokens.fonts.mono, fontSize: { xs: "0.69rem", sm: "0.72rem" }, fontWeight: 700, lineHeight: 1.15, fontVariantNumeric: "tabular-nums" }}
               >
                 {day.date.slice(8)}
               </Typography>
               <Typography
                 component="span"
-                sx={{ fontSize: "0.72rem", fontWeight: 800, lineHeight: 1.15, whiteSpace: "nowrap" }}
+                sx={{ fontSize: { xs: "0.69rem", sm: "0.72rem" }, fontWeight: 800, lineHeight: 1.15, whiteSpace: "nowrap" }}
               >
                 {state.shortLabel}
               </Typography>

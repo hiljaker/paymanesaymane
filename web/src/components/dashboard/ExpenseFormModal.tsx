@@ -284,7 +284,7 @@ export function ExpenseFormModal({
             }}
           >
             <Typography variant="body2" color="text.secondary">
-              Draft sebelumnya dipulihkan.
+              Draf sebelumnya dipulihkan.
             </Typography>
             <NeoButton
               type="button"
@@ -297,7 +297,7 @@ export function ExpenseFormModal({
                 reset({ amount: undefined, occurredOn: referenceDate, category: "Food", note: "" });
               }}
             >
-              Buang draft
+              Buang draf
             </NeoButton>
           </Box>
         ) : null}

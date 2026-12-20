@@ -33,13 +33,13 @@ export function MobileBottomNav() {
     <>
     <Box
       aria-hidden="true"
-      sx={{ display: { xs: "block", sm: "none" }, height: "calc(72px + env(safe-area-inset-bottom))" }}
+      sx={{ display: { xs: "block", md: "none" }, height: "calc(72px + env(safe-area-inset-bottom))" }}
     />
     <Box
       component="nav"
       aria-label="Navigasi utama mobile"
       sx={{
-        display: { xs: "flex", sm: "none" },
+        display: { xs: "flex", md: "none" },
         position: "fixed",
         inset: "auto 0 0 0",
         zIndex: 1090,

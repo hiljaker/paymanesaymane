@@ -65,7 +65,7 @@ export function ExpenseImpactDialog({
             key={row.label}
             sx={{
               display: "grid",
-              gridTemplateColumns: { xs: "1fr", sm: "1.1fr 1fr 1fr" },
+              gridTemplateColumns: { xs: "1fr", sm: "0.9fr 1.05fr 1.05fr" },
               gap: 1,
               alignItems: "center",
               border: "2px solid",
@@ -80,11 +80,26 @@ export function ExpenseImpactDialog({
             </Typography>
             <Typography
               component="dd"
-              sx={{ m: 0, fontFamily: tokens.fonts.mono, fontSize: "0.85rem", color: "text.secondary" }}
+              sx={{
+                m: 0,
+                fontFamily: tokens.fonts.mono,
+                fontSize: { xs: "0.85rem", sm: "0.78rem" },
+                color: "text.secondary",
+                whiteSpace: "nowrap",
+              }}
             >
               Sebelum: {formatIDR(row.before)}
             </Typography>
-            <Typography component="dd" sx={{ m: 0, fontFamily: tokens.fonts.mono, fontSize: "0.9rem", fontWeight: 700 }}>
+            <Typography
+              component="dd"
+              sx={{
+                m: 0,
+                fontFamily: tokens.fonts.mono,
+                fontSize: { xs: "0.9rem", sm: "0.82rem" },
+                fontWeight: 700,
+                whiteSpace: "nowrap",
+              }}
+            >
               Sesudah: {formatIDR(row.after)}
             </Typography>
           </Box>
