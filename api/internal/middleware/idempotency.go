@@ -9,6 +9,7 @@ import (
 	"log/slog"
 	"net/http"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/gin-gonic/gin"
@@ -47,6 +48,15 @@ func (w *idempotencyWriter) WriteString(value string) (int, error) {
 	return w.ResponseWriter.WriteString(value)
 }
 
+var idempotencyLocks sync.Map
+
+func lockIdempotencyKey(key string) func() {
+	value, _ := idempotencyLocks.LoadOrStore(key, &sync.Mutex{})
+	mutex := value.(*sync.Mutex)
+	mutex.Lock()
+	return mutex.Unlock
+}
+
 // Idempotency menyimpan respons sukses/4xx untuk Idempotency-Key per user+endpoint.
 // Replay dengan payload sama mengembalikan respons tersimpan; payload berbeda ditolak 409.
 func Idempotency(store *repository.Store) gin.HandlerFunc {
@@ -81,6 +91,8 @@ func Idempotency(store *repository.Store) gin.HandlerFunc {
 		}
 		sum := sha256.Sum256([]byte(endpoint + "\n" + c.Request.URL.RequestURI() + "\n" + string(body)))
 		requestHash := hex.EncodeToString(sum[:])
+		unlock := lockIdempotencyKey(principal.User.ID.String() + "|" + endpoint + "|" + key)
+		defer unlock()
 
 		existing, err := store.GetIdempotencyRecord(c.Request.Context(), principal.User.ID, endpoint, key)
 		if err == nil {
