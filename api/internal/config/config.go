@@ -40,6 +40,10 @@ type Config struct {
 	AppBaseURL             string
 	ResendAPIKey           string
 	EmailFrom              string
+	VAPIDPublicKey         string
+	VAPIDPrivateKey        string
+	VAPIDSubject           string
+	RunWorker              bool
 	AutoMigrate            bool
 }
 
@@ -77,6 +81,14 @@ func Load() (Config, error) {
 	if sessionTTL <= 0 {
 		return Config{}, errors.New("SESSION_TTL harus lebih dari 0")
 	}
+
+	vapidPublicKey := strings.TrimSpace(os.Getenv("VAPID_PUBLIC_KEY"))
+	vapidPrivateKey := strings.TrimSpace(os.Getenv("VAPID_PRIVATE_KEY"))
+	vapidSubject := strings.TrimSpace(os.Getenv("VAPID_SUBJECT"))
+	if vapidSubject == "" {
+		vapidSubject = "mailto:admin@example.com"
+	}
+	runWorker := strings.EqualFold(strings.TrimSpace(os.Getenv("RUN_WORKER")), "true")
 
 	allowedOrigins := splitList(os.Getenv("ALLOWED_ORIGINS"))
 	if len(allowedOrigins) == 0 {
@@ -154,6 +166,10 @@ func Load() (Config, error) {
 		AppBaseURL:             strings.TrimRight(envOrDefault("APP_BASE_URL", "http://localhost:3000"), "/"),
 		ResendAPIKey:           strings.TrimSpace(os.Getenv("RESEND_API_KEY")),
 		EmailFrom:              emailFrom,
+		VAPIDPublicKey:         vapidPublicKey,
+		VAPIDPrivateKey:        vapidPrivateKey,
+		VAPIDSubject:           vapidSubject,
+		RunWorker:              runWorker,
 		AutoMigrate:            boolEnv("AUTO_MIGRATE", true),
 	}, nil
 }

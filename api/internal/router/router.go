@@ -17,6 +17,7 @@ import (
 	"github.com/hiljaker/paymanesaymane/api/internal/pkg/httpapi"
 	"github.com/hiljaker/paymanesaymane/api/internal/platform/mailer"
 	"github.com/hiljaker/paymanesaymane/api/internal/platform/observability"
+	"github.com/hiljaker/paymanesaymane/api/internal/platform/push"
 	"github.com/hiljaker/paymanesaymane/api/internal/repository"
 	"github.com/hiljaker/paymanesaymane/api/internal/service"
 )
@@ -102,6 +103,8 @@ func New(
 	commitmentService := service.NewCommitmentService(store)
 	goalService := service.NewGoalService(store)
 	importService := service.NewImportService(store)
+	pushSender := push.NewWebPushSender(cfg.VAPIDPublicKey, cfg.VAPIDPrivateKey, cfg.VAPIDSubject)
+	notificationService := service.NewNotificationService(store, pushSender)
 
 	authHandler := handler.NewAuthHandler(authService, cfg)
 	budgetHandler := handler.NewBudgetHandler(budgetService)
@@ -111,6 +114,7 @@ func New(
 	commitmentHandler := handler.NewCommitmentHandler(commitmentService)
 	goalHandler := handler.NewGoalHandler(goalService)
 	importHandler := handler.NewImportHandler(importService, cfg.ImportMaxBytes)
+	notificationHandler := handler.NewNotificationHandler(notificationService)
 
 	limiter := middleware.NewRateLimiter()
 	authRateLimit := middleware.RateLimit(limiter, cfg.AuthRateLimitPerMinute, middleware.ClientIPKey)
@@ -124,6 +128,7 @@ func New(
 
 	protected := v1.Group("")
 	protected.Use(middleware.SessionAuth(authService))
+	idempotency := middleware.Idempotency(store)
 	protected.POST("/auth/logout", authHandler.Logout)
 	protected.POST("/auth/change-password", authHandler.ChangePassword)
 	protected.GET("/me", authHandler.Me)
@@ -141,12 +146,12 @@ func New(
 	protected.POST("/budgets/:budgetId/preview", budgetHandler.Preview)
 
 	protected.GET("/budgets/:budgetId/expenses", expenseHandler.List)
-	protected.POST("/budgets/:budgetId/expenses", expenseHandler.Create)
-	protected.PATCH("/expenses/:expenseId", expenseHandler.Update)
-	protected.DELETE("/expenses/:expenseId", expenseHandler.Delete)
+	protected.POST("/budgets/:budgetId/expenses", idempotency, expenseHandler.Create)
+	protected.PATCH("/expenses/:expenseId", idempotency, expenseHandler.Update)
+	protected.DELETE("/expenses/:expenseId", idempotency, expenseHandler.Delete)
 
-	protected.POST("/day-closures", rhythmHandler.CreateClosure)
-	protected.DELETE("/day-closures/:date", rhythmHandler.DeleteClosure)
+	protected.POST("/day-closures", idempotency, rhythmHandler.CreateClosure)
+	protected.DELETE("/day-closures/:date", idempotency, rhythmHandler.DeleteClosure)
 	protected.GET("/progress", rhythmHandler.Progress)
 
 	protected.GET("/planned-items", commitmentHandler.ListItems)
@@ -154,9 +159,9 @@ func New(
 	protected.GET("/planned-items/occurrences", commitmentHandler.ListOccurrences)
 	protected.PATCH("/planned-items/:itemId", commitmentHandler.UpdateItem)
 	protected.DELETE("/planned-items/:itemId", commitmentHandler.DeleteItem)
-	protected.POST("/planned-items/:itemId/occurrences/:date/pay", commitmentHandler.Pay)
-	protected.POST("/planned-items/:itemId/occurrences/:date/skip", commitmentHandler.Skip)
-	protected.DELETE("/planned-items/:itemId/occurrences/:date/skip", commitmentHandler.Unskip)
+	protected.POST("/planned-items/:itemId/occurrences/:date/pay", idempotency, commitmentHandler.Pay)
+	protected.POST("/planned-items/:itemId/occurrences/:date/skip", idempotency, commitmentHandler.Skip)
+	protected.DELETE("/planned-items/:itemId/occurrences/:date/skip", idempotency, commitmentHandler.Unskip)
 
 	protected.GET("/goals", goalHandler.List)
 	protected.POST("/goals", goalHandler.Create)
@@ -171,6 +176,13 @@ func New(
 	protected.POST("/imports/:importId/preview", importHandler.Preview)
 	protected.POST("/imports/:importId/commit", importHandler.Commit)
 	protected.POST("/imports/:importId/undo", importHandler.Undo)
+
+	protected.POST("/push/subscriptions", notificationHandler.Subscribe)
+	protected.DELETE("/push/subscriptions/:subscriptionId", notificationHandler.Unsubscribe)
+	protected.POST("/push/test", notificationHandler.Test)
+	protected.GET("/push/vapid-public-key", notificationHandler.VAPIDPublicKey)
+	protected.GET("/notification-preferences", notificationHandler.GetPreferences)
+	protected.PUT("/notification-preferences", notificationHandler.UpdatePreferences)
 
 	return engine, nil
 }
