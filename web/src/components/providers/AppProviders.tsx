@@ -12,6 +12,7 @@ import Link from "@mui/material/Link";
 import Typography from "@mui/material/Typography";
 
 import { Header } from "@/components/layout/Header";
+import { OfflineSyncBridge } from "@/components/offline/OfflineSyncBridge";
 import { ServiceWorkerRegister } from "@/components/pwa/ServiceWorkerRegister";
 import { ThemeRegistry } from "@/theme/ThemeRegistry";
 
@@ -40,6 +41,7 @@ export function AppProviders({ children }: AppProvidersProps) {
           Lewati ke konten utama
         </a>
         <Header />
+        <OfflineSyncBridge />
         {children}
         <Box
           component="footer"

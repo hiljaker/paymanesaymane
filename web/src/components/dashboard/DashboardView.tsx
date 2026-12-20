@@ -39,12 +39,13 @@ import {
   updateBudget,
 } from "@/lib/api/budgetApi";
 import { getErrorMessage } from "@/lib/api/client";
-import { createExpense, deleteExpense, listExpenses, updateExpense } from "@/lib/api/expenseApi";
-import { createDayClosure, deleteDayClosure, getProgress } from "@/lib/api/rhythmApi";
+import { listExpenses } from "@/lib/api/expenseApi";
+import { getProgress } from "@/lib/api/rhythmApi";
 import { useIsClient } from "@/lib/hooks/useIsClient";
 import { isUnauthorizedError, useMe } from "@/lib/hooks/useMe";
-import { formatLongDate, todayLocalDate } from "@/lib/utils/format";
-import type { Budget, BudgetCreateInput, Expense, ExpenseCreateInput, ExpenseImpact } from "@/types/api";
+import { sendOrQueueMutation } from "@/lib/offline/queueStore";
+import { formatIDR, formatLongDate, todayLocalDate } from "@/lib/utils/format";
+import type { Budget, BudgetCreateInput, Expense, ExpenseCreateInput, ExpenseImpact, ExpenseMutation } from "@/types/api";
 
 const SELECTED_BUDGET_KEY = "pmsm_selected_budget";
 
@@ -200,17 +201,37 @@ export function DashboardView() {
   const closureMutation = useMutation({
     mutationFn: async (action: "close" | "undo") => {
       if (action === "close") {
-        await createDayClosure(today ?? "", today ?? "");
-        return;
+        const result = await sendOrQueueMutation<{ date: string }>({
+          kind: "closure.create",
+          method: "POST",
+          url: "/api/v1/day-closures",
+          body: { date: today ?? "", referenceDate: today ?? "" },
+          label: `Tutup Buku ${today ?? ""}`,
+        });
+        return { queued: result.queued };
       }
-      await deleteDayClosure(today ?? "");
+      const result = await sendOrQueueMutation<never>({
+        kind: "closure.delete",
+        method: "DELETE",
+        url: `/api/v1/day-closures/${today ?? ""}`,
+        label: `Buka lagi Tutup Buku ${today ?? ""}`,
+      });
+      return { queued: result.queued };
     },
-    onSuccess: async (_, action) => {
-      setLiveMessage(
-        action === "close"
-          ? "Tutup Buku berhasil. Hari ini sudah ditandai ditinjau."
-          : "Tutup Buku dibuka lagi. Hari ini belum ditandai ditinjau.",
-      );
+    onSuccess: async (result, action) => {
+      if (result.queued) {
+        setLiveMessage(
+          action === "close"
+            ? "Offline: Tutup Buku masuk antrean dan akan dikirim saat online."
+            : "Offline: buka Tutup Buku masuk antrean dan akan dikirim saat online.",
+        );
+      } else {
+        setLiveMessage(
+          action === "close"
+            ? "Tutup Buku berhasil. Hari ini sudah ditandai ditinjau."
+            : "Tutup Buku dibuka lagi. Hari ini belum ditandai ditinjau.",
+        );
+      }
       await queryClient.invalidateQueries({ queryKey: ["progress"] });
     },
     onError: (error) => setActionError(getErrorMessage(error)),
@@ -234,13 +255,31 @@ export function DashboardView() {
       throw new Error("Pilih anggaran terlebih dahulu.");
     }
     const editing = expenseForm.expense;
-    const result = editing
-      ? await updateExpense(editing.id, input)
-      : await createExpense(activeBudgetId, input);
+    const outcome = editing
+      ? await sendOrQueueMutation<ExpenseMutation>({
+          kind: "expense.update",
+          method: "PATCH",
+          url: `/api/v1/expenses/${editing.id}`,
+          body: input,
+          label: `Ubah pengeluaran ${editing.note || editing.category}`,
+        })
+      : await sendOrQueueMutation<ExpenseMutation>({
+          kind: "expense.create",
+          method: "POST",
+          url: `/api/v1/budgets/${activeBudgetId}/expenses`,
+          body: input,
+          label: `Catat pengeluaran ${formatIDR(input.amount)}`,
+        });
+    if (outcome.queued) {
+      setExpenseForm({ open: false, expense: null });
+      setLiveMessage("Offline: pengeluaran masuk antrean dan akan dikirim saat online.");
+      return;
+    }
+    const result = outcome.data;
     await invalidateBudgetData();
     setExpenseForm({ open: false, expense: null });
     setLiveMessage(editing ? "Perubahan pengeluaran tersimpan." : "Pengeluaran tersimpan.");
-    if (result.impact) {
+    if (result?.impact) {
       setImpact(result.impact);
     }
   };
@@ -251,12 +290,25 @@ export function DashboardView() {
     }
     setActionError(null);
     try {
-      const result = await deleteExpense(deletingExpense.id, today);
+      if (deletingExpense.budgetId !== activeBudgetId) {
+        setDeletingExpense(null);
+        return;
+      }
+      const outcome = await sendOrQueueMutation<ExpenseMutation>({
+        kind: "expense.delete",
+        method: "DELETE",
+        url: `/api/v1/expenses/${deletingExpense.id}?date=${today}`,
+        label: `Hapus pengeluaran ${deletingExpense.note || deletingExpense.category}`,
+      });
       await invalidateBudgetData();
       setDeletingExpense(null);
-      setLiveMessage("Pengeluaran dihapus dan jatah dihitung ulang.");
-      if (result.impact) {
-        setImpact(result.impact);
+      if (outcome.queued) {
+        setLiveMessage("Offline: hapus pengeluaran masuk antrean dan akan dikirim saat online.");
+      } else {
+        setLiveMessage("Pengeluaran dihapus dan jatah dihitung ulang.");
+        if (outcome.data?.impact) {
+          setImpact(outcome.data.impact);
+        }
       }
     } catch (error) {
       setActionError(getErrorMessage(error));

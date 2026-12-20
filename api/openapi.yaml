@@ -31,6 +31,8 @@ tags:
     description: Goals / sinking funds dan setoran.
   - name: Imports
     description: Impor mutasi CSV/XLSX menjadi pengeluaran.
+  - name: Notifications
+    description: Web Push subscription dan preferensi reminder.
 
 paths:
   /healthz:
@@ -1382,6 +1384,156 @@ paths:
         "409":
           $ref: "#/components/responses/Conflict"
 
+  /api/v1/push/subscriptions:
+    post:
+      tags: [Notifications]
+      operationId: subscribePush
+      summary: Simpan/refresh subscription Web Push milik pengguna
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PushSubscribeRequest"
+      responses:
+        "201":
+          description: Subscription aktif
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: "#/components/schemas/PushSubscription"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/ForbiddenOrigin"
+
+  /api/v1/push/subscriptions/{subscriptionId}:
+    parameters:
+      - $ref: "#/components/parameters/SubscriptionId"
+    delete:
+      tags: [Notifications]
+      operationId: unsubscribePush
+      summary: Nonaktifkan subscription push
+      responses:
+        "204":
+          description: Subscription dinonaktifkan
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/ForbiddenOrigin"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /api/v1/push/test:
+    post:
+      tags: [Notifications]
+      operationId: sendTestPush
+      summary: Kirim notifikasi uji ke semua subscription aktif
+      responses:
+        "200":
+          description: Hasil pengiriman
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: "#/components/schemas/PushTestResult"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/ForbiddenOrigin"
+        "502":
+          description: Pengiriman ke semua subscription gagal
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "503":
+          description: Web Push belum dikonfigurasi
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+
+  /api/v1/push/vapid-public-key:
+    get:
+      tags: [Notifications]
+      operationId: getVapidPublicKey
+      summary: Ambil VAPID public key untuk pushManager.subscribe
+      responses:
+        "200":
+          description: Public key VAPID
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: object
+                    required: [publicKey]
+                    properties:
+                      publicKey:
+                        type: string
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+  /api/v1/notification-preferences:
+    get:
+      tags: [Notifications]
+      operationId: getNotificationPreferences
+      summary: Ambil preferensi notifikasi (default bila belum disimpan)
+      responses:
+        "200":
+          description: Preferensi notifikasi
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: "#/components/schemas/NotificationPreferences"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+    put:
+      tags: [Notifications]
+      operationId: updateNotificationPreferences
+      summary: Simpan preferensi notifikasi
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NotificationPreferences"
+      responses:
+        "200":
+          description: Preferensi tersimpan
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: "#/components/schemas/NotificationPreferences"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/ForbiddenOrigin"
+
 components:
   securitySchemes:
     cookieAuth:
@@ -1434,6 +1586,13 @@ components:
         type: string
     ImportId:
       name: importId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    SubscriptionId:
+      name: subscriptionId
       in: path
       required: true
       schema:
@@ -2567,3 +2726,79 @@ components:
           type: string
         deletedCount:
           type: integer
+
+    PushSubscribeRequest:
+      type: object
+      additionalProperties: false
+      required: [endpoint, keys]
+      properties:
+        endpoint:
+          type: string
+        keys:
+          type: object
+          additionalProperties: false
+          required: [p256dh, auth]
+          properties:
+            p256dh:
+              type: string
+            auth:
+              type: string
+        userAgent:
+          type: string
+
+    PushSubscription:
+      type: object
+      required: [id, endpoint, active, createdAt, updatedAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        endpoint:
+          type: string
+        active:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+
+    PushTestResult:
+      type: object
+      required: [sent, failed]
+      properties:
+        sent:
+          type: integer
+        failed:
+          type: integer
+
+    NotificationPreferences:
+      type: object
+      additionalProperties: false
+      required: [dailyCloseEnabled, dailyCloseTime, billReminderEnabled, billReminderDays, weeklyRecapEnabled, quietHoursStart, quietHoursEnd, timezone]
+      properties:
+        dailyCloseEnabled:
+          type: boolean
+        dailyCloseTime:
+          type: string
+          pattern: "^[0-2][0-9]:[0-5][0-9]$"
+        billReminderEnabled:
+          type: boolean
+        billReminderDays:
+          type: integer
+          minimum: 1
+          maximum: 7
+        weeklyRecapEnabled:
+          type: boolean
+        quietHoursStart:
+          type: string
+          pattern: "^[0-2][0-9]:[0-5][0-9]$"
+        quietHoursEnd:
+          type: string
+          pattern: "^[0-2][0-9]:[0-5][0-9]$"
+        timezone:
+          type: string
+        updatedAt:
+          type: string
+          format: date-time
