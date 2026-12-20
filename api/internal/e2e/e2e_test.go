@@ -450,3 +450,85 @@ func TestImportFlowAgainstLiveAPI(t *testing.T) {
 	}
 	call(t, client, http.MethodDelete, base+"/api/v1/me", map[string]string{"password": password}, http.StatusNoContent)
 }
+
+func TestReliabilityFlowAgainstLiveAPI(t *testing.T) {
+	base := baseURL(t)
+	client := newClient(t)
+	email := "e2e-reliability-" + uuid.NewString() + "@example.test"
+	password := "password-e2e-123"
+	call(t, client, http.MethodPost, base+"/api/v1/auth/register", map[string]string{
+		"email": email, "password": password,
+	}, http.StatusCreated)
+	call(t, client, http.MethodPost, base+"/api/v1/auth/login", map[string]string{
+		"email": email, "password": password,
+	}, http.StatusOK)
+	budgetBody := call(t, client, http.MethodPost, base+"/api/v1/budgets", map[string]any{
+		"name": "E2E Reliability", "amount": 100000, "startDate": "2026-12-21", "endDate": "2026-12-23",
+		"activeDays": map[string]any{"type": "EVERY_DAY"}, "allocationMode": "CARRY_FORWARD",
+	}, http.StatusCreated)
+	var budget struct {
+		Data struct {
+			ID string `json:"id"`
+		} `json:"data"`
+	}
+	if err := json.Unmarshal(budgetBody, &budget); err != nil {
+		t.Fatal(err)
+	}
+	expensePath := base + "/api/v1/budgets/" + budget.Data.ID + "/expenses"
+	payload := map[string]any{
+		"amount": 20000, "occurredOn": "2026-12-21", "category": "Food", "note": "Offline E2E", "referenceDate": "2026-12-21",
+	}
+	keyHeader := map[string]string{"Idempotency-Key": "e2e-offline-expense-1"}
+	callWithHeaders(t, client, http.MethodPost, expensePath, payload, keyHeader, http.StatusCreated)
+	callWithHeaders(t, client, http.MethodPost, expensePath, payload, keyHeader, http.StatusCreated)
+	callWithHeaders(t, client, http.MethodPost, expensePath, map[string]any{
+		"amount": 25000, "occurredOn": "2026-12-21", "category": "Food", "referenceDate": "2026-12-21",
+	}, keyHeader, http.StatusConflict)
+	expensesBody := call(t, client, http.MethodGet, expensePath, nil, http.StatusOK)
+	var expenses struct {
+		Data []struct {
+			ID string `json:"id"`
+		} `json:"data"`
+	}
+	if err := json.Unmarshal(expensesBody, &expenses); err != nil {
+		t.Fatal(err)
+	}
+	if len(expenses.Data) != 1 {
+		t.Fatalf("idempotent replay duplicated expense: count=%d", len(expenses.Data))
+	}
+
+	prefsPayload := map[string]any{
+		"dailyCloseEnabled": true, "dailyCloseTime": "20:30", "billReminderEnabled": true,
+		"billReminderDays": 2, "weeklyRecapEnabled": false, "quietHoursStart": "22:00",
+		"quietHoursEnd": "06:30", "timezone": "Asia/Makassar",
+	}
+	call(t, client, http.MethodPut, base+"/api/v1/notification-preferences", prefsPayload, http.StatusOK)
+	prefsBody := call(t, client, http.MethodGet, base+"/api/v1/notification-preferences", nil, http.StatusOK)
+	var prefs struct {
+		Data struct {
+			Timezone         string `json:"timezone"`
+			BillReminderDays int    `json:"billReminderDays"`
+		} `json:"data"`
+	}
+	if err := json.Unmarshal(prefsBody, &prefs); err != nil {
+		t.Fatal(err)
+	}
+	if prefs.Data.Timezone != "Asia/Makassar" || prefs.Data.BillReminderDays != 2 {
+		t.Fatalf("unexpected preferences: %+v", prefs.Data)
+	}
+	subBody := call(t, client, http.MethodPost, base+"/api/v1/push/subscriptions", map[string]any{
+		"endpoint":  "https://push.example.test/e2e-" + uuid.NewString(),
+		"keys":      map[string]any{"p256dh": "e2e-p256dh", "auth": "e2e-auth"},
+		"userAgent": "e2e-agent",
+	}, http.StatusCreated)
+	var sub struct {
+		Data struct {
+			ID string `json:"id"`
+		} `json:"data"`
+	}
+	if err := json.Unmarshal(subBody, &sub); err != nil {
+		t.Fatal(err)
+	}
+	call(t, client, http.MethodDelete, base+"/api/v1/push/subscriptions/"+sub.Data.ID, nil, http.StatusNoContent)
+	call(t, client, http.MethodDelete, base+"/api/v1/me", map[string]string{"password": password}, http.StatusNoContent)
+}
