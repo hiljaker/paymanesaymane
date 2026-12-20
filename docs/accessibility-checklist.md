@@ -1,6 +1,6 @@
 # Checklist Aksesibilitas — WCAG 2.1 AA
 
-> Status: reviewed · Cakupan: halaman utama Sprint 3 (landing, auth, dashboard, pengaturan, privasi) · Diperbarui: 2026-12-20
+> Status: reviewed · Cakupan: halaman utama Sprint 3–4 (landing, auth, dashboard, komitmen, goals, pengaturan, privasi) · Diperbarui: 2026-12-20
 
 ## Alat dan hasil audit
 
@@ -11,9 +11,9 @@
   A11Y_EMAIL="demo@paymanesaymane.test" A11Y_PASSWORD="pmsm-demo-12345" pnpm audit:a11y
   ```
   Tanpa `A11Y_EMAIL`/`A11Y_PASSWORD`, skrip hanya memindai halaman publik.
-- **Matriks:** 7 rute (`/`, `/auth/login`, `/auth/register`, `/auth/forgot-password`, `/privacy`, `/dashboard`, `/settings`) × 2 viewport (desktop 1280×900, mobile 390×844) × 2 tema (terang, gelap) = **28 scan**.
-- **Hasil akhir (2026-12-20):** 28 scan, **0 pelanggaran**, **0 critical/serious**.
-- **Temuan awal yang diperbaiki:** 1 pelanggaran `color-contrast` (serious) pada tombol danger di dashboard mode terang; selector tema MUI 9 diperbaiki ke `&.MuiButton-contained.MuiButton-colorError` sehingga coral memakai teks hitam.
+- **Matriks:** 9 rute (`/`, `/auth/login`, `/auth/register`, `/auth/forgot-password`, `/privacy`, `/dashboard`, `/commitments`, `/goals`, `/settings`) × 2 viewport (desktop 1280×900, mobile 390×844) × 2 tema (terang, gelap) = **36 scan**.
+- **Hasil akhir (2026-12-20):** 36 scan, **0 pelanggaran**, **0 critical/serious**.
+- **Temuan awal yang diperbaiki:** 1 pelanggaran `color-contrast` (serious) pada tombol danger di dashboard mode terang (selector tema MUI 9 diperbaiki ke `&.MuiButton-contained.MuiButton-colorError`), dan role ARIA grid kalender komitmen yang tidak lengkap (diganti tabel semantik `table/thead/tbody/th/td`).
 
 ## Checklist WCAG 2.1 AA
 
@@ -54,4 +54,4 @@
 ## Catatan batasan
 
 - Audit otomatis tidak menggantikan uji manual screen reader; pembacaan dengan VoiceOver/NVDA tetap disarankan sebelum rilis publik.
-- Audit ini mencakup halaman Sprint 3. Halaman komitmen, goals, impor, dan push akan ditambahkan ke skrip yang sama di sprint berikutnya.
+- Audit ini mencakup halaman Sprint 3–4. Halaman impor, preferensi push, dan state offline akan ditambahkan ke skrip yang sama di sprint berikutnya.

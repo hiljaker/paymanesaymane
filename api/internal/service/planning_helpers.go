@@ -9,7 +9,6 @@ import (
 	"github.com/hiljaker/paymanesaymane/api/internal/domain/goal"
 	"github.com/hiljaker/paymanesaymane/api/internal/domain/planned"
 	"github.com/hiljaker/paymanesaymane/api/internal/domain/value"
-	"github.com/hiljaker/paymanesaymane/api/internal/pkg/apperror"
 	"github.com/hiljaker/paymanesaymane/api/internal/repository"
 )
 
@@ -41,8 +40,4 @@ func loadReserved(ctx context.Context, store *repository.Store, item budget.Budg
 		)
 	}
 	return commitmentReserve.Add(goalReserve), nil
-}
-
-func budgetRequiredError() error {
-	return apperror.BadRequest("BUDGET_REQUIRED", "Budget wajib dipilih.")
 }

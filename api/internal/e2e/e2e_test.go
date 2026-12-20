@@ -199,3 +199,115 @@ func TestCoreFlowAgainstLiveAPI(t *testing.T) {
 		"password": password,
 	}, http.StatusNoContent)
 }
+
+func TestPlanningFlowAgainstLiveAPI(t *testing.T) {
+	base := baseURL(t)
+	client := newClient(t)
+	email := "e2e-plan-" + uuid.NewString() + "@example.test"
+	password := "password-e2e-123"
+
+	call(t, client, http.MethodPost, base+"/api/v1/auth/register", map[string]string{
+		"email": email, "password": password,
+	}, http.StatusCreated)
+	call(t, client, http.MethodPost, base+"/api/v1/auth/login", map[string]string{
+		"email": email, "password": password,
+	}, http.StatusOK)
+
+	budgetBody := call(t, client, http.MethodPost, base+"/api/v1/budgets", map[string]any{
+		"name": "E2E Planning", "amount": 100000,
+		"startDate": "2026-12-21", "endDate": "2026-12-23",
+		"activeDays": map[string]any{"type": "EVERY_DAY"}, "allocationMode": "CARRY_FORWARD",
+	}, http.StatusCreated)
+	var budget struct {
+		Data struct {
+			ID string `json:"id"`
+		} `json:"data"`
+	}
+	if err := json.Unmarshal(budgetBody, &budget); err != nil {
+		t.Fatalf("decode budget: %v", err)
+	}
+
+	itemBody := call(t, client, http.MethodPost, base+"/api/v1/planned-items", map[string]any{
+		"direction": "expense", "budgetId": budget.Data.ID, "name": "Internet E2E",
+		"amount": 20000, "category": "Bills", "frequency": "FIXED",
+		"interval": 1, "startDate": "2026-12-22",
+	}, http.StatusCreated)
+	var item struct {
+		Data struct {
+			ID string `json:"id"`
+		} `json:"data"`
+	}
+	if err := json.Unmarshal(itemBody, &item); err != nil {
+		t.Fatalf("decode item: %v", err)
+	}
+
+	goalBody := call(t, client, http.MethodPost, base+"/api/v1/goals", map[string]any{
+		"name": "Dana E2E", "targetAmount": 50000, "targetDate": "2027-01-31",
+		"contributionPerPeriod": 10000, "budgetId": budget.Data.ID,
+	}, http.StatusCreated)
+	var goal struct {
+		Data struct {
+			ID string `json:"id"`
+		} `json:"data"`
+	}
+	if err := json.Unmarshal(goalBody, &goal); err != nil {
+		t.Fatalf("decode goal: %v", err)
+	}
+	contributionBody := call(t, client, http.MethodPost, base+"/api/v1/goals/"+goal.Data.ID+"/contributions", map[string]any{
+		"amount": 15000, "occurredOn": "2026-12-21", "referenceDate": "2026-12-21",
+	}, http.StatusCreated)
+	var contribution struct {
+		Data struct {
+			Progress struct {
+				SavedAmount int64 `json:"savedAmount"`
+			} `json:"progress"`
+		} `json:"data"`
+	}
+	if err := json.Unmarshal(contributionBody, &contribution); err != nil {
+		t.Fatalf("decode contribution: %v", err)
+	}
+	if contribution.Data.Progress.SavedAmount != 15000 {
+		t.Fatalf("unexpected goal progress: %+v", contribution.Data.Progress)
+	}
+
+	previewBody := call(t, client, http.MethodPost, base+"/api/v1/budgets/"+budget.Data.ID+"/preview", map[string]any{
+		"amount": 10000, "date": "2026-12-21",
+	}, http.StatusOK)
+	var preview struct {
+		Data struct {
+			Pace  string `json:"pace"`
+			After struct {
+				SafeToSpendToday int64 `json:"safeToSpendToday"`
+			} `json:"after"`
+		} `json:"data"`
+	}
+	if err := json.Unmarshal(previewBody, &preview); err != nil {
+		t.Fatalf("decode preview: %v", err)
+	}
+	if preview.Data.Pace == "" || preview.Data.After.SafeToSpendToday < 0 {
+		t.Fatalf("unexpected preview: %+v", preview.Data)
+	}
+
+	call(t, client, http.MethodPost, base+"/api/v1/planned-items/"+item.Data.ID+"/occurrences/2026-12-22/pay", map[string]any{
+		"referenceDate": "2026-12-22",
+	}, http.StatusOK)
+	call(t, client, http.MethodPost, base+"/api/v1/planned-items/"+item.Data.ID+"/occurrences/2026-12-22/pay", map[string]any{
+		"referenceDate": "2026-12-22",
+	}, http.StatusOK)
+	stateBody := call(t, client, http.MethodGet, base+"/api/v1/budgets/"+budget.Data.ID+"/state?date=2026-12-22", nil, http.StatusOK)
+	var state struct {
+		Data struct {
+			ReservedAmount int64 `json:"reservedAmount"`
+			TotalSpent     int64 `json:"totalSpent"`
+		} `json:"data"`
+	}
+	if err := json.Unmarshal(stateBody, &state); err != nil {
+		t.Fatalf("decode state: %v", err)
+	}
+	// Reserve komitmen hilang setelah paid, tersisa reserve goal 10.000; expense 20.000 tercatat sekali.
+	if state.Data.ReservedAmount != 10000 || state.Data.TotalSpent != 20000 {
+		t.Fatalf("unexpected planning state: %+v", state.Data)
+	}
+
+	call(t, client, http.MethodDelete, base+"/api/v1/me", map[string]string{"password": password}, http.StatusNoContent)
+}

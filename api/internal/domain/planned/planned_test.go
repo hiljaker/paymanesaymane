@@ -1,6 +1,7 @@
 package planned
 
 import (
+	"errors"
 	"reflect"
 	"testing"
 	"time"
@@ -329,22 +330,7 @@ func TestNewExceptionValidationErrorWrapping(t *testing.T) {
 		OccurrenceDate: mustDate(t, "2026-01-01"),
 		Status:         ExceptionStatusSkipped, ExpenseID: uuid.New(), CreatedAt: time.Now().UTC(),
 	})
-	if err == nil || !errorsIs(err, domain.ErrInvalidOccurrenceException) {
+	if err == nil || !errors.Is(err, domain.ErrInvalidOccurrenceException) {
 		t.Fatalf("error = %v, want ErrInvalidOccurrenceException", err)
 	}
-}
-
-func errorsIs(err, target error) bool {
-	for err != nil {
-		if err == target {
-			return true
-		}
-		type unwrapper interface{ Unwrap() error }
-		u, ok := err.(unwrapper)
-		if !ok {
-			return false
-		}
-		err = u.Unwrap()
-	}
-	return false
 }

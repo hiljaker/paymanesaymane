@@ -28,7 +28,7 @@ if (!chromePath) {
 }
 
 const publicRoutes = ["/", "/auth/login", "/auth/register", "/auth/forgot-password", "/privacy"];
-const authRoutes = ["/dashboard", "/settings"];
+const authRoutes = ["/dashboard", "/commitments", "/goals", "/settings"];
 const viewports = [
   { name: "desktop", width: 1280, height: 900, isMobile: false, hasTouch: false },
   { name: "mobile", width: 390, height: 844, isMobile: true, hasTouch: true },

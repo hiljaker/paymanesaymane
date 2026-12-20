@@ -67,7 +67,7 @@ func TestProgressCalculations(t *testing.T) {
 		t.Fatalf("overdue tidak terdeteksi: %+v", overdue)
 	}
 
-	over := append(contributions, testContribution(t, goal.ID(), goal.UserID(), 700_000, "2026-03-10"))
+	over := append(append([]Contribution{}, contributions...), testContribution(t, goal.ID(), goal.UserID(), 700_000, "2026-03-10"))
 	achieved := CalculateProgress(goal, over, testDate(t, "2027-02-01"))
 	if !achieved.Achieved || achieved.RemainingAmount != 0 || achieved.ProgressBps != 10_000 || achieved.Overdue || achieved.ShortfallAmount != 0 {
 		t.Fatalf("achieved salah: %+v", achieved)

@@ -85,7 +85,7 @@ func (s *GoalService) Create(ctx context.Context, userID uuid.UUID, input Create
 	if err != nil {
 		return GoalProgressView{}, err
 	}
-	budgetID, err := parseOptionalUUID(input.BudgetID, "budgetId")
+	budgetID, err := parseOptionalUUID(input.BudgetID)
 	if err != nil {
 		return GoalProgressView{}, err
 	}
@@ -146,7 +146,7 @@ func (s *GoalService) Update(
 		}
 		budgetID := existing.BudgetID()
 		if input.BudgetID != nil {
-			parsed, err := parseOptionalUUID(input.BudgetID, "budgetId")
+			parsed, err := parseOptionalUUID(input.BudgetID)
 			if err != nil {
 				return err
 			}

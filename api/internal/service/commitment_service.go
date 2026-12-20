@@ -3,7 +3,6 @@ package service
 import (
 	"context"
 	"errors"
-	"fmt"
 	"sort"
 	"strings"
 	"time"
@@ -70,7 +69,7 @@ func (s *CommitmentService) List(ctx context.Context, userID uuid.UUID) ([]plann
 }
 
 func (s *CommitmentService) Create(ctx context.Context, userID uuid.UUID, input PlannedItemInput) (planned.Item, error) {
-	budgetID, err := parseOptionalUUID(input.BudgetID, "budgetId")
+	budgetID, err := parseOptionalUUID(input.BudgetID)
 	if err != nil {
 		return planned.Item{}, err
 	}
@@ -121,7 +120,7 @@ func (s *CommitmentService) Update(
 		}
 		budgetID := existing.BudgetID()
 		if input.BudgetID != nil {
-			parsed, err := parseOptionalUUID(input.BudgetID, "budgetId")
+			parsed, err := parseOptionalUUID(input.BudgetID)
 			if err != nil {
 				return err
 			}
@@ -524,13 +523,13 @@ func buildSchedule(frequency string, interval int, startRaw string, endRaw *stri
 	return schedule, nil
 }
 
-func parseOptionalUUID(raw *string, field string) (uuid.UUID, error) {
+func parseOptionalUUID(raw *string) (uuid.UUID, error) {
 	if raw == nil || strings.TrimSpace(*raw) == "" {
 		return uuid.Nil, nil
 	}
 	parsed, err := uuid.Parse(strings.TrimSpace(*raw))
 	if err != nil {
-		return uuid.Nil, apperror.BadRequest("INVALID_UUID", fmt.Sprintf("%s tidak valid.", field))
+		return uuid.Nil, apperror.BadRequest("INVALID_UUID", "budgetId tidak valid.")
 	}
 	return parsed, nil
 }
