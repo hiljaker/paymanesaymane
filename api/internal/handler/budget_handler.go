@@ -6,6 +6,7 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
 
+	"github.com/hiljaker/paymanesaymane/api/internal/domain/engine"
 	"github.com/hiljaker/paymanesaymane/api/internal/middleware"
 	"github.com/hiljaker/paymanesaymane/api/internal/pkg/apperror"
 	"github.com/hiljaker/paymanesaymane/api/internal/pkg/httpapi"
@@ -209,4 +210,57 @@ func parseUUIDParam(c *gin.Context, name string) (uuid.UUID, error) {
 		return uuid.Nil, apperror.BadRequest("INVALID_ID", "ID tidak valid.")
 	}
 	return parsed, nil
+}
+
+type previewRequest struct {
+	Amount int64   `json:"amount"`
+	Date   *string `json:"date"`
+}
+
+type previewResultDTO struct {
+	ReferenceDate string                  `json:"referenceDate"`
+	Before        stateSnapshotDTO        `json:"before"`
+	After         stateSnapshotDTO        `json:"after"`
+	NextActiveDay *nextActiveDayImpactDTO `json:"nextActiveDay,omitempty"`
+	Pace          string                  `json:"pace"`
+}
+
+func mapPreview(result *engine.PreviewResult) previewResultDTO {
+	dto := previewResultDTO{
+		ReferenceDate: result.ReferenceDate.String(),
+		Before:        mapSnapshot(result.Before),
+		After:         mapSnapshot(result.After),
+		Pace:          string(result.Pace),
+	}
+	if result.NextActiveDay != nil {
+		dto.NextActiveDay = &nextActiveDayImpactDTO{
+			Date:             result.NextActiveDay.Date.String(),
+			AllocationBefore: result.NextActiveDay.AllocationBefore.Int64(),
+			AllocationAfter:  result.NextActiveDay.AllocationAfter.Int64(),
+		}
+	}
+	return dto
+}
+
+func (h *BudgetHandler) Preview(c *gin.Context) {
+	userID, ok := currentUserID(c)
+	if !ok {
+		return
+	}
+	budgetID, err := parseUUIDParam(c, "budgetId")
+	if err != nil {
+		httpapi.Error(c, err)
+		return
+	}
+	var req previewRequest
+	if err := httpapi.DecodeJSON(c, &req); err != nil {
+		httpapi.Error(c, err)
+		return
+	}
+	result, err := h.budgets.Preview(c.Request.Context(), userID, budgetID, req.Amount, req.Date)
+	if err != nil {
+		httpapi.Error(c, err)
+		return
+	}
+	httpapi.Data(c, http.StatusOK, mapPreview(result))
 }
