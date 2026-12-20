@@ -11,7 +11,8 @@ PNPM ?= pnpm
 TEST_DATABASE_URL ?= postgres://paymanesaymane:paymanesaymane@localhost:5432/paymanesaymane_test?sslmode=disable
 
 .PHONY: help hooks db-up db-down db-reset test-db-create api-run api-build api-fmt \
-	api-fmt-check api-vet api-lint api-test api-cover api-test-integration \
+	api-fmt-check api-vet api-lint api-test api-cover api-test-integration api-sqlc \
+	migrate-up migrate-down migrate-status \
 	web-install web-lint web-typecheck web-test web-build web-verify \
 	openapi-lint verify ci security test-integration
 
@@ -40,8 +41,8 @@ test-db-create: db-up ## Buat database test (idempoten)
 		|| $(DOCKER) compose exec -T db createdb -U paymanesaymane paymanesaymane_test
 	@echo "Database test siap: paymanesaymane_test"
 
-api-run: ## Jalankan API lokal
-	cd $(API_DIR) && go run ./cmd/api
+api-run: ## Jalankan API lokal (memuat .env bila ada)
+	@set -a; if [ -f .env ]; then . ./.env; fi; set +a; cd $(API_DIR) && go run ./cmd/api
 
 api-build: ## Kompilasi semua package Go (tanpa artefak di repo)
 	cd $(API_DIR) && go build -o /dev/null ./cmd/api && go build ./...
@@ -67,7 +68,19 @@ api-cover: ## Coverage Go
 	@cd $(API_DIR) && go tool cover -func=coverage.out | tail -1
 
 api-test-integration: ## Integration test Go (butuh TEST_DATABASE_URL)
-	cd $(API_DIR) && TEST_DATABASE_URL="$(TEST_DATABASE_URL)" go test -race -tags=integration ./...
+	cd $(API_DIR) && TEST_DATABASE_URL="$(TEST_DATABASE_URL)" go test -race -tags=integration -p 1 ./...
+
+api-sqlc: ## Generate query sqlc
+	cd $(API_DIR) && sqlc generate
+
+migrate-up: ## Terapkan semua migration (memuat .env)
+	@set -a; if [ -f .env ]; then . ./.env; fi; set +a; cd $(API_DIR) && go run ./cmd/migrate up
+
+migrate-down: ## Rollback satu migration
+	@set -a; if [ -f .env ]; then . ./.env; fi; set +a; cd $(API_DIR) && go run ./cmd/migrate down 1
+
+migrate-status: ## Tampilkan status migration
+	@set -a; if [ -f .env ]; then . ./.env; fi; set +a; cd $(API_DIR) && go run ./cmd/migrate status
 
 web-install: ## Install dependency web sesuai lockfile
 	cd $(WEB_DIR) && $(PNPM) install --frozen-lockfile
