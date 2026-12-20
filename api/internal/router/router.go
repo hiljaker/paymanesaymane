@@ -101,6 +101,7 @@ func New(
 	accountService := service.NewAccountService(store)
 	commitmentService := service.NewCommitmentService(store)
 	goalService := service.NewGoalService(store)
+	importService := service.NewImportService(store)
 
 	authHandler := handler.NewAuthHandler(authService, cfg)
 	budgetHandler := handler.NewBudgetHandler(budgetService)
@@ -109,6 +110,7 @@ func New(
 	accountHandler := handler.NewAccountHandler(accountService, cfg)
 	commitmentHandler := handler.NewCommitmentHandler(commitmentService)
 	goalHandler := handler.NewGoalHandler(goalService)
+	importHandler := handler.NewImportHandler(importService, cfg.ImportMaxBytes)
 
 	limiter := middleware.NewRateLimiter()
 	authRateLimit := middleware.RateLimit(limiter, cfg.AuthRateLimitPerMinute, middleware.ClientIPKey)
@@ -163,6 +165,12 @@ func New(
 	protected.GET("/goals/:goalId/contributions", goalHandler.ListContributions)
 	protected.POST("/goals/:goalId/contributions", goalHandler.CreateContribution)
 	protected.DELETE("/goals/:goalId/contributions/:contributionId", goalHandler.DeleteContribution)
+
+	protected.POST("/imports", importHandler.Upload)
+	protected.GET("/imports", importHandler.List)
+	protected.POST("/imports/:importId/preview", importHandler.Preview)
+	protected.POST("/imports/:importId/commit", importHandler.Commit)
+	protected.POST("/imports/:importId/undo", importHandler.Undo)
 
 	return engine, nil
 }

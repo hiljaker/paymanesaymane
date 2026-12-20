@@ -6,6 +6,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"io"
+	"mime/multipart"
 	"net/http"
 	"net/http/cookiejar"
 	"os"
@@ -309,5 +310,143 @@ func TestPlanningFlowAgainstLiveAPI(t *testing.T) {
 		t.Fatalf("unexpected planning state: %+v", state.Data)
 	}
 
+	call(t, client, http.MethodDelete, base+"/api/v1/me", map[string]string{"password": password}, http.StatusNoContent)
+}
+
+func callWithHeaders(
+	t *testing.T,
+	client *http.Client,
+	method, url string,
+	body any,
+	headers map[string]string,
+	wantStatus int,
+) []byte {
+	t.Helper()
+	var reader io.Reader
+	if body != nil {
+		encoded, err := json.Marshal(body)
+		if err != nil {
+			t.Fatalf("marshal body: %v", err)
+		}
+		reader = bytes.NewReader(encoded)
+	}
+	req, err := http.NewRequestWithContext(t.Context(), method, url, reader)
+	if err != nil {
+		t.Fatalf("new request: %v", err)
+	}
+	if body != nil {
+		req.Header.Set("Content-Type", "application/json")
+	}
+	req.Header.Set("Origin", "http://localhost:3000")
+	for key, value := range headers {
+		req.Header.Set(key, value)
+	}
+	resp, err := client.Do(req)
+	if err != nil {
+		t.Fatalf("%s %s: %v", method, url, err)
+	}
+	defer resp.Body.Close()
+	content, _ := io.ReadAll(resp.Body)
+	if resp.StatusCode != wantStatus {
+		t.Fatalf("%s %s status=%d want=%d body=%s", method, url, resp.StatusCode, wantStatus, content)
+	}
+	return content
+}
+
+func TestImportFlowAgainstLiveAPI(t *testing.T) {
+	base := baseURL(t)
+	client := newClient(t)
+	email := "e2e-import-" + uuid.NewString() + "@example.test"
+	password := "password-e2e-123"
+	call(t, client, http.MethodPost, base+"/api/v1/auth/register", map[string]string{
+		"email": email, "password": password,
+	}, http.StatusCreated)
+	call(t, client, http.MethodPost, base+"/api/v1/auth/login", map[string]string{
+		"email": email, "password": password,
+	}, http.StatusOK)
+	budgetBody := call(t, client, http.MethodPost, base+"/api/v1/budgets", map[string]any{
+		"name": "E2E Import", "amount": 500000, "startDate": "2026-12-01", "endDate": "2026-12-31",
+		"activeDays": map[string]any{"type": "EVERY_DAY"}, "allocationMode": "CARRY_FORWARD",
+	}, http.StatusCreated)
+	var budget struct {
+		Data struct {
+			ID string `json:"id"`
+		} `json:"data"`
+	}
+	if err := json.Unmarshal(budgetBody, &budget); err != nil {
+		t.Fatal(err)
+	}
+	var form bytes.Buffer
+	writer := multipart.NewWriter(&form)
+	_ = writer.WriteField("budgetId", budget.Data.ID)
+	part, _ := writer.CreateFormFile("file", "mutasi.csv")
+	_, _ = part.Write([]byte("Tanggal;Keterangan;Nominal\n21/12/2026;Makan siang;-25.000\n22/12/2026;Gaji;5.000.000\n23/12/2026;Listrik;Rp -150.000,00\n"))
+	_ = writer.Close()
+	req, _ := http.NewRequestWithContext(t.Context(), http.MethodPost, base+"/api/v1/imports", &form)
+	req.Header.Set("Content-Type", writer.FormDataContentType())
+	req.Header.Set("Origin", "http://localhost:3000")
+	resp, err := client.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	uploadBody, _ := io.ReadAll(resp.Body)
+	_ = resp.Body.Close()
+	if resp.StatusCode != http.StatusCreated {
+		t.Fatalf("upload status=%d body=%s", resp.StatusCode, uploadBody)
+	}
+	var upload struct {
+		Data struct {
+			ID string `json:"id"`
+		} `json:"data"`
+	}
+	if err := json.Unmarshal(uploadBody, &upload); err != nil {
+		t.Fatal(err)
+	}
+	mapping := map[string]any{
+		"dateColumn": "Tanggal", "descriptionColumn": "Keterangan", "amountMode": "SINGLE_AMOUNT",
+		"amountColumn": "Nominal", "dateFormat": "DD/MM/YYYY", "numberFormat": "id",
+	}
+	callWithHeaders(t, client, http.MethodPost, base+"/api/v1/imports/"+upload.Data.ID+"/preview", mapping, nil, http.StatusOK)
+	commitBody := map[string]any{
+		"mapping": mapping, "rowNumbers": []int{1, 2, 3}, "category": "Food", "referenceDate": "2026-12-21",
+	}
+	commitBodyBytes := callWithHeaders(t, client, http.MethodPost, base+"/api/v1/imports/"+upload.Data.ID+"/commit", commitBody,
+		map[string]string{"Idempotency-Key": "e2e-import-key"}, http.StatusOK)
+	var committed struct {
+		Data struct {
+			CreatedCount int      `json:"createdCount"`
+			ExpenseIDs   []string `json:"expenseIds"`
+		} `json:"data"`
+	}
+	if err := json.Unmarshal(commitBodyBytes, &committed); err != nil {
+		t.Fatal(err)
+	}
+	if committed.Data.CreatedCount != 2 || len(committed.Data.ExpenseIDs) != 2 {
+		t.Fatalf("unexpected commit: %+v", committed.Data)
+	}
+	expensesBody := call(t, client, http.MethodGet, base+"/api/v1/budgets/"+budget.Data.ID+"/expenses", nil, http.StatusOK)
+	var expenses struct {
+		Data []struct {
+			ID string `json:"id"`
+		} `json:"data"`
+	}
+	if err := json.Unmarshal(expensesBody, &expenses); err != nil {
+		t.Fatal(err)
+	}
+	if len(expenses.Data) != 2 {
+		t.Fatalf("expense count = %d, want 2", len(expenses.Data))
+	}
+	undoBody := call(t, client, http.MethodPost, base+"/api/v1/imports/"+upload.Data.ID+"/undo", nil, http.StatusOK)
+	var undone struct {
+		Data struct {
+			DeletedCount int `json:"deletedCount"`
+		} `json:"data"`
+	}
+	if err := json.Unmarshal(undoBody, &undone); err != nil {
+		t.Fatal(err)
+	}
+	if undone.Data.DeletedCount != 2 {
+		t.Fatalf("undo deleted=%d, want 2", undone.Data.DeletedCount)
+	}
 	call(t, client, http.MethodDelete, base+"/api/v1/me", map[string]string{"password": password}, http.StatusNoContent)
 }

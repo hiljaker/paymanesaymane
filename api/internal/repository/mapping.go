@@ -9,7 +9,6 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 
 	"github.com/hiljaker/paymanesaymane/api/internal/domain/budget"
-	"github.com/hiljaker/paymanesaymane/api/internal/domain/expense"
 	"github.com/hiljaker/paymanesaymane/api/internal/domain/value"
 	"github.com/hiljaker/paymanesaymane/api/internal/repository/sqlcgen"
 )
@@ -100,27 +99,6 @@ func budgetFromRow(row sqlcgen.Budget) (budget.Budget, error) {
 	})
 	if err != nil {
 		return budget.Budget{}, fmt.Errorf("rehydrate budget %s: %w", row.ID, err)
-	}
-	return result, nil
-}
-
-func expenseFromRow(row sqlcgen.Expense) (expense.Expense, error) {
-	occurredOn, err := localDateFromTime(row.OccurredOn)
-	if err != nil {
-		return expense.Expense{}, err
-	}
-	result, err := expense.New(expense.NewInput{
-		ID:         row.ID,
-		BudgetID:   row.BudgetID,
-		Amount:     value.Money(row.Amount),
-		OccurredOn: occurredOn,
-		Category:   value.ExpenseCategory(row.Category),
-		Note:       row.Note,
-		CreatedAt:  row.CreatedAt,
-		UpdatedAt:  row.UpdatedAt,
-	})
-	if err != nil {
-		return expense.Expense{}, fmt.Errorf("rehydrate expense %s: %w", row.ID, err)
 	}
 	return result, nil
 }

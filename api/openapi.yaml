@@ -29,6 +29,8 @@ tags:
     description: Komitmen berulang dan pemasukan terencana.
   - name: Goals
     description: Goals / sinking funds dan setoran.
+  - name: Imports
+    description: Impor mutasi CSV/XLSX menjadi pengeluaran.
 
 paths:
   /healthz:
@@ -1183,6 +1185,203 @@ paths:
         "404":
           $ref: "#/components/responses/NotFound"
 
+  /api/v1/imports:
+    get:
+      tags: [Imports]
+      operationId: listImports
+      summary: Riwayat batch impor milik pengguna
+      parameters:
+        - name: budgetId
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uuid
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+        - name: cursor
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Daftar batch impor
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: object
+                    required: [items, nextCursor]
+                    properties:
+                      items:
+                        type: array
+                        items:
+                          $ref: "#/components/schemas/ImportBatch"
+                      nextCursor:
+                        type: string
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+    post:
+      tags: [Imports]
+      operationId: uploadImport
+      summary: Unggah file mutasi CSV/XLSX (multipart file + budgetId)
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [budgetId, file]
+              properties:
+                budgetId:
+                  type: string
+                  format: uuid
+                file:
+                  type: string
+                  format: binary
+      responses:
+        "201":
+          description: Batch impor dibuat
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: "#/components/schemas/ImportUploadResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/ForbiddenOrigin"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "413":
+          $ref: "#/components/responses/TooLarge"
+
+  /api/v1/imports/{importId}/preview:
+    parameters:
+      - $ref: "#/components/parameters/ImportId"
+    post:
+      tags: [Imports]
+      operationId: previewImport
+      summary: Mapping kolom dan pratinjau baris impor
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ImportMapping"
+      responses:
+        "200":
+          description: Pratinjau baris impor
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: "#/components/schemas/ImportPreviewResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/ForbiddenOrigin"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+
+  /api/v1/imports/{importId}/commit:
+    parameters:
+      - $ref: "#/components/parameters/ImportId"
+    post:
+      tags: [Imports]
+      operationId: commitImport
+      summary: Commit baris valid terpilih menjadi expenses (idempoten dengan Idempotency-Key)
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: false
+          schema:
+            type: string
+            maxLength: 200
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ImportCommitRequest"
+      responses:
+        "200":
+          description: Hasil commit
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: "#/components/schemas/ImportCommitSummary"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/ForbiddenOrigin"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "413":
+          $ref: "#/components/responses/TooLarge"
+
+  /api/v1/imports/{importId}/undo:
+    parameters:
+      - $ref: "#/components/parameters/ImportId"
+    post:
+      tags: [Imports]
+      operationId: undoImport
+      summary: Hapus expenses hasil batch impor dan tandai batch undone
+      responses:
+        "200":
+          description: Hasil undo
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: "#/components/schemas/ImportUndoSummary"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/ForbiddenOrigin"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+
 components:
   securitySchemes:
     cookieAuth:
@@ -1233,6 +1432,13 @@ components:
       description: Tanggal occurrence YYYY-MM-DD
       schema:
         type: string
+    ImportId:
+      name: importId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
 
   responses:
     BadRequest:
@@ -2170,3 +2376,194 @@ components:
           $ref: "#/components/schemas/Contribution"
         progress:
           $ref: "#/components/schemas/GoalProgress"
+
+    ImportMapping:
+      type: object
+      additionalProperties: false
+      required: [dateColumn, descriptionColumn, amountMode]
+      properties:
+        dateColumn:
+          type: string
+        descriptionColumn:
+          type: string
+        amountMode:
+          type: string
+          enum: [SINGLE_AMOUNT, DEBIT_CREDIT]
+        amountColumn:
+          type: string
+        debitColumn:
+          type: string
+        creditColumn:
+          type: string
+        dateFormat:
+          type: string
+          enum: [DD/MM/YYYY, DD-MM-YYYY, YYYY-MM-DD, MM/DD/YYYY]
+        numberFormat:
+          type: string
+          enum: [id, en]
+
+    ImportBatch:
+      type: object
+      required: [id, budgetId, filename, status, columns, rowCount, createdAt, updatedAt, committedAt, undoneAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        budgetId:
+          type: string
+          format: uuid
+        filename:
+          type: string
+        status:
+          type: string
+          enum: [uploaded, previewed, committed, undone]
+        columns:
+          type: array
+          items:
+            type: string
+        rowCount:
+          type: integer
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+        committedAt:
+          type: [string, "null"]
+          format: date-time
+        undoneAt:
+          type: [string, "null"]
+          format: date-time
+
+    ImportUploadResponse:
+      type: object
+      required: [id, budgetId, filename, status, columns, rowCount, sampleRows, createdAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        budgetId:
+          type: string
+          format: uuid
+        filename:
+          type: string
+        status:
+          type: string
+        columns:
+          type: array
+          items:
+            type: string
+        rowCount:
+          type: integer
+        sampleRows:
+          type: array
+          items:
+            type: array
+            items:
+              type: string
+        createdAt:
+          type: string
+          format: date-time
+
+    ImportPreviewRow:
+      type: object
+      required: [rowNumber, date, amount, description, normalizedDescription, status]
+      properties:
+        rowNumber:
+          type: integer
+        date:
+          type: string
+        amount:
+          type: integer
+          format: int64
+        description:
+          type: string
+        normalizedDescription:
+          type: string
+        status:
+          type: string
+          enum: [valid, error, duplicate, ignored]
+        errorCode:
+          type: string
+        errorMessage:
+          type: string
+        fingerprint:
+          type: string
+
+    ImportPreviewResponse:
+      type: object
+      required: [batchId, columns, rows, validCount, errorCount, duplicateCount, ignoredCount]
+      properties:
+        batchId:
+          type: string
+          format: uuid
+        columns:
+          type: array
+          items:
+            type: string
+        rows:
+          type: array
+          items:
+            $ref: "#/components/schemas/ImportPreviewRow"
+        validCount:
+          type: integer
+        errorCount:
+          type: integer
+        duplicateCount:
+          type: integer
+        ignoredCount:
+          type: integer
+
+    ImportCommitRequest:
+      type: object
+      additionalProperties: false
+      required: [mapping, rowNumbers]
+      properties:
+        mapping:
+          $ref: "#/components/schemas/ImportMapping"
+        rowNumbers:
+          type: array
+          items:
+            type: integer
+        category:
+          $ref: "#/components/schemas/ExpenseCategory"
+        categoryByRow:
+          type: object
+          additionalProperties:
+            $ref: "#/components/schemas/ExpenseCategory"
+        referenceDate:
+          type: string
+
+    ImportCommitSummary:
+      type: object
+      required: [batchId, status, createdCount, skippedCount, totalSelected, expenseIds]
+      properties:
+        batchId:
+          type: string
+          format: uuid
+        status:
+          type: string
+        createdCount:
+          type: integer
+        skippedCount:
+          type: integer
+        totalSelected:
+          type: integer
+        expenseIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+
+    ImportUndoSummary:
+      type: object
+      required: [batchId, status, deletedCount]
+      properties:
+        batchId:
+          type: string
+          format: uuid
+        status:
+          type: string
+        deletedCount:
+          type: integer

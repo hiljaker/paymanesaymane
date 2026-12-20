@@ -138,6 +138,9 @@ func (s *ExpenseService) Update(
 		if err != nil {
 			return expenseLookupError(err)
 		}
+		if err := ensureExpenseNotImported(ctx, tx, existingExpense.ID()); err != nil {
+			return err
+		}
 		budgetItem, err := tx.GetBudgetForUpdate(ctx, existingExpense.BudgetID(), userID)
 		if err != nil {
 			return budgetLookupError(err)
@@ -240,6 +243,9 @@ func (s *ExpenseService) Delete(
 		if err != nil {
 			return expenseLookupError(err)
 		}
+		if err := ensureExpenseNotImported(ctx, tx, existingExpense.ID()); err != nil {
+			return err
+		}
 		budgetItem, err := tx.GetBudgetForUpdate(ctx, existingExpense.BudgetID(), userID)
 		if err != nil {
 			return budgetLookupError(err)
@@ -324,4 +330,18 @@ func expenseLookupError(err error) error {
 		return apperror.NotFound("Pengeluaran tidak ditemukan.")
 	}
 	return apperror.Internal(err)
+}
+
+func ensureExpenseNotImported(ctx context.Context, tx *repository.Store, expenseID uuid.UUID) error {
+	status, err := tx.GetExpenseImportBatchStatus(ctx, expenseID)
+	if err != nil {
+		return apperror.Internal(err)
+	}
+	if status == "committed" {
+		return apperror.Conflict(
+			"IMPORTED_EXPENSE_LOCKED",
+			"Pengeluaran hasil impor tidak dapat diubah manual selama batch masih aktif. Gunakan undo batch impor.",
+		)
+	}
+	return nil
 }

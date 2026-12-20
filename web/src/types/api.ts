@@ -306,3 +306,86 @@ export interface PreviewResult {
   nextActiveDay?: NextActiveDayImpact;
   pace: PreviewPace;
 }
+
+export type ImportAmountMode = "SINGLE_AMOUNT" | "DEBIT_CREDIT";
+export type ImportDateFormat = "DD/MM/YYYY" | "DD-MM-YYYY" | "YYYY-MM-DD" | "MM/DD/YYYY";
+export type ImportNumberFormat = "id" | "en";
+export type ImportBatchStatus = "uploaded" | "previewed" | "committed" | "undone";
+export type ImportPreviewStatus = "valid" | "error" | "duplicate" | "ignored";
+
+export interface ImportMapping {
+  dateColumn: string;
+  descriptionColumn: string;
+  amountMode: ImportAmountMode;
+  amountColumn?: string;
+  debitColumn?: string;
+  creditColumn?: string;
+  dateFormat: ImportDateFormat;
+  numberFormat: ImportNumberFormat;
+}
+
+export interface ImportUploadResponse {
+  id: string;
+  budgetId: string;
+  filename: string;
+  status: ImportBatchStatus;
+  columns: string[];
+  rowCount: number;
+  sampleRows: string[][];
+  createdAt: string;
+}
+
+export interface ImportPreviewRow {
+  rowNumber: number;
+  date: string;
+  amount: number;
+  description: string;
+  normalizedDescription: string;
+  status: ImportPreviewStatus;
+  errorCode?: string;
+  errorMessage?: string;
+  fingerprint?: string;
+}
+
+export interface ImportPreviewResponse {
+  batchId: string;
+  columns: string[];
+  rows: ImportPreviewRow[];
+  validCount: number;
+  errorCount: number;
+  duplicateCount: number;
+  ignoredCount: number;
+}
+
+export interface ImportCommitSummary {
+  batchId: string;
+  status: string;
+  createdCount: number;
+  skippedCount: number;
+  totalSelected: number;
+  expenseIds: string[];
+}
+
+export interface ImportUndoSummary {
+  batchId: string;
+  status: string;
+  deletedCount: number;
+}
+
+export interface ImportBatch {
+  id: string;
+  budgetId: string;
+  filename: string;
+  status: ImportBatchStatus;
+  columns: string[];
+  rowCount: number;
+  createdAt: string;
+  updatedAt: string;
+  committedAt: string | null;
+  undoneAt: string | null;
+}
+
+export interface ImportListResponse {
+  items: ImportBatch[];
+  nextCursor: string;
+}
