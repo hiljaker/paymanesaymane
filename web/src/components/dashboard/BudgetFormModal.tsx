@@ -17,9 +17,10 @@ import Typography from "@mui/material/Typography";
 
 import { NeoButton } from "@/components/common/NeoButton";
 import { NeoCurrencyInput } from "@/components/common/NeoCurrencyInput";
-import { NeoDatePicker } from "@/components/common/NeoDatePicker";
+import { NeoDateRangePicker, type DateRangePreset } from "@/components/common/NeoDateRangePicker";
 import { NeoModal } from "@/components/common/NeoModal";
 import { getErrorMessage } from "@/lib/api/client";
+import { monthEnd } from "@/lib/utils/dateRange";
 import {
   ACTIVE_DAYS_LABELS,
   ALLOCATION_MODE_LABELS,
@@ -56,6 +57,12 @@ const BUDGET_PRESETS = [
   { id: "weekly", label: "Template Mingguan", durationDays: 6, activeDaysType: "EVERY_DAY", allocationMode: "REBALANCE" },
   { id: "weekdays", label: "Template Hari Kerja", durationDays: 29, activeDaysType: "WEEKDAYS", allocationMode: "CARRY_FORWARD" },
 ] as const;
+
+const BUDGET_RANGE_PRESETS: readonly DateRangePreset[] = [
+  { label: "7 hari", resolve: (today) => ({ start: today, end: addDays(today, 6) }) },
+  { label: "30 hari", resolve: (today) => ({ start: today, end: addDays(today, 29) }) },
+  { label: "Sampai akhir bulan", resolve: (today) => ({ start: today, end: monthEnd(today) }) },
+];
 
 type BudgetValues = z.infer<typeof budgetSchema>;
 
@@ -208,42 +215,35 @@ export function BudgetFormModal({ open, budget, onClose, onSubmit }: BudgetFormM
             />
           )}
         />
-        <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr" }, gap: 2 }}>
-          <Controller
-            control={control}
-            name="startDate"
-            render={({ field }) => (
-              <NeoDatePicker
-                label="Tanggal mulai"
-                name="startDate"
-                value={field.value}
-                onValueChange={field.onChange}
-                error={Boolean(errors.startDate)}
-                helperText={errors.startDate?.message}
-                required
-              />
-            )}
-          />
-          <Controller
-            control={control}
-            name="endDate"
-            render={({ field }) => (
-              <NeoDatePicker
-                label="Tanggal selesai"
-                name="endDate"
-                value={field.value}
-                onValueChange={field.onChange}
-                error={Boolean(errors.endDate)}
-                helperText={errors.endDate?.message}
-                required
-              />
-            )}
-          />
-        </Box>
-        <Typography variant="body2" color="text.secondary">
-          Periode inklusif, maksimal 366 hari. Hari tidak aktif tetap boleh punya pengeluaran, tetapi tidak mendapat
-          jatah harian.
-        </Typography>
+        <Controller
+          control={control}
+          name="startDate"
+          render={({ field: startField }) => (
+            <Controller
+              control={control}
+              name="endDate"
+              render={({ field: endField }) => (
+                <NeoDateRangePicker
+                  labelStart="Tanggal mulai"
+                  labelEnd="Tanggal selesai"
+                  value={{ start: startField.value, end: endField.value }}
+                  onChange={(range) => {
+                    startField.onChange(range.start);
+                    endField.onChange(range.end);
+                  }}
+                  error={Boolean(errors.startDate || errors.endDate)}
+                  helperText={
+                    errors.startDate?.message ??
+                    errors.endDate?.message ??
+                    "Periode inklusif, maksimal 366 hari. Hari tidak aktif tetap boleh punya pengeluaran, tetapi tidak mendapat jatah harian."
+                  }
+                  required
+                  presets={BUDGET_RANGE_PRESETS}
+                />
+              )}
+            />
+          )}
+        />
         <Controller
           control={control}
           name="activeDaysType"

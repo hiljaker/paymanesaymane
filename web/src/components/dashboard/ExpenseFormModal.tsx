@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Controller, useForm } from "react-hook-form";
@@ -19,6 +19,7 @@ import { getErrorMessage } from "@/lib/api/client";
 import {
   categoryLabel,
   EXPENSE_CATEGORIES,
+  formatCompactDate,
   formatLongDate,
   todayLocalDate,
 } from "@/lib/utils/format";
@@ -37,6 +38,24 @@ const expenseSchema = z.object({
   note: z.string().max(200, "Catatan maksimal 200 karakter."),
 });
 
+function createExpenseSchema(periodStartDate?: string, periodEndDate?: string) {
+  return expenseSchema.superRefine((values, ctx) => {
+    if (periodStartDate && values.occurredOn < periodStartDate) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["occurredOn"],
+        message: `Tanggal minimal ${formatCompactDate(periodStartDate)} (awal periode anggaran).`,
+      });
+    } else if (periodEndDate && values.occurredOn > periodEndDate) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["occurredOn"],
+        message: `Tanggal maksimal ${formatCompactDate(periodEndDate)} (akhir periode anggaran).`,
+      });
+    }
+  });
+}
+
 type ExpenseValues = z.infer<typeof expenseSchema>;
 
 interface ExpenseFormModalProps {
@@ -44,6 +63,8 @@ interface ExpenseFormModalProps {
   expense?: Expense | null;
   referenceDate: string;
   initialAmount?: number;
+  periodStartDate?: string;
+  periodEndDate?: string;
   onClose: () => void;
   onSubmit: (input: ExpenseCreateInput) => Promise<void>;
   onPreviewRequest?: (amount: number) => void;
@@ -54,12 +75,18 @@ export function ExpenseFormModal({
   expense,
   referenceDate,
   initialAmount,
+  periodStartDate,
+  periodEndDate,
   onClose,
   onSubmit,
   onPreviewRequest,
 }: ExpenseFormModalProps) {
   const [serverError, setServerError] = useState<string | null>(null);
   const isEdit = Boolean(expense);
+  const resolver = useMemo(
+    () => zodResolver(createExpenseSchema(periodStartDate, periodEndDate)),
+    [periodStartDate, periodEndDate],
+  );
   const {
     control,
     register,
@@ -69,7 +96,7 @@ export function ExpenseFormModal({
     watch,
     formState: { errors, isSubmitting },
   } = useForm<ExpenseValues>({
-    resolver: zodResolver(expenseSchema),
+    resolver,
     defaultValues: {
       occurredOn: referenceDate,
       category: "Food",
@@ -243,8 +270,15 @@ export function ExpenseFormModal({
                 value={field.value}
                 onValueChange={field.onChange}
                 error={Boolean(errors.occurredOn)}
-                helperText={errors.occurredOn?.message ?? formatLongDate(field.value || referenceDate)}
+                helperText={
+                  errors.occurredOn?.message ??
+                  (periodStartDate && periodEndDate
+                    ? `Dalam periode ${formatCompactDate(periodStartDate)}–${formatCompactDate(periodEndDate)}.`
+                    : formatLongDate(field.value || referenceDate))
+                }
                 required
+                min={periodStartDate}
+                max={periodEndDate}
               />
             )}
           />

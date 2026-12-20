@@ -1,0 +1,264 @@
+"use client";
+
+import { useId, useState } from "react";
+
+import Box from "@mui/material/Box";
+import Popover from "@mui/material/Popover";
+import Typography from "@mui/material/Typography";
+
+import { NeoButton } from "@/components/common/NeoButton";
+import { DateCalendar } from "@/components/common/datePicker/DateCalendar";
+import { DateFieldButton } from "@/components/common/datePicker/DateFieldButton";
+import {
+  clampDateToBounds,
+  type DateRange,
+  isDateRangeEmpty,
+  isISODate,
+  monthStart,
+  normalizeDateRange,
+} from "@/lib/utils/dateRange";
+import { todayLocalDate } from "@/lib/utils/format";
+import { tokens } from "@/theme/tokens";
+
+export interface DateRangePreset {
+  label: string;
+  resolve: (today: string) => DateRange;
+}
+
+interface NeoDateRangePickerProps {
+  value: DateRange;
+  onChange: (value: DateRange) => void;
+  labelStart?: string;
+  labelEnd?: string;
+  min?: string;
+  max?: string;
+  error?: boolean;
+  helperText?: string;
+  required?: boolean;
+  disabled?: boolean;
+  allowEmpty?: boolean;
+  clearLabel?: string;
+  presets?: readonly DateRangePreset[];
+}
+
+export function NeoDateRangePicker({
+  value,
+  onChange,
+  labelStart = "Tanggal mulai",
+  labelEnd = "Tanggal selesai",
+  min,
+  max,
+  error = false,
+  helperText,
+  required = false,
+  disabled = false,
+  allowEmpty = false,
+  clearLabel = "Hapus rentang",
+  presets = [],
+}: NeoDateRangePickerProps) {
+  const helperId = useId();
+  const dialogTitleId = useId();
+  const [anchorEl, setAnchorEl] = useState<HTMLDivElement | null>(null);
+  const [open, setOpen] = useState(false);
+  const [viewMonth, setViewMonth] = useState(() => monthStart(todayLocalDate()));
+  const [activeDate, setActiveDate] = useState(() => todayLocalDate());
+  const [draftStart, setDraftStart] = useState("");
+  const [draftEnd, setDraftEnd] = useState("");
+  const [hoverDate, setHoverDate] = useState<string | null>(null);
+
+  const committedStart = isISODate(value.start) ? value.start : "";
+  const committedEnd = isISODate(value.end) ? value.end : "";
+  const canClear = allowEmpty && (!isDateRangeEmpty(value) || Boolean(draftStart));
+
+  const openPicker = () => {
+    if (disabled) {
+      return;
+    }
+    const today = clampDateToBounds(todayLocalDate(), min, max);
+    const preferred = isISODate(value.start)
+      ? value.start
+      : isISODate(value.end)
+        ? value.end
+        : today;
+    const firstActive = clampDateToBounds(preferred, min, max);
+    setViewMonth(monthStart(firstActive));
+    setActiveDate(firstActive);
+    setDraftStart(committedStart);
+    setDraftEnd(committedEnd);
+    setHoverDate(null);
+    setOpen(true);
+  };
+
+  const closePicker = () => {
+    setOpen(false);
+    setHoverDate(null);
+  };
+
+  const handleSelect = (iso: string) => {
+    if (!draftStart || draftEnd) {
+      setDraftStart(iso);
+      setDraftEnd("");
+      setHoverDate(null);
+      return;
+    }
+    const next = normalizeDateRange(draftStart, iso, min, max);
+    if (!next) {
+      return;
+    }
+    onChange(next);
+    setDraftStart(next.start);
+    setDraftEnd(next.end);
+    closePicker();
+  };
+
+  const applyResolvedRange = (next: DateRange | null) => {
+    if (!next) {
+      return;
+    }
+    onChange(next);
+    setDraftStart(next.start);
+    setDraftEnd(next.end);
+    setViewMonth(monthStart(next.start));
+    closePicker();
+  };
+
+  const handleClear = () => {
+    onChange({ start: "", end: "" });
+    setDraftStart("");
+    setDraftEnd("");
+    closePicker();
+  };
+
+  const resolvedPresets = presets
+    .map((preset) => {
+      const today = clampDateToBounds(todayLocalDate(), min, max);
+      const resolved = preset.resolve(today);
+      return { label: preset.label, range: normalizeDateRange(resolved.start, resolved.end, min, max) };
+    })
+    .filter((preset): preset is { label: string; range: DateRange } => preset.range !== null);
+
+  const previewHover = draftStart && !draftEnd ? (hoverDate ?? activeDate) : null;
+
+  return (
+    <Box
+      ref={setAnchorEl}
+      role="group"
+      aria-label={`${labelStart} sampai ${labelEnd}`}
+      sx={{ minWidth: 0 }}
+    >
+      <Box
+        sx={{
+          display: "grid",
+          gridTemplateColumns: { xs: "minmax(0, 1fr)", sm: "minmax(0, 1fr) minmax(0, 1fr)" },
+          gap: 1.5,
+        }}
+      >
+        <DateFieldButton
+          label={labelStart}
+          value={draftStart && open ? draftStart : committedStart}
+          placeholder="Pilih tanggal"
+          onClick={openPicker}
+          disabled={disabled}
+          error={error}
+          required={required}
+          describedBy={helperText ? helperId : undefined}
+          hasPopup="dialog"
+          expanded={open}
+        />
+        <DateFieldButton
+          label={labelEnd}
+          value={open ? draftEnd : committedEnd}
+          placeholder="Pilih tanggal"
+          onClick={openPicker}
+          disabled={disabled}
+          error={error}
+          required={required}
+          describedBy={helperText ? helperId : undefined}
+          hasPopup="dialog"
+          expanded={open}
+        />
+      </Box>
+      {helperText ? (
+        <Typography
+          id={helperId}
+          variant="body2"
+          color={error ? "error" : "text.secondary"}
+          role={error ? "alert" : undefined}
+          sx={{ mt: 0.5, ml: 0.5, fontWeight: 700, fontSize: "0.78rem" }}
+        >
+          {helperText}
+        </Typography>
+      ) : null}
+      <Popover
+        open={open}
+        anchorEl={anchorEl}
+        onClose={closePicker}
+        anchorOrigin={{ vertical: "bottom", horizontal: "left" }}
+        transformOrigin={{ vertical: "top", horizontal: "left" }}
+        marginThreshold={8}
+        slotProps={{
+          paper: {
+            role: "dialog",
+            "aria-modal": false,
+            "aria-labelledby": dialogTitleId,
+            sx: {
+              width: { xs: "min(340px, calc(100vw - 16px))", sm: 360 },
+              maxWidth: "calc(100vw - 16px)",
+              mt: 1,
+              p: 2,
+              border: "2.5px solid",
+              borderColor: "text.primary",
+              borderRadius: `${tokens.radius.lg}px`,
+              backgroundColor: "background.paper",
+              boxShadow: tokens.shadows.lg,
+              overflow: "auto",
+            },
+          },
+        }}
+      >
+        {resolvedPresets.length > 0 ? (
+          <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1, mb: 1.5 }}>
+            {resolvedPresets.map((preset) => (
+              <NeoButton key={preset.label} tone="outline" size="small" onClick={() => applyResolvedRange(preset.range)}>
+                {preset.label}
+              </NeoButton>
+            ))}
+          </Box>
+        ) : null}
+        <DateCalendar
+          month={viewMonth}
+          onMonthChange={setViewMonth}
+          activeDate={activeDate}
+          onActiveDateChange={setActiveDate}
+          onSelect={handleSelect}
+          rangeStart={draftStart}
+          rangeEnd={draftEnd}
+          hoverDate={previewHover}
+          onHoverDate={setHoverDate}
+          min={min}
+          max={max}
+          labelledBy={dialogTitleId}
+        />
+        <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 1, mt: 1.5 }}>
+          <Typography variant="body2" color="text.secondary" sx={{ fontWeight: 700, fontSize: "0.78rem" }}>
+            {draftStart && !draftEnd
+              ? "Pilih tanggal akhir."
+              : draftStart && draftEnd
+                ? "Rentang dipilih."
+                : "Pilih tanggal mulai."}
+          </Typography>
+          <Box sx={{ display: "flex", gap: 1 }}>
+            {canClear ? (
+              <NeoButton tone="outline" size="small" onClick={handleClear}>
+                {clearLabel}
+              </NeoButton>
+            ) : null}
+            <NeoButton tone="outline" size="small" onClick={closePicker}>
+              Tutup
+            </NeoButton>
+          </Box>
+        </Box>
+      </Popover>
+    </Box>
+  );
+}

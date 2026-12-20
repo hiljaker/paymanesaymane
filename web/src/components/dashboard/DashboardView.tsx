@@ -601,8 +601,11 @@ export function DashboardView() {
                   </Alert>
                 ) : (
                   <ExpenseList
+                    key={activeBudgetId ?? "expense-list"}
                     expenses={expensesQuery.data ?? []}
                     canMutate={canMutate}
+                    periodStartDate={selectedBudget?.startDate}
+                    periodEndDate={selectedBudget?.endDate}
                     onEdit={(expense) => setExpenseForm({ open: true, expense })}
                     onDelete={(expense) => setDeletingExpense(expense)}
                   />
@@ -637,6 +640,8 @@ export function DashboardView() {
         expense={expenseForm.expense}
         referenceDate={today}
         initialAmount={expenseForm.initialAmount}
+        periodStartDate={selectedBudget?.startDate}
+        periodEndDate={selectedBudget?.endDate}
         onClose={() => setExpenseForm({ open: false, expense: null })}
         onSubmit={handleExpenseSubmit}
         onPreviewRequest={(amount) => {
