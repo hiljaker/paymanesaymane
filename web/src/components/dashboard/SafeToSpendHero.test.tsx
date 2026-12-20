@@ -30,7 +30,7 @@ describe("SafeToSpendHero", () => {
     render(<SafeToSpendHero state={budgetStateFixture} canMutate={false} onRecordExpense={() => undefined} />);
 
     expect(screen.getByRole("button", { name: "Catat Pengeluaran" })).toBeDisabled();
-    expect(screen.getByText(/Periode sudah ditutup/)).toBeInTheDocument();
+    expect(screen.getByText(/Periode sudah berakhir atau ditutup/)).toBeInTheDocument();
   });
 
   it("shows deficit tile when deficit is positive", () => {

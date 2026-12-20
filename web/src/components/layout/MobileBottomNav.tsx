@@ -51,7 +51,9 @@ export function MobileBottomNav() {
       }}
     >
       {MOBILE_NAV_ITEMS.map((item) => {
-        const isActive = !item.center && pathname === item.href;
+        const isDirectActive = !item.center && pathname === item.href;
+        const isParentActive = !item.center && item.href === "/dashboard" && pathname.startsWith("/import");
+        const isActive = isDirectActive || isParentActive;
         const Icon = item.icon;
         return (
           <Box
@@ -59,7 +61,7 @@ export function MobileBottomNav() {
             component={NextLink}
             href={item.href}
             aria-label={item.center ? "Catat Pengeluaran" : undefined}
-            aria-current={isActive ? "page" : undefined}
+            aria-current={isDirectActive ? "page" : isParentActive ? "true" : undefined}
             onClick={(event) => {
               if (item.center) {
                 if (pathname === "/dashboard") {

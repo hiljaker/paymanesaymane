@@ -101,7 +101,7 @@ export function GoalsView() {
     setActionError(null);
     const result = await createGoalContribution(contributingGoal.id, input, idempotencyKey);
     setLiveMessage(
-      `Setoran ${formatIDR(result.contribution.amount)} untuk ${contributingGoal.name} tersimpan. Progress ${formatPercentFromBps(result.progress.progressBps)}.`,
+      `Setoran ${formatIDR(result.contribution.amount)} untuk ${contributingGoal.name} tersimpan. Kemajuan ${formatPercentFromBps(result.progress.progressBps)}.`,
     );
     await refreshGoals();
     setContributingGoal(null);
@@ -292,7 +292,7 @@ export function GoalsView() {
                   </Box>
                   <Box
                     role="progressbar"
-                    aria-label={`Progress ${goal.name}`}
+                    aria-label={`Kemajuan ${goal.name}`}
                     aria-valuemin={0}
                     aria-valuemax={100}
                     aria-valuenow={Math.round(percent)}
@@ -342,7 +342,7 @@ export function GoalsView() {
                       Setoran per periode
                     </Typography>
                     <Typography component="dd" variant="body2" sx={{ m: 0, fontWeight: 700 }}>
-                      {goal.contributionPerPeriod > 0 ? formatIDR(goal.contributionPerPeriod) : "Tanpa cadangan"}
+                      {goal.contributionPerPeriod > 0 ? formatIDR(goal.contributionPerPeriod) : "Tanpa setoran rutin"}
                     </Typography>
                   </Box>
                   <Box sx={{ gridColumn: { sm: "1 / -1" } }}>

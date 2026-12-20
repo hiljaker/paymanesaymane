@@ -19,12 +19,17 @@ export function NeoPasswordField({
   ...props
 }: NeoPasswordFieldProps) {
   const [visible, setVisible] = useState(false);
+  const inputSlot = props.slotProps && "input" in props.slotProps ? props.slotProps.input : undefined;
+  const helperSlot =
+    props.slotProps && "formHelperText" in props.slotProps ? props.slotProps.formHelperText : undefined;
   return (
     <TextField
       {...props}
       type={visible ? "text" : "password"}
       slotProps={{
+        ...props.slotProps,
         input: {
+          ...inputSlot,
           endAdornment: (
             <InputAdornment position="end">
               <IconButton
@@ -52,6 +57,10 @@ export function NeoPasswordField({
               </IconButton>
             </InputAdornment>
           ),
+        },
+        formHelperText: {
+          ...helperSlot,
+          ...(props.error ? { role: "alert" } : {}),
         },
       }}
     />

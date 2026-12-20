@@ -116,7 +116,7 @@ export function ExpenseFormModal({
     setFocus,
     clearErrors,
     watch,
-    formState: { errors, isSubmitting },
+    formState: { errors, isDirty, isSubmitting },
   } = useForm<ExpenseValues>({
     resolver,
     mode: "onTouched",
@@ -152,23 +152,30 @@ export function ExpenseFormModal({
     const rawDraft = window.localStorage.getItem(DRAFT_KEY);
     if (rawDraft) {
       try {
-        const draft = JSON.parse(rawDraft) as Partial<ExpenseValues>;
-        reset({
-          amount:
-            typeof initialAmount === "number" && initialAmount > 0
-              ? initialAmount
-              : typeof draft.amount === "number"
-                ? draft.amount
-                : undefined,
-          occurredOn: typeof draft.occurredOn === "string" ? draft.occurredOn : fallbackDate,
-          category:
-            typeof draft.category === "string" && EXPENSE_CATEGORIES.includes(draft.category as ExpenseCategory)
-              ? (draft.category as ExpenseCategory)
-              : defaultCategory,
-          note: typeof draft.note === "string" ? draft.note : "",
-        });
-        setDraftRestored(true);
-        return;
+        const draft = JSON.parse(rawDraft) as Partial<ExpenseValues> & { budgetId?: string };
+        if (draft.budgetId && budgetId && draft.budgetId !== budgetId) {
+          window.localStorage.removeItem(DRAFT_KEY);
+        } else {
+          reset({
+            amount:
+              typeof initialAmount === "number" && initialAmount > 0
+                ? initialAmount
+                : typeof draft.amount === "number"
+                  ? draft.amount
+                  : undefined,
+            occurredOn:
+              typeof draft.occurredOn === "string"
+                ? clampDateToPeriod(draft.occurredOn, periodStartDate, periodEndDate)
+                : fallbackDate,
+            category:
+              typeof draft.category === "string" && EXPENSE_CATEGORIES.includes(draft.category as ExpenseCategory)
+                ? (draft.category as ExpenseCategory)
+                : defaultCategory,
+            note: typeof draft.note === "string" ? draft.note : "",
+          });
+          setDraftRestored(true);
+          return;
+        }
       } catch {
         window.localStorage.removeItem(DRAFT_KEY);
       }
@@ -179,7 +186,7 @@ export function ExpenseFormModal({
       category: defaultCategory,
       note: "",
     });
-  }, [open, expense, referenceDate, reset, initialAmount, periodStartDate, periodEndDate]);
+  }, [open, expense, referenceDate, reset, initialAmount, periodStartDate, periodEndDate, budgetId]);
 
   useEffect(() => {
     if (!open || expense) {
@@ -192,10 +199,10 @@ export function ExpenseFormModal({
         window.localStorage.removeItem(DRAFT_KEY);
         return;
       }
-      window.localStorage.setItem(DRAFT_KEY, JSON.stringify(values));
+      window.localStorage.setItem(DRAFT_KEY, JSON.stringify({ ...values, budgetId }));
     });
     return () => subscription.unsubscribe();
-  }, [open, expense, watch]);
+  }, [open, expense, watch, budgetId]);
 
   const handleInlinePreview = async () => {
     const currentAmount = getValues("amount");
@@ -273,6 +280,7 @@ export function ExpenseFormModal({
       onClose={onClose}
       maxWidth="sm"
       fullScreenOnMobile
+      preventAccidentalClose={isEdit && isDirty}
       actions={
         <>
           <NeoButton tone="outline" onClick={onClose} disabled={isSubmitting}>

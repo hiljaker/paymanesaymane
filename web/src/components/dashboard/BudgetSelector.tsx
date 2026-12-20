@@ -53,9 +53,8 @@ export function BudgetSelector({
           value={activeBudgetId ?? ""}
           onChange={(event) => onSelect(event.target.value)}
           sx={{
-            flex: "1 1 110px",
+            flex: "1 1 80px",
             minWidth: 0,
-            "@media (max-width: 359.95px)": { flexBasis: "100%" },
             "& .MuiSelect-select": {
               overflow: "hidden",
               textOverflow: "ellipsis",
@@ -75,7 +74,7 @@ export function BudgetSelector({
           size="small"
           aria-label="Anggaran Baru"
           onClick={onCreate}
-          sx={{ px: { xs: 1, sm: 1.75 }, flexShrink: 0 }}
+          sx={{ px: { xs: 0.75, sm: 1.75 }, flexShrink: 0 }}
         >
           Baru
         </NeoButton>
@@ -87,7 +86,7 @@ export function BudgetSelector({
               aria-haspopup="menu"
               aria-expanded={Boolean(menuAnchor)}
               onClick={(event) => setMenuAnchor(event.currentTarget)}
-              sx={{ px: { xs: 1, sm: 1.75 }, flexShrink: 0 }}
+              sx={{ px: { xs: 0.75, sm: 1.75 }, flexShrink: 0 }}
             >
               Kelola
             </NeoButton>

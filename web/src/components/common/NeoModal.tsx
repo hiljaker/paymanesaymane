@@ -25,6 +25,7 @@ interface NeoModalProps {
   fullScreenOnMobile?: boolean;
   /** Cegah tutup tak sengaja lewat backdrop/Escape saat form berisi input; tombol Batal dan X tetap menutup. */
   preventAccidentalClose?: boolean;
+  contentRegionLabel?: string;
 }
 
 export function NeoModal({
@@ -37,6 +38,7 @@ export function NeoModal({
   closeLabel = "Tutup dialog",
   fullScreenOnMobile = false,
   preventAccidentalClose = false,
+  contentRegionLabel,
 }: NeoModalProps) {
   const theme = useTheme();
   const isCompact = useMediaQuery(theme.breakpoints.down("sm"));
@@ -96,7 +98,21 @@ export function NeoModal({
           <CloseIcon fontSize="small" />
         </IconButton>
       </DialogTitle>
-      <DialogContent sx={isFullScreen ? { px: 2 } : undefined}>
+      <DialogContent
+        tabIndex={contentRegionLabel ? 0 : undefined}
+        role={contentRegionLabel ? "region" : undefined}
+        aria-label={contentRegionLabel}
+        sx={
+          contentRegionLabel
+            ? {
+                ...(isFullScreen ? { px: 2 } : {}),
+                "&:focus-visible": { outline: "3px solid", outlineColor: "text.primary", outlineOffset: "-2px" },
+              }
+            : isFullScreen
+              ? { px: 2 }
+              : undefined
+        }
+      >
         <Box sx={{ pt: { xs: 1.5, sm: 2.5 } }}>{children}</Box>
       </DialogContent>
       {actions ? <DialogActions>{actions}</DialogActions> : null}

@@ -16,6 +16,8 @@ interface SafeToSpendHeroProps {
   canMutate: boolean;
   onRecordExpense: () => void;
   onPreview?: () => void;
+  statusLabelOverride?: string;
+  completionNote?: string;
 }
 
 const statusTone: Record<BudgetState["status"], BadgeTone> = {
@@ -25,7 +27,14 @@ const statusTone: Record<BudgetState["status"], BadgeTone> = {
   COMPLETED: "gray",
 };
 
-export function SafeToSpendHero({ state, canMutate, onRecordExpense, onPreview }: SafeToSpendHeroProps) {
+export function SafeToSpendHero({
+  state,
+  canMutate,
+  onRecordExpense,
+  onPreview,
+  statusLabelOverride,
+  completionNote,
+}: SafeToSpendHeroProps) {
   const theme = useTheme();
   const isDark = theme.palette.mode === "dark";
   const isCompleted = state.status === "COMPLETED";
@@ -86,7 +95,7 @@ export function SafeToSpendHero({ state, canMutate, onRecordExpense, onPreview }
   const heroKicker = isNotStarted ? `Mulai ${formatLongDate(firstDayDate)}` : formatLongDate(state.referenceDate);
   const noteParts: string[] = [];
   if (isCompleted) {
-    noteParts.push("Periode anggaran sudah ditutup. Ringkasan akhir bersifat baca saja.");
+    noteParts.push(completionNote ?? "Periode anggaran sudah ditutup. Ringkasan akhir bersifat baca saja.");
     if (state.reservedAmount > 0) {
       noteParts.push(`Cadangan ${formatIDR(state.reservedAmount)} dikurangkan.`);
     }
@@ -130,8 +139,10 @@ export function SafeToSpendHero({ state, canMutate, onRecordExpense, onPreview }
         border: `3px solid ${heroInk}`,
         borderRadius: "16px",
         boxShadow: tokens.shadows.xl,
-        p: { xs: 2, sm: 3.5 },
+        p: { xs: 1.5, sm: 3.5 },
         position: "relative",
+        display: "flex",
+        flexDirection: "column",
       }}
     >
       <Box sx={{ display: "flex", justifyContent: "space-between", gap: 2, alignItems: "flex-start", flexWrap: "wrap" }}>
@@ -144,7 +155,7 @@ export function SafeToSpendHero({ state, canMutate, onRecordExpense, onPreview }
           </Typography>
         </Box>
         <NeoBadge tone={statusTone[state.status]}>
-          {STATUS_LABELS[state.status] ?? state.status}
+          {statusLabelOverride ?? STATUS_LABELS[state.status] ?? state.status}
         </NeoBadge>
       </Box>
 
@@ -159,7 +170,7 @@ export function SafeToSpendHero({ state, canMutate, onRecordExpense, onPreview }
           fontSize: "clamp(2rem, 9vw, 4.4rem)",
           letterSpacing: "-0.04em",
           lineHeight: 1.02,
-          mt: 2,
+          mt: { xs: 1, sm: 2 },
           color: heroInk,
           overflowWrap: "anywhere",
           fontVariantNumeric: "tabular-nums",
@@ -170,7 +181,7 @@ export function SafeToSpendHero({ state, canMutate, onRecordExpense, onPreview }
 
       <Box
         sx={{
-          mt: 2,
+          mt: { xs: 1, sm: 2 },
           border: `2px dashed ${heroInk}`,
           borderRadius: "10px",
           p: 1.5,
@@ -195,7 +206,8 @@ export function SafeToSpendHero({ state, canMutate, onRecordExpense, onPreview }
           display: "grid",
           gridTemplateColumns: { xs: "repeat(2, minmax(0, 1fr))", sm: "repeat(3, minmax(0, 1fr))" },
           gap: { xs: 0.75, sm: 1.25 },
-          mt: 2,
+          mt: { xs: 1.25, sm: 2 },
+          order: { xs: 5, sm: 4 },
         }}
       >
         {tiles.map((tile, index) => (
@@ -228,7 +240,16 @@ export function SafeToSpendHero({ state, canMutate, onRecordExpense, onPreview }
         ))}
       </Box>
 
-      <Box sx={{ mt: 2.5, display: "flex", gap: 1.5, flexWrap: "wrap", alignItems: "center" }}>
+      <Box
+        sx={{
+          mt: { xs: 1.5, sm: 2.5 },
+          display: "flex",
+          gap: 1.5,
+          flexWrap: "wrap",
+          alignItems: "center",
+          order: { xs: 4, sm: 5 },
+        }}
+      >
         <NeoButton
           tone="dark"
           onClick={onRecordExpense}
@@ -279,8 +300,8 @@ export function SafeToSpendHero({ state, canMutate, onRecordExpense, onPreview }
           </NeoButton>
         ) : null}
         {!canMutate ? (
-          <Typography variant="body2" sx={{ color: heroInk, fontWeight: 700 }}>
-            Periode sudah ditutup. Data hanya bisa dibaca dan diekspor.
+          <Typography variant="body2" sx={{ color: heroInk, fontWeight: 700, order: 6 }}>
+            Periode sudah berakhir atau ditutup. Data hanya bisa dibaca dan diekspor.
           </Typography>
         ) : null}
       </Box>

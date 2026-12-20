@@ -454,7 +454,7 @@ export function ImportWizardView() {
             }}
             sx={{ minWidth: { xs: "100%", sm: 300 } }}
             disabled={budgetsQuery.isLoading || pending || step > 1}
-            slotProps={{ select: { displayEmpty: true } }}
+            slotProps={{ select: { displayEmpty: true }, inputLabel: { shrink: true } }}
           >
             {budgets.length === 0 ? (
               <MenuItem value="" disabled>
@@ -763,7 +763,7 @@ export function ImportWizardView() {
               value={category}
               onChange={(event) => setCategory(event.target.value)}
               sx={{ minWidth: { xs: "100%", sm: 280 } }}
-              slotProps={{ select: { displayEmpty: true } }}
+              slotProps={{ select: { displayEmpty: true }, inputLabel: { shrink: true } }}
               helperText={!category ? "Pilih kategori sebelum mencatat baris terpilih." : undefined}
             >
               <MenuItem value="" disabled>
@@ -1053,7 +1053,7 @@ export function ImportWizardView() {
                     tone="danger"
                     onClick={() => setUndoBatch(batch)}
                     disabled={pending}
-                    aria-label={`Batalkan impor ${batch.filename}`}
+                    aria-label={`Batalkan impor ${batch.filename} (${statusLabel[batch.status]}, ${formatCompactDate(batch.createdAt.slice(0, 10))})`}
                   >
                     Batalkan Impor
                   </NeoButton>
@@ -1063,7 +1063,7 @@ export function ImportWizardView() {
                     tone="outline"
                     onClick={() => setDiscardBatch(batch)}
                     disabled={pending}
-                    aria-label={`Hapus impor ${batch.filename} dari riwayat`}
+                    aria-label={`Hapus impor ${batch.filename} dari riwayat (${statusLabel[batch.status]}, ${formatCompactDate(batch.createdAt.slice(0, 10))})`}
                   >
                     Hapus
                   </NeoButton>

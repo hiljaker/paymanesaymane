@@ -37,14 +37,7 @@ export function NotFoundView() {
             <NeoButton component={NextLink} href="/dashboard" tone="outline">
               Buka Beranda
             </NeoButton>
-          ) : (
-            <NeoButton component={NextLink} href="/auth/login" tone="outline">
-              Masuk
-            </NeoButton>
-          )}
-          <NeoButton component={NextLink} href="/privacy" tone="outline">
-            Kebijakan Privasi
-          </NeoButton>
+          ) : null}
         </Box>
       </NeoCard>
     </Box>

@@ -14,9 +14,10 @@ import { ON_COLOR_INK, tokens } from "@/theme/tokens";
 interface TimelineStripProps {
   timeline: AllocationDay[];
   referenceDate: string;
+  completed?: boolean;
 }
 
-export function TimelineStrip({ timeline, referenceDate }: TimelineStripProps) {
+export function TimelineStrip({ timeline, referenceDate, completed = false }: TimelineStripProps) {
   const theme = useTheme();
   const isDark = theme.palette.mode === "dark";
   const todayRef = useRef<HTMLLIElement | null>(null);
@@ -85,7 +86,9 @@ export function TimelineStrip({ timeline, referenceDate }: TimelineStripProps) {
         </Box>
       </Box>
       <Typography variant="caption" color="text.secondary" component="p" sx={{ display: { xs: "block", md: "none" }, mb: 1 }}>
-        {remainingActiveDays} hari aktif tersisa · geser untuk melihat hari lain.
+        {completed
+          ? "Riwayat periode ini sudah berakhir dan tidak berubah."
+          : `${remainingActiveDays} hari aktif tersisa · geser untuk melihat hari lain.`}
       </Typography>
       <Box
         component="ol"

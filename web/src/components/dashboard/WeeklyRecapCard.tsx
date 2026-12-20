@@ -53,12 +53,12 @@ export function WeeklyRecapCard({ progress }: WeeklyRecapCardProps) {
           </Typography>
           {progress.currentWeeklyStreak > 0 ? (
             <Typography component="li" variant="body2">
-              Streak mingguan saat ini {progress.currentWeeklyStreak} minggu; terpanjang{" "}
+              Rentetan mingguan saat ini {progress.currentWeeklyStreak} minggu; terpanjang{" "}
               {progress.longestWeeklyStreak} minggu.
             </Typography>
           ) : progress.longestWeeklyStreak > 0 ? (
             <Typography component="li" variant="body2">
-              Streak terpanjang {progress.longestWeeklyStreak} minggu.
+              Rentetan terpanjang {progress.longestWeeklyStreak} minggu.
             </Typography>
           ) : null}
           {hasReviewHistory ? (

@@ -62,7 +62,7 @@ const statusTone: Record<OccurrenceStatus, BadgeTone> = {
 };
 
 const statusSymbol: Record<OccurrenceStatus, string> = {
-  PLANNED: "·",
+  PLANNED: "○",
   PAID: "✓",
   SKIPPED: "–",
   OVERDUE: "!",
@@ -617,7 +617,7 @@ export function CommitmentsView() {
             </>
           )}
           <Typography variant="caption" color="text.secondary" component="p" sx={{ display: { xs: "none", sm: "block" }, mt: 1 }}>
-            Simbol: ✓ terbayar · – dilewati · ! terlambat · · mendatang
+            Simbol: ✓ terbayar · – dilewati · ! terlambat · ○ mendatang
           </Typography>
         </NeoCard>
       </Box>

@@ -26,14 +26,14 @@ interface BudgetHistoryModalProps {
 
 function budgetStateLabel(budget: Budget): string {
   if (budget.closedAt) {
-    return "Ditutup";
+    return "Periode ditutup";
   }
   const today = todayLocalDate();
   if (today < budget.startDate) {
     return "Belum mulai";
   }
   if (today > budget.endDate) {
-    return "Selesai";
+    return "Periode berakhir";
   }
   return "Berjalan";
 }

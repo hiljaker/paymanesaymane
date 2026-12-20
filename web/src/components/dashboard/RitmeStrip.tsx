@@ -164,7 +164,7 @@ export function RitmeStrip({ week, referenceDate }: RitmeStripProps) {
 
       <Typography variant="body2" color="text.secondary">
         {week.achieved
-          ? "Minggu ini rapi. Target review tercapai."
+          ? "Minggu ini rapi. Target tinjauan tercapai."
           : `${remaining} hari lagi untuk mencapai target minggu rapi.`}
       </Typography>
       <Typography variant="caption" color="text.secondary" component="p" sx={{ mt: "auto" }}>

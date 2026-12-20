@@ -103,6 +103,7 @@ export default function RegisterPage() {
           {...register("email")}
           error={Boolean(errors.email)}
           helperText={errors.email?.message}
+          slotProps={{ formHelperText: { role: errors.email ? "alert" : undefined } }}
         />
         <NeoPasswordField
           label="Kata sandi"

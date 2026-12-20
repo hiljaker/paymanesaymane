@@ -110,10 +110,10 @@ describe("ExpenseFormModal", () => {
     );
   });
 
-  it("validates that a restored draft date stays inside the budget period", async () => {
+  it("clamps a restored draft date into the active budget period", async () => {
     window.localStorage.setItem(
       "pmsm_expense_draft",
-      JSON.stringify({ amount: 10_000, occurredOn: "2026-12-21", category: "Food", note: "Luar periode" }),
+      JSON.stringify({ amount: 10_000, occurredOn: "2026-12-21", category: "Food", note: "Draf" }),
     );
     const onSubmit = vi.fn().mockResolvedValue(undefined);
     const user = userEvent.setup();
@@ -128,9 +128,33 @@ describe("ExpenseFormModal", () => {
       />,
     );
 
+    expect(screen.getByRole("button", { name: /Tanggal/ })).toHaveTextContent("20 Des 2026");
     await user.click(screen.getByRole("button", { name: "Simpan Pengeluaran" }));
-    expect(await screen.findByText(/Tanggal maksimal 20 Des 2026/)).toBeInTheDocument();
-    expect(onSubmit).not.toHaveBeenCalled();
+    await waitFor(() =>
+      expect(onSubmit).toHaveBeenCalledWith(
+        expect.objectContaining({ occurredOn: "2026-12-20", referenceDate: "2026-12-20" }),
+      ),
+    );
+  });
+
+  it("ignores a draft saved for another budget", () => {
+    window.localStorage.setItem(
+      "pmsm_expense_draft",
+      JSON.stringify({ amount: 99_000, occurredOn: "2026-12-20", category: "Transport", note: "Bukan anggaran ini", budgetId: "lain" }),
+    );
+    render(
+      <ExpenseFormModal
+        open
+        referenceDate="2026-12-21"
+        budgetId="anggaran-ini"
+        onClose={() => undefined}
+        onSubmit={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByLabelText(/Nominal/)).toHaveValue("");
+    expect(screen.getByLabelText("Catatan (opsional)")).toHaveValue("");
+    expect(window.localStorage.getItem("pmsm_expense_draft")).toBeNull();
   });
 
   it("prefills values when editing an existing expense", () => {

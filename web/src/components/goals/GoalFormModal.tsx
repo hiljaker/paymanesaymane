@@ -180,7 +180,7 @@ export function GoalFormModal({ open, goal, budgets, onClose, onSubmit }: GoalFo
                 value={field.value}
                 onValueChange={field.onChange}
                 error={Boolean(errors.contributionPerPeriod)}
-                helperText={errors.contributionPerPeriod?.message ?? "Kosongkan bila tanpa cadangan otomatis."}
+                helperText={errors.contributionPerPeriod?.message ?? "Kosongkan bila tidak ingin menyisihkan setoran rutin."}
               />
             )}
           />
@@ -193,7 +193,7 @@ export function GoalFormModal({ open, goal, budgets, onClose, onSubmit }: GoalFo
               select
               label="Anggaran terkait (opsional)"
               {...field}
-              slotProps={{ select: { displayEmpty: true } }}
+              slotProps={{ select: { displayEmpty: true }, inputLabel: { shrink: true } }}
               error={Boolean(errors.budgetId)}
               helperText={
                 errors.budgetId?.message ??

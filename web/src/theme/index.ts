@@ -230,7 +230,7 @@ export function createNeoTheme(mode: ThemeMode): Theme {
               boxShadow: `3px 3px 0 ${danger}`,
               "& .MuiOutlinedInput-notchedOutline": { borderColor: danger },
             },
-            "& input, & textarea": { padding: "12px 16px" },
+            "& input, & textarea": { padding: "12px 16px", minHeight: 44, boxSizing: "border-box" },
             "& input[type='date']": { minHeight: 24 },
           },
         },

@@ -29,7 +29,7 @@ export function TutupBukuCard({
   onUndoToday,
 }: TutupBukuCardProps) {
   return (
-    <NeoCard tone="warm" component="section" aria-labelledby="tutup-buku-heading" sx={{ p: 2.5, display: "flex", flexDirection: "column", gap: 1.5, height: "100%" }}>
+    <NeoCard tone="warm" component="section" aria-labelledby="tutup-buku-heading" sx={{ p: 2.5, display: "flex", flexDirection: "column", gap: 1.5 }}>
       <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 1 }}>
         <Typography id="tutup-buku-heading" component="h2" variant="h4">
           Tutup Buku

@@ -12,8 +12,8 @@ describe("WeeklyRecapCard", () => {
     render(<WeeklyRecapCard progress={progressFixture} />);
 
     expect(screen.getByText(/1 dari 5 hari ditinjau/)).toBeInTheDocument();
-    expect(screen.getByText("Streak terpanjang 1 minggu.")).toBeInTheDocument();
-    expect(screen.queryByText(/Streak mingguan saat ini 0 minggu/)).not.toBeInTheDocument();
+    expect(screen.getByText("Rentetan terpanjang 1 minggu.")).toBeInTheDocument();
+    expect(screen.queryByText(/Rentetan mingguan saat ini 0 minggu/)).not.toBeInTheDocument();
     expect(screen.getByText(/Total 1 hari ditinjau/)).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "Sembunyikan" }));

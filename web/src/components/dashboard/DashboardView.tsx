@@ -223,7 +223,7 @@ export function DashboardView() {
     const saved = editing
       ? await updateBudget(editing.id, input)
       : await createBudget(input);
-    await queryClient.invalidateQueries({ queryKey: ["budgets"] });
+    await invalidateBudgetData();
     if (!editing) {
       selectBudget(saved.id);
     }
@@ -426,11 +426,11 @@ export function DashboardView() {
     <Box
       component="main"
       id="konten-utama"
-      sx={{ maxWidth: 1200, mx: "auto", px: { xs: 2, sm: 3 }, pt: { xs: 2, md: 4 }, pb: 2 }}
+      sx={{ maxWidth: 1200, mx: "auto", px: { xs: 2, sm: 3 }, pt: { xs: 1, sm: 2, md: 4 }, pb: 2 }}
     >
       <Box
         sx={{
-          mb: { xs: 1.5, md: 2.5 },
+          mb: { xs: 1, md: 2.5 },
           display: "flex",
           alignItems: "flex-end",
           justifyContent: "space-between",
@@ -439,10 +439,10 @@ export function DashboardView() {
         }}
       >
         <Box>
-          <Typography variant="overline" color="text.secondary">
+          <Typography variant="overline" color="text.secondary" sx={{ display: { xs: "none", sm: "block" } }}>
             BUKU KAS HARIAN
           </Typography>
-          <Typography component="h1" variant="h2">
+          <Typography component="h1" variant="h2" sx={{ fontSize: { xs: "1.5rem", sm: "2rem" } }}>
             Ringkasan Harian
           </Typography>
         </Box>
@@ -452,7 +452,7 @@ export function DashboardView() {
             href="/import"
             tone="outline"
             size="small"
-            sx={{ display: { md: "none" } }}
+            sx={{ display: { xs: "none", sm: "inline-flex", md: "none" } }}
           >
             Impor Mutasi
           </NeoButton>
@@ -554,7 +554,7 @@ export function DashboardView() {
               Gagal memuat angka anggaran: {stateError}
             </Alert>
           ) : stateQuery.data ? (
-            <Box sx={{ display: "grid", gap: 2.5, gridTemplateColumns: "minmax(0, 1fr)" }}>
+            <Box sx={{ display: "grid", gap: { xs: 1.5, sm: 2.5 }, gridTemplateColumns: "minmax(0, 1fr)" }}>
               <BudgetSelector
                 budgets={budgets}
                 activeBudgetId={activeBudgetId}
@@ -582,13 +582,28 @@ export function DashboardView() {
               <SafeToSpendHero
                 state={stateQuery.data}
                 canMutate={canMutate}
+                statusLabelOverride={selectedBudget?.closedAt ? "Periode ditutup" : periodEnded ? "Periode berakhir" : undefined}
+                completionNote={
+                  selectedBudget?.closedAt
+                    ? "Periode anggaran sudah ditutup. Ringkasan akhir bersifat baca saja."
+                    : periodEnded
+                      ? "Periode anggaran sudah berakhir. Ringkasan akhir bersifat baca saja."
+                      : undefined
+                }
                 onRecordExpense={() => setExpenseForm({ open: true, expense: null })}
                 onPreview={() => setPreviewState({ open: true })}
               />
 
               <InstallPrompt />
 
-              <Box sx={{ display: "grid", gridTemplateColumns: { xs: "minmax(0, 1fr)", md: "repeat(2, minmax(0, 1fr))" }, gap: 2.5 }}>
+              <Box
+                sx={{
+                  display: "grid",
+                  gridTemplateColumns: { xs: "minmax(0, 1fr)", md: "repeat(2, minmax(0, 1fr))" },
+                  gap: 2.5,
+                  alignItems: "start",
+                }}
+              >
                 <TutupBukuCard
                   closedToday={closedToday}
                   enabled={canMutate && periodRunning && Boolean(progressQuery.data)}
@@ -628,6 +643,7 @@ export function DashboardView() {
                       : stateQuery.data.timeline
                   }
                   referenceDate={today}
+                  completed={stateCompleted}
                 />
                 {expensesQuery.isLoading ? (
                   <Skeleton variant="rounded" height={260} />

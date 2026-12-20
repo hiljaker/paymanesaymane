@@ -18,6 +18,11 @@ const sections = [
       "Angka dihitung dari sisa anggaran setelah komitmen dan setoran target. Setiap pengeluaran, pembayaran tagihan, atau perubahan anggaran menghitung ulang angka hari ini dan hari aktif berikutnya.",
   },
   {
+    question: "Pintasan keyboard",
+    answer:
+      "N membuka Catat Pengeluaran. Ctrl/⌘ + Enter menyimpan form yang terbuka. Esc menutup dialog dan picker kalender; pada form yang sudah diedit, Esc dan klik di luar tidak menutup agar isian tidak hilang, gunakan tombol Batal. Kalender bisa dioperasikan dengan panah, PageUp/PageDown, Home/End, Enter, dan Spasi.",
+  },
+  {
     question: "Apa itu jatah dasar dan sisa dibawa?",
     answer:
       "Jatah dasar adalah bagian rata-rata dari total anggaran untuk hari aktif. Sisa dibawa adalah jatah hari sebelumnya yang belum terpakai dan ditambahkan ke hari ini. Keduanya dijumlahkan menjadi jatah hari ini.",
@@ -42,11 +47,6 @@ const sections = [
     answer:
       "Komitmen mendatang mengurangi dana yang bisa dibagi sebelum jatah harian dihitung, sehingga muncul sebagai cadangan. Menandai komitmen dibayar mencatat pengeluaran pada tanggalnya lalu menghitung ulang; melewatinya melepas cadangan. Setoran per periode pada target yang tertaut anggaran juga dicadangkan dari dana belanja.",
   },
-  {
-    question: "Pintasan keyboard",
-    answer:
-      "N membuka Catat Pengeluaran. Ctrl/⌘ + Enter menyimpan form yang terbuka. Esc menutup dialog dan picker kalender; pada form yang sudah diedit, Esc dan klik di luar tidak menutup agar isian tidak hilang, gunakan tombol Batal. Kalender bisa dioperasikan dengan panah, PageUp/PageDown, Home/End, Enter, dan Spasi.",
-  },
 ];
 
 export function RulebookModal({ open, onClose }: RulebookModalProps) {
@@ -57,6 +57,7 @@ export function RulebookModal({ open, onClose }: RulebookModalProps) {
       onClose={onClose}
       maxWidth="md"
       fullScreenOnMobile
+      contentRegionLabel="Isi Cara Hitung"
       actions={
         <NeoButton onClick={onClose} tone="primary">
           Mengerti

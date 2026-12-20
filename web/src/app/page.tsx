@@ -117,7 +117,7 @@ export default function LandingPage() {
           component="aside"
           aria-label="Contoh tampilan kartu aman dibelanjakan hari ini dengan data sintetis"
           sx={{
-            backgroundColor: tokens.colors.yellow.light,
+            backgroundColor: theme.palette.primary.main,
             color: ON_COLOR_INK,
             border: "2.5px solid #000000",
             borderRadius: "16px",
@@ -181,9 +181,9 @@ export default function LandingPage() {
                 key={tile.label}
                 sx={{
                   gridColumn: index === 2 ? { xs: "1 / -1", sm: "auto" } : undefined,
-                  backgroundColor: "#FFFFFF",
-                  color: ON_COLOR_INK,
-                  border: "2px solid #000000",
+                  backgroundColor: isDark ? tokens.colors.surface.dark : "#FFFFFF",
+                  color: isDark ? theme.palette.text.primary : ON_COLOR_INK,
+                  border: `2px solid ${isDark ? "#FFFFFF" : "#000000"}`,
                   borderRadius: "12px",
                   boxShadow: tokens.shadows.sm,
                   p: 1.25,
@@ -218,8 +218,21 @@ export default function LandingPage() {
               <Box
                 key={day.day}
                 sx={{
-                  backgroundColor: day.isToday ? "#FFFFFF" : "rgba(255, 255, 255, 0.55)",
-                  border: day.isToday ? "3px solid #000000" : "2px solid #000000",
+                  backgroundColor: isDark
+                    ? day.isToday
+                      ? tokens.colors.surface.dark
+                      : "rgba(30, 30, 36, 0.55)"
+                    : day.isToday
+                      ? "#FFFFFF"
+                      : "rgba(255, 255, 255, 0.55)",
+                  color: isDark ? theme.palette.text.primary : ON_COLOR_INK,
+                  border: isDark
+                    ? day.isToday
+                      ? "3px solid #FFFFFF"
+                      : "2px solid #FFFFFF"
+                    : day.isToday
+                      ? "3px solid #000000"
+                      : "2px solid #000000",
                   borderRadius: "12px",
                   p: { xs: 0.5, sm: 1 },
                   textAlign: "center",
