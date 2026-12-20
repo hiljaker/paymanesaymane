@@ -12,7 +12,7 @@ import (
 	"github.com/hiljaker/paymanesaymane/api/internal/seed"
 )
 
-const defaultSeedPassword = "pmsm-demo-12345"
+const defaultSeedPassword = "pmsm-demo-12345" // #nosec G101 -- kredensial demo sintetis; seed ditolak di production kecuali ALLOW_DEMO_SEED=true
 
 func main() {
 	if err := run(); err != nil {
