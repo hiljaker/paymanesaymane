@@ -12,6 +12,7 @@ import Menu from "@mui/material/Menu";
 import MenuItem from "@mui/material/MenuItem";
 import Skeleton from "@mui/material/Skeleton";
 import Typography from "@mui/material/Typography";
+import { useTheme } from "@mui/material/styles";
 
 import { NeoBadge } from "@/components/common/NeoBadge";
 import { NeoButton } from "@/components/common/NeoButton";
@@ -44,6 +45,8 @@ import { currentLoginPath } from "@/lib/utils/authRedirect";
 
 export function GoalsView() {
   const router = useRouter();
+  const theme = useTheme();
+  const isDark = theme.palette.mode === "dark";
   const queryClient = useQueryClient();
   const isClient = useIsClient();
   const today = isClient ? todayLocalDate() : null;
@@ -197,12 +200,11 @@ export function GoalsView() {
         </Box>
         <Box sx={{ display: "flex", gap: 1, flexWrap: "wrap", alignItems: "center" }}>
           <RulebookButton />
-          <NeoButton
-            tone={goalsQuery.data?.length === 0 ? "outline" : "primary"}
-            onClick={() => setForm({ open: true, goal: null })}
-          >
-            Tambah Target
-          </NeoButton>
+          {goals.length > 0 ? (
+            <NeoButton tone="secondary" onClick={() => setForm({ open: true, goal: null })}>
+              Tambah Target
+            </NeoButton>
+          ) : null}
         </Box>
       </Box>
 
@@ -215,7 +217,15 @@ export function GoalsView() {
         {liveMessage}
       </Box>
       {budgetsQuery.isError ? (
-        <Alert severity="error" role="alert">
+        <Alert
+          severity="error"
+          role="alert"
+          action={
+            <NeoButton tone="outline" size="small" onClick={() => void budgetsQuery.refetch()}>
+              Coba lagi
+            </NeoButton>
+          }
+        >
           Gagal memuat daftar anggaran: {getErrorMessage(budgetsQuery.error)}
         </Alert>
       ) : null}
@@ -261,10 +271,15 @@ export function GoalsView() {
                 key={goal.id}
                 component="section"
                 aria-labelledby={`goal-${goal.id}`}
-                sx={{ p: 2.5, display: "grid", gap: 1.25, opacity: archived ? 0.85 : 1 }}
+                sx={{ p: 2.5, display: "grid", gap: 1.25, opacity: archived ? 0.85 : 1, minWidth: 0 }}
               >
-                <Box sx={{ display: "flex", justifyContent: "space-between", gap: 1, alignItems: "center", flexWrap: "wrap" }}>
-                  <Typography id={`goal-${goal.id}`} component="h2" variant="h4">
+                <Box sx={{ display: "flex", justifyContent: "space-between", gap: 1, alignItems: "center", flexWrap: "wrap", minWidth: 0 }}>
+                  <Typography
+                    id={`goal-${goal.id}`}
+                    component="h2"
+                    variant="h4"
+                    sx={{ minWidth: 0, overflowWrap: "anywhere" }}
+                  >
                     {goal.name}
                   </Typography>
                   <Box sx={{ display: "flex", gap: 1, flexWrap: "wrap" }}>
@@ -274,7 +289,7 @@ export function GoalsView() {
                   </Box>
                 </Box>
 
-                <Box>
+                <Box sx={{ minWidth: 0 }}>
                   <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 1, flexWrap: "wrap" }}>
                     <Typography
                       sx={{
@@ -312,10 +327,16 @@ export function GoalsView() {
                         height: 12,
                         borderRadius: "9999px",
                         backgroundColor: archived
-                          ? tokens.colors.gray.light
+                          ? isDark
+                            ? tokens.colors.gray.dark
+                            : tokens.colors.gray.light
                           : goal.progress.overdue
-                            ? tokens.colors.coral.light
-                            : tokens.colors.mint.light,
+                            ? isDark
+                              ? tokens.colors.coral.dark
+                              : tokens.colors.coral.light
+                            : isDark
+                              ? tokens.colors.mint.dark
+                              : tokens.colors.mint.light,
                         border: goal.progress.savedAmount > 0 ? "1.5px solid #000000" : "none",
                       }}
                     />
@@ -328,7 +349,7 @@ export function GoalsView() {
                   </Typography>
                 </Box>
 
-                <Box component="dl" sx={{ m: 0, display: "grid", gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr" }, gap: 0.75 }}>
+                <Box component="dl" sx={{ m: 0, display: "grid", gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr" }, gap: 0.75, minWidth: 0 }}>
                   <Box>
                     <Typography component="dt" variant="caption" color="text.secondary" sx={{ fontWeight: 700 }}>
                       Tanggal target
@@ -341,7 +362,7 @@ export function GoalsView() {
                     <Typography component="dt" variant="caption" color="text.secondary" sx={{ fontWeight: 700 }}>
                       Setoran per periode
                     </Typography>
-                    <Typography component="dd" variant="body2" sx={{ m: 0, fontWeight: 700 }}>
+                    <Typography component="dd" variant="body2" sx={{ m: 0, fontWeight: 700, overflowWrap: "anywhere" }}>
                       {goal.contributionPerPeriod > 0 ? formatIDR(goal.contributionPerPeriod) : "Tanpa setoran rutin"}
                     </Typography>
                   </Box>
@@ -349,7 +370,7 @@ export function GoalsView() {
                     <Typography component="dt" variant="caption" color="text.secondary" sx={{ fontWeight: 700 }}>
                       Anggaran terkait
                     </Typography>
-                    <Typography component="dd" variant="body2" sx={{ m: 0, fontWeight: 700 }}>
+                    <Typography component="dd" variant="body2" sx={{ m: 0, fontWeight: 700, overflowWrap: "anywhere" }}>
                       {budgetName(goal.budgetId)}
                     </Typography>
                   </Box>

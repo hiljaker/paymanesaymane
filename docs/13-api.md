@@ -23,7 +23,7 @@
 | Rhythm | `POST /day-closures`, `DELETE /day-closures/{date}`, `GET /progress` |
 | Komitmen | `GET/POST /planned-items`, `PATCH/DELETE /planned-items/{id}`, `GET /planned-items/occurrences`, `POST .../occurrences/{date}/pay`, `POST/DELETE .../occurrences/{date}/skip` |
 | Goals | `GET/POST /goals`, `PATCH/DELETE /goals/{id}`, `GET/POST /goals/{id}/contributions`, `DELETE /goals/{id}/contributions/{cid}` |
-| Impor | `POST/GET /imports`, `POST /imports/{id}/preview`, `/commit`, `/undo`, `DELETE /imports/{id}` (batch belum dicatat) |
+| Impor | `POST/GET /imports`, `POST /imports/{id}/preview`, `/commit`, `/undo`, `GET /imports/{id}` (lanjutkan batch), `DELETE /imports/{id}` (batch belum dicatat) |
 | Notifikasi | `POST/DELETE /push/subscriptions[/{id}]`, `POST /push/test`, `GET /push/vapid-public-key`, `GET/PUT /notification-preferences` |
 
 ## Kode error penting

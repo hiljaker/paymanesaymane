@@ -9,6 +9,7 @@ import FlagOutlinedIcon from "@mui/icons-material/FlagOutlined";
 import ReceiptLongOutlinedIcon from "@mui/icons-material/ReceiptLongOutlined";
 import SettingsOutlinedIcon from "@mui/icons-material/SettingsOutlined";
 import Box from "@mui/material/Box";
+import { useTheme } from "@mui/material/styles";
 
 import { useMe } from "@/lib/hooks/useMe";
 import { ON_COLOR_INK, tokens } from "@/theme/tokens";
@@ -23,7 +24,10 @@ const MOBILE_NAV_ITEMS = [
 
 export function MobileBottomNav() {
   const pathname = usePathname();
+  const theme = useTheme();
   const { data: user } = useMe();
+  const activeYellow =
+    theme.palette.mode === "dark" ? tokens.colors.yellow.dark : tokens.colors.yellow.light;
 
   if (!user) {
     return null;
@@ -84,7 +88,7 @@ export function MobileBottomNav() {
               backgroundColor: item.center
                 ? "secondary.main"
                 : isActive
-                  ? tokens.colors.yellow.light
+                  ? activeYellow
                   : "transparent",
               borderRight: "1.5px solid",
               borderColor: "divider",

@@ -6,9 +6,7 @@ import Box from "@mui/material/Box";
 import Menu from "@mui/material/Menu";
 import MenuItem from "@mui/material/MenuItem";
 import TextField from "@mui/material/TextField";
-import Typography from "@mui/material/Typography";
 
-import { NeoBadge } from "@/components/common/NeoBadge";
 import { NeoButton } from "@/components/common/NeoButton";
 import type { Budget } from "@/types/api";
 
@@ -65,7 +63,6 @@ export function BudgetSelector({
           {budgets.map((budget) => (
             <MenuItem key={budget.id} value={budget.id}>
               {budget.name}
-              {budget.closedAt ? " (ditutup)" : ""}
             </MenuItem>
           ))}
         </TextField>
@@ -110,14 +107,7 @@ export function BudgetSelector({
           </>
         ) : null}
       </Box>
-      {closed ? (
-        <Box sx={{ mt: 1, display: "flex", gap: 1, alignItems: "center", flexWrap: "wrap" }}>
-          <NeoBadge tone="gray">Periode ditutup</NeoBadge>
-          <Typography variant="body2" color="text.secondary">
-            Data periode ini hanya bisa dibaca dan diekspor.
-          </Typography>
-        </Box>
-      ) : null}
+
     </Box>
   );
 }

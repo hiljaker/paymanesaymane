@@ -14,6 +14,7 @@ import Box from "@mui/material/Box";
 import IconButton from "@mui/material/IconButton";
 import Skeleton from "@mui/material/Skeleton";
 import Typography from "@mui/material/Typography";
+import { useTheme } from "@mui/material/styles";
 
 import { NeoBadge, type BadgeTone } from "@/components/common/NeoBadge";
 import { NeoButton } from "@/components/common/NeoButton";
@@ -72,6 +73,8 @@ const weekdayHeaders = ["Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min"];
 
 export function CommitmentsView() {
   const router = useRouter();
+  const theme = useTheme();
+  const isDark = theme.palette.mode === "dark";
   const queryClient = useQueryClient();
   const isClient = useIsClient();
   const today = isClient ? todayLocalDate() : null;
@@ -284,12 +287,11 @@ export function CommitmentsView() {
         </Box>
         <Box sx={{ display: "flex", gap: 1, flexWrap: "wrap", alignItems: "center" }}>
           <RulebookButton />
-          <NeoButton
-            tone={itemsQuery.data?.length === 0 ? "outline" : "primary"}
-            onClick={() => setForm({ open: true, item: null })}
-          >
-            Tambah Komitmen
-          </NeoButton>
+          {items.length > 0 ? (
+            <NeoButton tone="secondary" onClick={() => setForm({ open: true, item: null })}>
+              Tambah Komitmen
+            </NeoButton>
+          ) : null}
         </Box>
       </Box>
 
@@ -302,7 +304,15 @@ export function CommitmentsView() {
         {liveMessage}
       </Box>
       {budgetsQuery.isError ? (
-        <Alert severity="error" role="alert">
+        <Alert
+          severity="error"
+          role="alert"
+          action={
+            <NeoButton tone="outline" size="small" onClick={() => void budgetsQuery.refetch()}>
+              Coba lagi
+            </NeoButton>
+          }
+        >
           Gagal memuat anggaran: {getErrorMessage(budgetsQuery.error)}
         </Alert>
       ) : null}
@@ -394,7 +404,7 @@ export function CommitmentsView() {
                         {formatIDR(occurrence.amount)}
                       </Typography>
                     </Box>
-                    <Typography variant="body2" sx={{ fontWeight: 700 }}>
+                    <Typography variant="body2" sx={{ fontWeight: 700, overflowWrap: "anywhere" }}>
                       {occurrence.name}
                     </Typography>
                     {occurrence.note ? (
@@ -539,7 +549,11 @@ export function CommitmentsView() {
                             borderColor: isToday ? "#000000" : "divider",
                             borderRadius: "8px",
                             p: 0.5,
-                            backgroundColor: isToday ? tokens.colors.yellow.light : "background.default",
+                            backgroundColor: isToday
+                              ? isDark
+                                ? tokens.colors.yellow.dark
+                                : tokens.colors.yellow.light
+                              : "background.default",
                             color: isToday ? ON_COLOR_INK : "text.primary",
                             overflow: "hidden",
                           }}
@@ -687,7 +701,7 @@ export function CommitmentsView() {
               >
                 <Box sx={{ minWidth: 0 }}>
                   <Box sx={{ display: "flex", gap: 1, alignItems: "center", flexWrap: "wrap" }}>
-                    <Typography variant="body1" sx={{ fontWeight: 800 }}>
+                    <Typography variant="body1" sx={{ fontWeight: 800, overflowWrap: "anywhere" }}>
                       {item.name}
                     </Typography>
                     <NeoBadge tone={item.direction === "income" ? "mint" : "yellow"}>

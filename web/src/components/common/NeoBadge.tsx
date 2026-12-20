@@ -21,10 +21,20 @@ const backgroundByTone: Record<BadgeTone, string> = {
   dark: "#000000",
 };
 
+const darkBackgroundByTone: Record<BadgeTone, string> = {
+  yellow: tokens.colors.yellow.dark,
+  mint: tokens.colors.mint.dark,
+  coral: tokens.colors.coral.dark,
+  blue: tokens.colors.blue.dark,
+  gray: tokens.colors.gray.dark,
+  dark: "#000000",
+};
+
 export function NeoBadge({ tone = "yellow", style, children, ...props }: NeoBadgeProps) {
   const theme = useTheme();
   const dark = tone === "dark";
-  const neutralDark = tone === "gray" && theme.palette.mode === "dark";
+  const isDark = theme.palette.mode === "dark";
+  const neutralDark = tone === "gray" && isDark;
   const useLightInk = dark || neutralDark;
   return (
     <span
@@ -35,7 +45,7 @@ export function NeoBadge({ tone = "yellow", style, children, ...props }: NeoBadg
         padding: "2px 10px",
         borderRadius: tokens.radius.pill,
         border: `2px solid ${useLightInk ? "#FFFFFF" : "#000000"}`,
-        backgroundColor: neutralDark ? tokens.colors.gray.dark : backgroundByTone[tone],
+        backgroundColor: isDark ? darkBackgroundByTone[tone] : backgroundByTone[tone],
         color: useLightInk ? "#FFFFFF" : ON_COLOR_INK,
         boxShadow: tokens.shadows.xs,
         fontSize: "0.72rem",

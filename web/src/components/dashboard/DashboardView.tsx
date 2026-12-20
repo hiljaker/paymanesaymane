@@ -156,18 +156,16 @@ export function DashboardView() {
       return;
     }
     const timer = window.setTimeout(() => {
-      if (selectedBudget && selectedBudget.closedAt === null) {
+      if (selectedBudget && selectedBudget.closedAt === null && today && selectedBudget.endDate >= today) {
         setExpenseForm({ open: true, expense: null });
-      } else if (budgets.length === 0) {
-        setBudgetForm({ open: true, budget: null });
       } else {
-        setActionError("Shortcut Catat membutuhkan anggaran aktif yang belum ditutup.");
+        setBudgetForm({ open: true, budget: null });
       }
       window.sessionStorage.removeItem("pmsm_pending_record");
       setPendingShortcut(false);
     }, 0);
     return () => window.clearTimeout(timer);
-  }, [pendingShortcut, budgetsQuery.isLoading, me.data, selectedBudget, budgets.length]);
+  }, [pendingShortcut, budgetsQuery.isLoading, me.data, selectedBudget, today]);
 
   const invalidateBudgetData = async () => {
     await Promise.all([
@@ -623,7 +621,7 @@ export function DashboardView() {
                   onUndoToday={() => closureMutation.mutate("undo")}
                 />
                 {progressQuery.data ? (
-                  <RitmeStrip week={progressQuery.data.week} referenceDate={today} />
+                  <RitmeStrip week={progressQuery.data.week} referenceDate={today} completed={stateCompleted} />
                 ) : (
                   <Skeleton variant="rounded" height={190} />
                 )}
@@ -690,7 +688,7 @@ export function DashboardView() {
                       Ringkasan kebiasaan meninjau dan stiker yang sudah didapat.
                     </Typography>
                   </Box>
-                  <WeeklyRecapCard progress={progressQuery.data} embedded />
+                  <WeeklyRecapCard progress={progressQuery.data} embedded completed={stateCompleted} />
                   <StickerBoard badges={progressQuery.data.badges} embedded />
                 </NeoCard>
               ) : null}

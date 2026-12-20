@@ -80,7 +80,7 @@ export function BudgetHistoryModal({ open, budgets, currentBudgetId, onSelect, o
               >
                 <Box sx={{ minWidth: 0 }}>
                   <Box sx={{ display: "flex", gap: 1, alignItems: "center", flexWrap: "wrap" }}>
-                    <Typography variant="body1" sx={{ fontWeight: 800 }}>
+                    <Typography variant="body1" sx={{ fontWeight: 800, overflowWrap: "anywhere" }}>
                       {budget.name}
                     </Typography>
                     <NeoBadge tone={budget.closedAt ? "gray" : stateLabel === "Berjalan" ? "mint" : "blue"}>

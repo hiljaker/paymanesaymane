@@ -218,11 +218,11 @@ export function CommitmentFormModal({
                   errors.direction?.message ??
                   (budgets.length === 0
                     ? "Belum ada anggaran; pemasukan tetap bisa dicatat."
-                    : "Tagihan mengurangi anggaran; pemasukan hanya informasi.")
+                    : "Pengeluaran rutin mengurangi anggaran; pemasukan hanya informasi.")
                 }
               >
                 <MenuItem value="expense" disabled={!isEdit && budgets.length === 0}>
-                  Tagihan
+                  Pengeluaran rutin
                 </MenuItem>
                 <MenuItem value="income">Pemasukan</MenuItem>
               </TextField>

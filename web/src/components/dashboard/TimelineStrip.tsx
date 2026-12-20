@@ -134,7 +134,9 @@ export function TimelineStrip({ timeline, referenceDate, completed = false }: Ti
                 borderColor: isToday ? "#000000" : "text.primary",
                 borderRadius: "14px",
                 backgroundColor: isToday
-                  ? tokens.colors.yellow.light
+                  ? isDark
+                    ? tokens.colors.yellow.dark
+                    : tokens.colors.yellow.light
                   : day.isEligible
                     ? "background.paper"
                     : mutedBackground,
@@ -154,7 +156,7 @@ export function TimelineStrip({ timeline, referenceDate, completed = false }: Ti
                   <Box
                     component="span"
                     sx={{
-                      backgroundColor: tokens.colors.coral.light,
+                      backgroundColor: isDark ? tokens.colors.coral.dark : tokens.colors.coral.light,
                       color: ON_COLOR_INK,
                       border: "1.5px solid #000000",
                       borderRadius: "9999px",
@@ -170,9 +172,9 @@ export function TimelineStrip({ timeline, referenceDate, completed = false }: Ti
                   <Box
                     component="span"
                     sx={{
-                      backgroundColor: tokens.colors.gray.light,
-                      color: ON_COLOR_INK,
-                      border: "1.5px solid #000000",
+                      backgroundColor: isDark ? tokens.colors.gray.dark : tokens.colors.gray.light,
+                      color: isDark ? theme.palette.text.primary : ON_COLOR_INK,
+                      border: isDark ? "1.5px solid #FFFFFF" : "1.5px solid #000000",
                       borderRadius: "9999px",
                       px: 0.75,
                       fontSize: "0.72rem",

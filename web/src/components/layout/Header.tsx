@@ -39,6 +39,8 @@ export function Header() {
   const pathname = usePathname();
   const theme = useTheme();
   const inactiveNavColor = theme.palette.text.primary;
+  const activeYellow =
+    theme.palette.mode === "dark" ? tokens.colors.yellow.dark : tokens.colors.yellow.light;
   const queryClient = useQueryClient();
   const { data: user } = useMe();
   const { mode, preference, toggleMode } = useThemeStore();
@@ -142,7 +144,7 @@ export function Header() {
             alignItems: "center",
             minHeight: 44,
             flexShrink: 0,
-            backgroundColor: tokens.colors.yellow.light,
+            backgroundColor: activeYellow,
             color: ON_COLOR_INK,
             border: "2.5px solid #000000",
             borderRadius: "10px",
@@ -187,14 +189,14 @@ export function Header() {
                     minWidth: 0,
                     flexShrink: 0,
                     px: { xs: 0.75, sm: 1.25 },
-                    backgroundColor: isActive ? tokens.colors.yellow.light : "transparent",
+                    backgroundColor: isActive ? activeYellow : "transparent",
                     fontWeight: isActive ? 900 : 700,
                     "&.MuiButton-text": {
                       color: isActive ? ON_COLOR_INK : inactiveNavColor,
-                      backgroundColor: isActive ? tokens.colors.yellow.light : "transparent",
+                      backgroundColor: isActive ? activeYellow : "transparent",
                     },
                     "&.MuiButton-text:hover": {
-                      backgroundColor: isActive ? tokens.colors.yellow.light : "action.hover",
+                      backgroundColor: isActive ? activeYellow : "action.hover",
                     },
                   }}
                 >

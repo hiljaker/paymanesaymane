@@ -35,12 +35,22 @@ export default function LoginPage() {
   const router = useRouter();
   const queryClient = useQueryClient();
   const me = useMe();
+  const [nextSearch, setNextSearch] = useState("");
 
   useEffect(() => {
     if (me.data) {
       router.replace(resolveNextPath(window.location.search));
     }
   }, [me.data, router]);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      if (new URLSearchParams(window.location.search).get("next")) {
+        setNextSearch(window.location.search);
+      }
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, []);
   const [serverError, setServerError] = useState<string | null>(null);
   const {
     register,
@@ -112,7 +122,7 @@ export default function LoginPage() {
         </MuiButton>
         <Typography variant="body2" color="text.secondary">
           Belum punya akun?{" "}
-          <MuiButton component={NextLink} href="/auth/register" variant="text" size="small">
+          <MuiButton component={NextLink} href={`/auth/register${nextSearch}`} variant="text" size="small">
             Daftar sekarang
           </MuiButton>
         </Typography>

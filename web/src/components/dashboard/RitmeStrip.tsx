@@ -2,6 +2,7 @@
 
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
+import { useTheme } from "@mui/material/styles";
 
 import type { DayState, Week } from "@/types/api";
 import { formatShortDate } from "@/lib/utils/format";
@@ -10,6 +11,7 @@ import { ON_COLOR_INK, tokens } from "@/theme/tokens";
 interface RitmeStripProps {
   week: Week;
   referenceDate: string;
+  completed?: boolean;
 }
 
 interface DayVisual {
@@ -19,10 +21,15 @@ interface DayVisual {
   color: string;
 }
 
-function dayState(day: DayState, referenceDate: string): DayVisual {
+function dayState(day: DayState, referenceDate: string, isDark: boolean, ink: string): DayVisual {
   const isToday = day.date === referenceDate;
   if (day.closed) {
-    return { label: "ditutup", shortLabel: "Tutup", background: tokens.colors.mint.light, color: ON_COLOR_INK };
+    return {
+      label: "ditutup",
+      shortLabel: "Tutup",
+      background: isDark ? tokens.colors.mint.dark : tokens.colors.mint.light,
+      color: ON_COLOR_INK,
+    };
   }
   if (!day.isEligible) {
     return { label: "libur", shortLabel: "Libur", background: "transparent", color: "text.secondary" };
@@ -34,12 +41,17 @@ function dayState(day: DayState, referenceDate: string): DayVisual {
     return {
       label: isToday ? "hari ini ada pengeluaran" : "ada pengeluaran",
       shortLabel: "Ada",
-      background: tokens.colors.yellow.light,
+      background: isDark ? tokens.colors.yellow.dark : tokens.colors.yellow.light,
       color: ON_COLOR_INK,
     };
   }
   if (day.date < referenceDate) {
-    return { label: "terlewat", shortLabel: "Lewat", background: tokens.colors.gray.light, color: ON_COLOR_INK };
+    return {
+      label: "terlewat",
+      shortLabel: "Lewat",
+      background: isDark ? tokens.colors.gray.dark : tokens.colors.gray.light,
+      color: ink,
+    };
   }
   return {
     label: isToday ? "hari ini" : "belum ditinjau",
@@ -49,7 +61,10 @@ function dayState(day: DayState, referenceDate: string): DayVisual {
   };
 }
 
-export function RitmeStrip({ week, referenceDate }: RitmeStripProps) {
+export function RitmeStrip({ week, referenceDate, completed = false }: RitmeStripProps) {
+  const theme = useTheme();
+  const isDark = theme.palette.mode === "dark";
+  const ink = isDark ? theme.palette.text.primary : ON_COLOR_INK;
   if (!week.applicable) {
     return (
       <Box
@@ -114,7 +129,7 @@ export function RitmeStrip({ week, referenceDate }: RitmeStripProps) {
         }}
       >
         {week.days.map((day) => {
-          const state = dayState(day, referenceDate);
+          const state = dayState(day, referenceDate, isDark, ink);
           const isToday = day.date === referenceDate;
           const isTransparent = state.background === "transparent";
           return (
@@ -163,9 +178,13 @@ export function RitmeStrip({ week, referenceDate }: RitmeStripProps) {
       </Box>
 
       <Typography variant="body2" color="text.secondary">
-        {week.achieved
-          ? "Minggu ini rapi. Target tinjauan tercapai."
-          : `${remaining} hari lagi untuk mencapai target minggu rapi.`}
+        {completed
+          ? week.achieved
+            ? "Periode ditutup dengan target tinjauan tercapai."
+            : `Periode ditutup dengan ${week.closedCount}/${week.targetDays} hari ditinjau.`
+          : week.achieved
+            ? "Minggu ini rapi. Target tinjauan tercapai."
+            : `${remaining} hari lagi untuk mencapai target minggu rapi.`}
       </Typography>
       <Typography variant="caption" color="text.secondary" component="p" sx={{ mt: "auto" }}>
         Tutup = sudah ditinjau · Ada = ada pengeluaran · Lewat = terlewat · Libur = bukan hari aktif · Hari = hari ini · Nanti = akan datang

@@ -67,8 +67,9 @@ test("alur inti register, budget, quick-add, tutup buku, pengaturan, dan axe hal
   await clickButton(page, "Buat Anggaran Pertama");
   await page.getByLabel("Nama anggaran").fill("Anggaran E2E");
   await page.getByRole("button", { name: /Tanggal mulai/ }).click();
-  await expect(page.getByRole("button", { name: "30 hari" })).toBeVisible();
-  await page.getByRole("button", { name: "30 hari" }).click();
+  const rangePicker = page.getByRole("dialog", { name: /Desember 2026/ });
+  await expect(rangePicker.getByRole("button", { name: "30 hari" })).toBeVisible();
+  await rangePicker.getByRole("button", { name: "30 hari" }).click();
   await expect(page.getByRole("button", { name: /Tanggal mulai/ })).toHaveAccessibleName(/30 hari|Des 2026/);
   await page.getByRole("dialog").getByRole("button", { name: "Buat Anggaran", exact: true }).click();
   await expect(page.getByTestId("safe-to-spend")).toBeVisible();

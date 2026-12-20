@@ -50,7 +50,7 @@ describe("BudgetSelector", () => {
     );
 
     fireEvent.mouseDown(screen.getByRole("combobox", { name: "Anggaran aktif" }));
-    await user.click(await screen.findByRole("option", { name: "Periode Lalu (ditutup)" }));
+    await user.click(await screen.findByRole("option", { name: "Periode Lalu" }));
     expect(onSelect).toHaveBeenCalledWith(closedBudget.id);
 
     await user.click(screen.getByRole("button", { name: "Anggaran Baru" }));
@@ -68,7 +68,7 @@ describe("BudgetSelector", () => {
     expect(onDelete).toHaveBeenCalledTimes(1);
   });
 
-  it("disables mutating menu actions and explains read-only state for a closed budget", async () => {
+  it("disables mutating menu actions for a closed budget", async () => {
     const user = userEvent.setup();
     render(
       <BudgetSelector
@@ -84,8 +84,7 @@ describe("BudgetSelector", () => {
       />,
     );
 
-    expect(screen.getByText("Periode ditutup")).toBeInTheDocument();
-    expect(screen.getByText(/hanya bisa dibaca dan diekspor/)).toBeInTheDocument();
+    expect(screen.getByRole("combobox", { name: "Anggaran aktif" })).toHaveTextContent("Periode Lalu");
 
     await user.click(screen.getByRole("button", { name: "Kelola" }));
     expect(screen.getByRole("menuitem", { name: "Ubah" })).toHaveAttribute("aria-disabled", "true");

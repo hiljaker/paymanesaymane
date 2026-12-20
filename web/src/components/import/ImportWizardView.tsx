@@ -148,6 +148,7 @@ export function ImportWizardView() {
   const [undoBatch, setUndoBatch] = useState<ImportBatch | null>(null);
   const [discardBatch, setDiscardBatch] = useState<ImportBatch | null>(null);
   const [pendingReset, setPendingReset] = useState<"file" | "budget" | null>(null);
+  const [historyLimit, setHistoryLimit] = useState(5);
   const [dragActive, setDragActive] = useState(false);
   const [liveMessage, setLiveMessage] = useState("");
   const stepHeadingRef = useRef<HTMLHeadingElement | null>(null);
@@ -422,6 +423,8 @@ export function ImportWizardView() {
     });
   };
 
+  const historyItems = historyQuery.data ?? [];
+  const visibleHistory = historyItems.slice(0, historyLimit);
   const allValidRows = preview ? validRowNumbers(preview.rows) : [];
   const allValidSelected = allValidRows.length > 0 && allValidRows.every((row) => selectedRows.has(row));
   const previewRows = preview
@@ -575,7 +578,15 @@ export function ImportWizardView() {
           ) : null}
           {budgetsQuery.isLoading ? <Skeleton variant="rounded" width={180} height={44} /> : null}
           {budgetsQuery.isError ? (
-            <Alert severity="error" role="alert">
+            <Alert
+              severity="error"
+              role="alert"
+              action={
+                <NeoButton tone="outline" size="small" onClick={() => void budgetsQuery.refetch()}>
+                  Coba lagi
+                </NeoButton>
+              }
+            >
               Gagal memuat anggaran: {getErrorMessage(budgetsQuery.error)}
             </Alert>
           ) : null}
@@ -1216,7 +1227,7 @@ export function ImportWizardView() {
           >
             Gagal memuat riwayat impor: {getErrorMessage(historyQuery.error)}
           </Alert>
-        ) : (historyQuery.data ?? []).length === 0 ? (
+        ) : historyItems.length === 0 ? (
           <Box sx={{ border: "2px dashed", borderColor: "text.primary", borderRadius: "12px", p: 2.5, textAlign: "center" }}>
             <Typography variant="body2" color="text.secondary">
               Belum ada riwayat impor untuk anggaran ini.
@@ -1224,7 +1235,7 @@ export function ImportWizardView() {
           </Box>
         ) : (
           <Box component="ul" sx={{ listStyle: "none", m: 0, p: 0, display: "grid", gap: 1.25 }}>
-            {(historyQuery.data ?? []).map((batch) => (
+            {visibleHistory.map((batch) => (
               <Box
                 component="li"
                 key={batch.id}
@@ -1243,7 +1254,7 @@ export function ImportWizardView() {
               >
                 <Box sx={{ minWidth: 0 }}>
                   <Box sx={{ display: "flex", gap: 1, alignItems: "center", flexWrap: "wrap" }}>
-                    <Typography variant="body1" sx={{ fontWeight: 800 }}>
+                    <Typography variant="body1" sx={{ fontWeight: 800, overflowWrap: "anywhere" }}>
                       {batch.filename}
                     </Typography>
                     <NeoBadge tone={statusTone[batch.status]}>{statusLabel[batch.status]}</NeoBadge>
@@ -1293,6 +1304,19 @@ export function ImportWizardView() {
             ))}
           </Box>
         )}
+        {historyItems.length > 5 ? (
+          <Box sx={{ mt: 1.5, display: "flex", justifyContent: "center" }}>
+            <NeoButton
+              tone="outline"
+              size="small"
+              onClick={() => setHistoryLimit((current) => (current >= historyItems.length ? 5 : historyItems.length))}
+            >
+              {historyLimit >= historyItems.length
+                ? "Tampilkan 5 terbaru"
+                : `Tampilkan semua (${historyItems.length})`}
+            </NeoButton>
+          </Box>
+        ) : null}
       </NeoCard>
 
       <NeoConfirmModal
@@ -1326,15 +1350,26 @@ export function ImportWizardView() {
         title={pendingReset === "file" ? "Ganti file mutasi?" : "Ganti anggaran?"}
         message={
           pendingReset === "file"
-            ? "File, pemetaan, pratinjau, dan pilihan baris saat ini akan dihapus."
-            : "Kembali ke langkah 1 untuk memilih anggaran lain? Semua unggahan, pemetaan, dan pratinjau saat ini akan dihapus."
+            ? "File, pemetaan, pratinjau, pilihan baris, dan unggahan yang belum dicatat saat ini akan dihapus."
+            : "Kembali ke langkah 1 untuk memilih anggaran lain? Semua unggahan yang belum dicatat, pemetaan, dan pratinjau saat ini akan dihapus."
         }
         confirmLabel={pendingReset === "file" ? "Ganti File" : "Ganti Anggaran"}
         isLoading={false}
         onCancel={() => setPendingReset(null)}
         onConfirm={() => {
+          const activeUploadId = upload?.id;
           setPendingReset(null);
-          resetWizard();
+          void (async () => {
+            if (activeUploadId) {
+              try {
+                await discardImport(activeUploadId);
+                await queryClient.invalidateQueries({ queryKey: ["imports"] });
+              } catch {
+                // Batch mungkin sudah selesai/terhapus; reset wizard tetap berjalan.
+              }
+            }
+            resetWizard();
+          })();
         }}
       />
     </Box>

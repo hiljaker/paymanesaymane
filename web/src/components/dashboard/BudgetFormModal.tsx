@@ -240,7 +240,7 @@ export function BudgetFormModal({ open, budget, onClose, onSubmit }: BudgetFormM
           label="Nama anggaran"
           {...register("name")}
           error={Boolean(errors.name)}
-          helperText={errors.name?.message ?? "Misalnya: Dana Bulanan Desember."}
+          helperText={errors.name?.message ?? (isEdit ? undefined : "Misalnya: Dana Bulanan Desember.")}
           slotProps={{ formHelperText: { role: errors.name ? "alert" : undefined } }}
         />
         <Controller

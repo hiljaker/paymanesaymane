@@ -81,7 +81,7 @@ export default function LandingPage() {
               component="span"
               sx={{
                 display: "inline-block",
-                backgroundColor: tokens.colors.yellow.light,
+                backgroundColor: isDark ? tokens.colors.yellow.dark : tokens.colors.yellow.light,
                 color: ON_COLOR_INK,
                 border: "2.5px solid #000000",
                 borderRadius: "12px",
@@ -103,7 +103,13 @@ export default function LandingPage() {
               {user ? "Buka Beranda" : "Mulai Anggaran Pertama"}
             </NeoButton>
             {!user ? (
-              <NeoButton component={NextLink} href="/auth/login" tone="outline" size="large">
+              <NeoButton
+                component={NextLink}
+                href="/auth/login"
+                tone="outline"
+                size="large"
+                sx={{ "@media (max-width: 340px)": { display: "none" } }}
+              >
                 Masuk
               </NeoButton>
             ) : null}

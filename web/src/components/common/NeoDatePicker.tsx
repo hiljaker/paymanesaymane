@@ -49,6 +49,8 @@ export function NeoDatePicker({
   const [viewMonth, setViewMonth] = useState(() => monthStart(todayLocalDate()));
   const [activeDate, setActiveDate] = useState(() => todayLocalDate());
   const normalizedValue = isISODate(value) ? value : "";
+  const inDialog = Boolean(anchorEl?.closest('[role="dialog"]'));
+  const useInlinePanel = isCompact || inDialog;
 
   const openPicker = () => {
     if (disabled) {
@@ -57,6 +59,18 @@ export function NeoDatePicker({
     const fallback = clampDateToBounds(todayLocalDate(), min, max);
     const preferred = normalizedValue || fallback;
     const firstActive = clampDateToBounds(preferred, min, max);
+    if (!isCompact && anchorEl) {
+      const container = anchorEl.closest<HTMLElement>(".MuiDialogContent-root");
+      if (container) {
+        const anchorRect = anchorEl.getBoundingClientRect();
+        const containerRect = container.getBoundingClientRect();
+        const spaceBelow = window.innerHeight - anchorRect.bottom;
+        const offset = anchorRect.top - containerRect.top;
+        if (spaceBelow < 430 && offset > 12) {
+          container.scrollTo({ top: container.scrollTop + offset - 12, behavior: "auto" });
+        }
+      }
+    }
     setViewMonth(monthStart(firstActive));
     setActiveDate(firstActive);
     setOpen(true);
@@ -64,29 +78,30 @@ export function NeoDatePicker({
 
   const closePicker = useCallback(() => {
     setOpen(false);
-    if (isCompact) {
+    if (isCompact || inDialog) {
       window.requestAnimationFrame(() => {
         anchorEl?.querySelector<HTMLButtonElement>("button")?.focus();
       });
     }
-  }, [anchorEl, isCompact]);
+  }, [anchorEl, inDialog, isCompact]);
 
   useEffect(() => {
-    if (!open || !isCompact) {
+    if (!open || !useInlinePanel) {
       return;
     }
     const frame = window.requestAnimationFrame(() => {
       const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
       panelRef.current?.scrollIntoView({
-        block: "center",
+        block: isCompact ? "center" : "nearest",
+        inline: "nearest",
         behavior: prefersReducedMotion ? "auto" : "smooth",
       });
     });
     return () => window.cancelAnimationFrame(frame);
-  }, [open, isCompact]);
+  }, [open, isCompact, useInlinePanel]);
 
   useEffect(() => {
-    if (!open || !isCompact) {
+    if (!open || !useInlinePanel) {
       return;
     }
     const handleEscape = (event: KeyboardEvent) => {
@@ -98,7 +113,7 @@ export function NeoDatePicker({
     };
     window.addEventListener("keydown", handleEscape, true);
     return () => window.removeEventListener("keydown", handleEscape, true);
-  }, [open, isCompact, closePicker]);
+  }, [open, useInlinePanel, closePicker]);
 
   const panelSx = {
     width: { xs: "100%", sm: 360 },
@@ -108,8 +123,18 @@ export function NeoDatePicker({
       width: "max(calc(100vw - 16px), 318px)",
       maxWidth: "none",
       mx: "calc(50% - max(50vw - 8px, 159px))",
-      px: "0.5px",
+      px: 0.5,
       py: 0.5,
+    },
+    "@media (max-width: 340px)": {
+      width: "100vw",
+      maxWidth: "none",
+      mx: "calc(50% - 50vw)",
+      px: 0.5,
+      py: 0.5,
+      borderRadius: 0,
+      borderLeftWidth: 0,
+      borderRightWidth: 0,
     },
     mt: 1,
     border: "2.5px solid",
@@ -173,18 +198,22 @@ export function NeoDatePicker({
           {helperText}
         </Typography>
       ) : null}
-      {open && isCompact ? (
+      {open && useInlinePanel ? (
         <Box
           ref={panelRef}
           role="dialog"
           aria-modal={false}
           aria-labelledby={dialogTitleId}
-          sx={{ ...panelSx, mt: { xs: 0.5, sm: 1 } }}
+          sx={{
+            ...panelSx,
+            mt: isCompact ? { xs: 0.5, sm: 1 } : 1,
+            ...(isCompact ? {} : { width: "100%", maxWidth: 420 }),
+          }}
         >
           {calendarContent}
         </Box>
       ) : null}
-      {!isCompact ? (
+      {!isCompact && !inDialog ? (
         <Popover
           open={open}
           anchorEl={anchorEl}

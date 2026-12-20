@@ -4,6 +4,7 @@ import type { Ref } from "react";
 
 import { NumericFormat } from "react-number-format";
 
+import InputAdornment from "@mui/material/InputAdornment";
 import TextField from "@mui/material/TextField";
 
 interface NeoCurrencyInputProps {
@@ -45,6 +46,7 @@ export function NeoCurrencyInput({
       decimalScale={0}
       allowNegative={false}
       prefix="Rp "
+      placeholder="0"
       customInput={TextField}
       label={label}
       name={name}
@@ -56,6 +58,16 @@ export function NeoCurrencyInput({
       fullWidth
       onBlur={onBlur}
       slotProps={{
+        input:
+          value === undefined
+            ? {
+                startAdornment: (
+                  <InputAdornment position="start" sx={{ mr: 0.5 }}>
+                    Rp
+                  </InputAdornment>
+                ),
+              }
+            : undefined,
         htmlInput: { ref: inputRef, inputMode: "numeric", style: { fontVariantNumeric: "tabular-nums" } },
         formHelperText: { role: error ? "alert" : undefined },
       }}

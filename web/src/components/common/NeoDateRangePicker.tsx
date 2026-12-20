@@ -70,6 +70,8 @@ export function NeoDateRangePicker({
   const [draftStart, setDraftStart] = useState("");
   const [draftEnd, setDraftEnd] = useState("");
   const [activeField, setActiveField] = useState<"start" | "end">("start");
+  const inDialog = Boolean(anchorEl?.closest('[role="dialog"]'));
+  const useInlinePanel = isCompact || inDialog;
   const [hoverDate, setHoverDate] = useState<string | null>(null);
 
   const committedStart = isISODate(value.start) ? value.start : "";
@@ -79,30 +81,31 @@ export function NeoDateRangePicker({
   const closePicker = useCallback(() => {
     setOpen(false);
     setHoverDate(null);
-    if (isCompact) {
+    if (isCompact || inDialog) {
       window.requestAnimationFrame(() => {
         const triggers = anchorEl?.querySelectorAll<HTMLButtonElement>('button[aria-haspopup="dialog"]');
         triggers?.[activeField === "end" ? 1 : 0]?.focus();
       });
     }
-  }, [activeField, anchorEl, isCompact]);
+  }, [activeField, anchorEl, inDialog, isCompact]);
 
   useEffect(() => {
-    if (!open || !isCompact) {
+    if (!open || !useInlinePanel) {
       return;
     }
     const frame = window.requestAnimationFrame(() => {
       const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
       panelRef.current?.scrollIntoView({
-        block: "center",
+        block: isCompact ? "center" : "nearest",
+        inline: "nearest",
         behavior: prefersReducedMotion ? "auto" : "smooth",
       });
     });
     return () => window.cancelAnimationFrame(frame);
-  }, [open, isCompact]);
+  }, [open, isCompact, useInlinePanel]);
 
   useEffect(() => {
-    if (!open || !isCompact) {
+    if (!open || !useInlinePanel) {
       return;
     }
     const handleEscape = (event: KeyboardEvent) => {
@@ -114,7 +117,7 @@ export function NeoDateRangePicker({
     };
     window.addEventListener("keydown", handleEscape, true);
     return () => window.removeEventListener("keydown", handleEscape, true);
-  }, [open, isCompact, closePicker]);
+  }, [open, useInlinePanel, closePicker]);
 
   const openPicker = (field: "start" | "end") => {
     if (disabled) {
@@ -130,6 +133,18 @@ export function NeoDateRangePicker({
             ? value.end
             : today;
     const firstActive = clampDateToBounds(preferred, min, max);
+    if (!isCompact && anchorEl) {
+      const container = anchorEl.closest<HTMLElement>(".MuiDialogContent-root");
+      if (container) {
+        const anchorRect = anchorEl.getBoundingClientRect();
+        const containerRect = container.getBoundingClientRect();
+        const spaceBelow = window.innerHeight - anchorRect.bottom;
+        const offset = anchorRect.top - containerRect.top;
+        if (spaceBelow < 470 && offset > 12) {
+          container.scrollTo({ top: container.scrollTop + offset - 12, behavior: "auto" });
+        }
+      }
+    }
     setViewMonth(monthStart(firstActive));
     setActiveDate(firstActive);
     setActiveField(field);
@@ -274,8 +289,18 @@ export function NeoDateRangePicker({
       width: "max(calc(100vw - 16px), 318px)",
       maxWidth: "none",
       mx: "calc(50% - max(50vw - 8px, 159px))",
-      px: "0.5px",
+      px: 0.5,
       py: 0.5,
+    },
+    "@media (max-width: 340px)": {
+      width: "100vw",
+      maxWidth: "none",
+      mx: "calc(50% - 50vw)",
+      px: 0.5,
+      py: 0.5,
+      borderRadius: 0,
+      borderLeftWidth: 0,
+      borderRightWidth: 0,
     },
     border: "2.5px solid",
     borderColor: "text.primary",
@@ -331,18 +356,22 @@ export function NeoDateRangePicker({
           {helperText}
         </Typography>
       ) : null}
-      {open && isCompact ? (
+      {open && useInlinePanel ? (
         <Box
           ref={panelRef}
           role="dialog"
           aria-modal={false}
           aria-labelledby={dialogTitleId}
-          sx={{ ...panelSx, mt: { xs: 0.5, sm: 1.5 } }}
+          sx={{
+            ...panelSx,
+            mt: isCompact ? { xs: 0.5, sm: 1.5 } : 1,
+            ...(isCompact ? {} : { width: "100%", maxWidth: 420 }),
+          }}
         >
           {pickerPanel}
         </Box>
       ) : null}
-      {!isCompact ? (
+      {!isCompact && !inDialog ? (
         <Popover
           open={open}
           anchorEl={anchorEl}

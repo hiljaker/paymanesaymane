@@ -13,9 +13,10 @@ import { formatCompactDate } from "@/lib/utils/format";
 interface WeeklyRecapCardProps {
   progress: Progress;
   embedded?: boolean;
+  completed?: boolean;
 }
 
-export function WeeklyRecapCard({ progress, embedded = false }: WeeklyRecapCardProps) {
+export function WeeklyRecapCard({ progress, embedded = false, completed = false }: WeeklyRecapCardProps) {
   const { week } = progress;
   const [collapsed, setCollapsed] = useState(false);
 
@@ -74,7 +75,9 @@ export function WeeklyRecapCard({ progress, embedded = false }: WeeklyRecapCardP
             </Typography>
           ) : (
             <Typography component="li" variant="body2">
-              Belum ada hari ditinjau. Tutup Buku pertama akan tercatat di sini.
+              {completed
+                ? "Tidak ada hari ditinjau pada periode ini."
+                : "Belum ada hari ditinjau. Tutup Buku pertama akan tercatat di sini."}
             </Typography>
           )}
         </Box>

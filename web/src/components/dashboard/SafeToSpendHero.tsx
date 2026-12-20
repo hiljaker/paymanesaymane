@@ -8,7 +8,7 @@ import { NeoBadge, type BadgeTone } from "@/components/common/NeoBadge";
 import { NeoButton } from "@/components/common/NeoButton";
 import { RulebookButton } from "@/components/dashboard/RulebookButton";
 import type { BudgetState } from "@/types/api";
-import { formatIDR, formatLongDate, STATUS_LABELS } from "@/lib/utils/format";
+import { formatCompactDate, formatIDR, formatLongDate, STATUS_LABELS } from "@/lib/utils/format";
 import { ON_COLOR_INK, tokens } from "@/theme/tokens";
 
 interface SafeToSpendHeroProps {
@@ -92,7 +92,19 @@ export function SafeToSpendHero({
       ? (deficit ? state.deficit : state.remainingBudget)
       : state.safeToSpendToday;
   const heroLabel = isNotStarted ? "Jatah hari pertama" : isCompleted ? "Sisa anggaran" : "Sisa aman hari ini";
-  const heroKicker = isNotStarted ? `Mulai ${formatLongDate(firstDayDate)}` : formatLongDate(state.referenceDate);
+  const firstTimelineDate = state.timeline[0]?.date;
+  const lastTimelineDate = state.timeline[state.timeline.length - 1]?.date;
+  const completionRange =
+    firstTimelineDate && lastTimelineDate
+      ? `${formatCompactDate(firstTimelineDate)}–${formatCompactDate(lastTimelineDate)}`
+      : "";
+  const heroKicker = isCompleted
+    ? completionRange
+      ? `Ringkasan ${completionRange}`
+      : "Ringkasan periode"
+    : isNotStarted
+      ? `Mulai ${formatLongDate(firstDayDate)}`
+      : formatLongDate(state.referenceDate);
   const noteParts: string[] = [];
   if (isCompleted) {
     noteParts.push(completionNote ?? "Periode anggaran sudah ditutup. Ringkasan akhir bersifat baca saja.");
@@ -262,6 +274,7 @@ export function SafeToSpendHero({
           }}
         >
           Catat Pengeluaran
+          {canMutate ? (
           <Box
             component="kbd"
             aria-hidden="true"
@@ -285,6 +298,7 @@ export function SafeToSpendHero({
           >
             N
           </Box>
+          ) : null}
         </NeoButton>
         {onPreview ? (
           <NeoButton
@@ -299,7 +313,7 @@ export function SafeToSpendHero({
             Boleh Belanja?
           </NeoButton>
         ) : null}
-        {!canMutate ? (
+        {!canMutate && !isCompleted ? (
           <Typography variant="body2" sx={{ color: heroInk, fontWeight: 700, order: 6 }}>
             Periode sudah berakhir atau ditutup. Data hanya bisa dibaca dan diekspor.
           </Typography>

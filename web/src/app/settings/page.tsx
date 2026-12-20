@@ -16,6 +16,7 @@ import Link from "@mui/material/Link";
 import Skeleton from "@mui/material/Skeleton";
 import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
+import { useTheme } from "@mui/material/styles";
 
 import { NeoButton } from "@/components/common/NeoButton";
 import { NeoCard } from "@/components/common/NeoCard";
@@ -61,6 +62,9 @@ const SETTINGS_SECTIONS = [
 
 export default function SettingsPage() {
   const router = useRouter();
+  const theme = useTheme();
+  const activeYellow =
+    theme.palette.mode === "dark" ? tokens.colors.yellow.dark : tokens.colors.yellow.light;
   const queryClient = useQueryClient();
   const { preference, setPreference } = useThemeStore();
   const me = useMe();
@@ -374,9 +378,9 @@ export default function SettingsPage() {
                   borderRadius: "10px",
                   color: isActive ? ON_COLOR_INK : "text.primary",
                   fontWeight: isActive ? 900 : 700,
-                  backgroundColor: isActive ? tokens.colors.yellow.light : "background.paper",
+                  backgroundColor: isActive ? activeYellow : "background.paper",
                   boxShadow: isActive ? tokens.shadows.xs : "none",
-                  "&:hover": { backgroundColor: isActive ? tokens.colors.yellow.light : "action.hover" },
+                  "&:hover": { backgroundColor: isActive ? activeYellow : "action.hover" },
                 }}
               >
                 {section.label}

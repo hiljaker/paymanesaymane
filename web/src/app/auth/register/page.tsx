@@ -46,12 +46,22 @@ export default function RegisterPage() {
   const router = useRouter();
   const queryClient = useQueryClient();
   const me = useMe();
+  const [nextSearch, setNextSearch] = useState("");
 
   useEffect(() => {
     if (me.data) {
       router.replace(resolveNextPath(window.location.search));
     }
   }, [me.data, router]);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      if (new URLSearchParams(window.location.search).get("next")) {
+        setNextSearch(window.location.search);
+      }
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, []);
   const [serverError, setServerError] = useState<string | null>(null);
   const {
     register,
@@ -127,27 +137,22 @@ export default function RegisterPage() {
       </Box>
       <Typography variant="body2" color="text.secondary" sx={{ mt: 2.5 }}>
         Sudah punya akun?{" "}
-        <MuiButton component={NextLink} href="/auth/login" variant="text" size="small">
+        <MuiButton component={NextLink} href={`/auth/login${nextSearch}`} variant="text" size="small">
           Masuk
         </MuiButton>
       </Typography>
       <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
-        Dengan mendaftar, kamu memahami data disimpan untuk menjalankan aplikasi sesuai{" "}
-        <NextLink
-          href="/privacy"
-          style={{
-            color: "inherit",
-            fontWeight: 700,
-            textDecoration: "underline",
-            display: "inline-block",
-            padding: "4px 2px",
-            margin: "-4px -2px",
-          }}
-        >
-          kebijakan privasi
-        </NextLink>
-        .
+        Dengan mendaftar, kamu memahami data disimpan untuk menjalankan aplikasi sesuai kebijakan privasi.
       </Typography>
+      <NeoButton
+        component={NextLink}
+        href="/privacy"
+        tone="ghost"
+        size="small"
+        sx={{ mt: 0.5, px: 0, minHeight: 44, justifyContent: "flex-start", textDecoration: "underline" }}
+      >
+        Baca kebijakan privasi
+      </NeoButton>
     </AuthShell>
   );
 }
