@@ -226,6 +226,45 @@ paths:
         "401":
           $ref: "#/components/responses/Unauthorized"
 
+    delete:
+      tags: [Auth]
+      operationId: deleteMe
+      summary: Hapus akun beserta seluruh data (konfirmasi kata sandi)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DeleteAccountRequest"
+      responses:
+        "204":
+          description: Akun dihapus dan cookie sesi dikosongkan
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/ForbiddenOrigin"
+
+  /api/v1/export:
+    get:
+      tags: [Auth]
+      operationId: exportData
+      summary: Ekspor seluruh data pengguna (JSON)
+      responses:
+        "200":
+          description: Cadangan data pengguna
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: "#/components/schemas/ExportData"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
   /api/v1/budgets:
     get:
       tags: [Budgets]
@@ -344,6 +383,31 @@ paths:
           $ref: "#/components/responses/Unauthorized"
         "403":
           $ref: "#/components/responses/ForbiddenOrigin"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /api/v1/budgets/{budgetId}/export.csv:
+    parameters:
+      - $ref: "#/components/parameters/BudgetId"
+    get:
+      tags: [Budgets]
+      operationId: exportBudgetCSV
+      summary: Ekspor pengeluaran satu anggaran sebagai CSV
+      responses:
+        "200":
+          description: File CSV (kolom occurredOn, category, amount, note)
+          headers:
+            Content-Disposition:
+              schema:
+                type: string
+          content:
+            text/csv:
+              schema:
+                type: string
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
         "404":
           $ref: "#/components/responses/NotFound"
 
@@ -740,6 +804,43 @@ components:
         updatedAt:
           type: string
           format: date-time
+
+    DeleteAccountRequest:
+      type: object
+      additionalProperties: false
+      required: [password]
+      properties:
+        password:
+          type: string
+
+    ExportClosure:
+      type: object
+      required: [date]
+      properties:
+        date:
+          type: string
+
+    ExportData:
+      type: object
+      required: [exportedAt, user, budgets, expenses, dayClosures]
+      properties:
+        exportedAt:
+          type: string
+          format: date-time
+        user:
+          $ref: "#/components/schemas/User"
+        budgets:
+          type: array
+          items:
+            $ref: "#/components/schemas/Budget"
+        expenses:
+          type: array
+          items:
+            $ref: "#/components/schemas/Expense"
+        dayClosures:
+          type: array
+          items:
+            $ref: "#/components/schemas/ExportClosure"
 
     RegisterRequest:
       type: object

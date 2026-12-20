@@ -64,11 +64,13 @@ func New(
 	budgetService := service.NewBudgetService(store)
 	expenseService := service.NewExpenseService(store)
 	rhythmService := service.NewRhythmService(store)
+	accountService := service.NewAccountService(store)
 
 	authHandler := handler.NewAuthHandler(authService, cfg)
 	budgetHandler := handler.NewBudgetHandler(budgetService)
 	expenseHandler := handler.NewExpenseHandler(expenseService)
 	rhythmHandler := handler.NewRhythmHandler(rhythmService)
+	accountHandler := handler.NewAccountHandler(accountService, cfg)
 
 	limiter := middleware.NewRateLimiter()
 	authRateLimit := middleware.RateLimit(limiter, cfg.AuthRateLimitPerMinute, middleware.ClientIPKey)
@@ -85,10 +87,13 @@ func New(
 	protected.POST("/auth/logout", authHandler.Logout)
 	protected.POST("/auth/change-password", authHandler.ChangePassword)
 	protected.GET("/me", authHandler.Me)
+	protected.DELETE("/me", accountHandler.DeleteMe)
+	protected.GET("/export", accountHandler.Export)
 
 	protected.GET("/budgets", budgetHandler.List)
 	protected.POST("/budgets", budgetHandler.Create)
 	protected.GET("/budgets/:budgetId", budgetHandler.Get)
+	protected.GET("/budgets/:budgetId/export.csv", accountHandler.ExportBudgetCSV)
 	protected.PATCH("/budgets/:budgetId", budgetHandler.Update)
 	protected.DELETE("/budgets/:budgetId", budgetHandler.Delete)
 	protected.POST("/budgets/:budgetId/complete", budgetHandler.Complete)

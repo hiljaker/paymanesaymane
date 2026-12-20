@@ -78,7 +78,7 @@ func (h *AuthHandler) Login(c *gin.Context) {
 		httpapi.Error(c, err)
 		return
 	}
-	h.setSessionCookie(c, result.Token, int(h.config.SessionTTL.Seconds()))
+	setSessionCookie(c, h.config, result.Token, int(h.config.SessionTTL.Seconds()))
 	httpapi.Data(c, http.StatusOK, gin.H{
 		"user":      mapUser(result.User),
 		"expiresAt": result.ExpiresAt,
@@ -95,7 +95,7 @@ func (h *AuthHandler) Logout(c *gin.Context) {
 		httpapi.Error(c, err)
 		return
 	}
-	h.clearSessionCookie(c)
+	clearSessionCookie(c, h.config)
 	c.Status(http.StatusNoContent)
 }
 
@@ -160,8 +160,8 @@ func (h *AuthHandler) ConfirmPasswordReset(c *gin.Context) {
 	httpapi.Data(c, http.StatusOK, gin.H{"message": "Kata sandi berhasil diperbarui."})
 }
 
-func (h *AuthHandler) setSessionCookie(c *gin.Context, token string, maxAge int) {
-	secure := h.config.IsProduction()
+func setSessionCookie(c *gin.Context, cfg config.Config, token string, maxAge int) {
+	secure := cfg.IsProduction()
 	sameSite := http.SameSiteLaxMode
 	if secure {
 		sameSite = http.SameSiteNoneMode
@@ -177,8 +177,8 @@ func (h *AuthHandler) setSessionCookie(c *gin.Context, token string, maxAge int)
 	})
 }
 
-func (h *AuthHandler) clearSessionCookie(c *gin.Context) {
-	secure := h.config.IsProduction()
+func clearSessionCookie(c *gin.Context, cfg config.Config) {
+	secure := cfg.IsProduction()
 	sameSite := http.SameSiteLaxMode
 	if secure {
 		sameSite = http.SameSiteNoneMode
