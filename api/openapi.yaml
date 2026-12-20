@@ -1,30 +1,46 @@
 openapi: 3.1.0
 info:
   title: PayManeSayMane API
-  version: 0.1.0
-  description: Kontrak API publik PayManeSayMane.
+  version: 0.2.0
+  description: |
+    Kontrak API v1 PayManeSayMane untuk autentikasi, budget, state engine,
+    pengeluaran, review rhythm, dan progress. Semua nominal adalah Rupiah utuh
+    (integer). Tanggal memakai format YYYY-MM-DD (LocalDate).
   license:
     name: Portfolio project (all rights reserved)
     identifier: LicenseRef-Proprietary
 servers:
   - url: /
     description: Origin tempat API di-deploy
+security:
+  - cookieAuth: []
+tags:
+  - name: Auth
+    description: Registrasi, sesi, kata sandi, dan reset kata sandi.
+  - name: Budgets
+    description: Konfigurasi anggaran dan state Budget Engine.
+  - name: Expenses
+    description: Pengeluaran aktual dan impact sebelum/sesudah.
+  - name: Rhythm
+    description: Tutup buku harian dan progress review mingguan.
+  - name: Health
+    description: Liveness API.
+
 paths:
   /healthz:
     get:
+      tags: [Health]
       operationId: getHealthz
       summary: Liveness check
       security: []
       responses:
         "200":
-          description: Service is alive
+          description: Service hidup
           content:
             application/json:
               schema:
                 type: object
-                required:
-                  - status
-                  - service
+                required: [status, service]
                 properties:
                   status:
                     type: string
@@ -32,3 +48,1178 @@ paths:
                   service:
                     type: string
                     const: paymanesaymane-api
+
+  /api/v1/auth/register:
+    post:
+      tags: [Auth]
+      operationId: register
+      summary: Daftar dengan email dan kata sandi
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RegisterRequest"
+      responses:
+        "201":
+          description: User dibuat
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: object
+                    required: [user]
+                    properties:
+                      user:
+                        $ref: "#/components/schemas/User"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "413":
+          $ref: "#/components/responses/TooLarge"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+
+  /api/v1/auth/login:
+    post:
+      tags: [Auth]
+      operationId: login
+      summary: Login dan set cookie sesi
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginRequest"
+      responses:
+        "200":
+          description: Login berhasil; cookie pmsm_session diset
+          headers:
+            Set-Cookie:
+              schema:
+                type: string
+              description: Cookie HttpOnly; SameSite=None+Secure di production, Lax di lokal.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: object
+                    required: [user, expiresAt]
+                    properties:
+                      user:
+                        $ref: "#/components/schemas/User"
+                      expiresAt:
+                        type: string
+                        format: date-time
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "413":
+          $ref: "#/components/responses/TooLarge"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+
+  /api/v1/auth/logout:
+    post:
+      tags: [Auth]
+      operationId: logout
+      summary: Cabut sesi aktif dan kosongkan cookie
+      responses:
+        "204":
+          description: Logout berhasil
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/ForbiddenOrigin"
+
+  /api/v1/auth/change-password:
+    post:
+      tags: [Auth]
+      operationId: changePassword
+      summary: Ganti kata sandi dan cabut sesi lain
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ChangePasswordRequest"
+      responses:
+        "200":
+          $ref: "#/components/responses/Message"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/ForbiddenOrigin"
+
+  /api/v1/auth/password-reset/request:
+    post:
+      tags: [Auth]
+      operationId: requestPasswordReset
+      summary: Minta tautan reset kata sandi (respons selalu generik)
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PasswordResetRequest"
+      responses:
+        "200":
+          $ref: "#/components/responses/Message"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+
+  /api/v1/auth/password-reset/confirm:
+    post:
+      tags: [Auth]
+      operationId: confirmPasswordReset
+      summary: Konfirmasi reset kata sandi dengan token sekali pakai
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PasswordResetConfirmRequest"
+      responses:
+        "200":
+          $ref: "#/components/responses/Message"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+
+  /api/v1/me:
+    get:
+      tags: [Auth]
+      operationId: getMe
+      summary: Profil pengguna aktif
+      responses:
+        "200":
+          description: Profil pengguna
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: object
+                    required: [user]
+                    properties:
+                      user:
+                        $ref: "#/components/schemas/User"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+  /api/v1/budgets:
+    get:
+      tags: [Budgets]
+      operationId: listBudgets
+      summary: Daftar anggaran milik pengguna
+      responses:
+        "200":
+          description: Daftar anggaran
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Budget"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+    post:
+      tags: [Budgets]
+      operationId: createBudget
+      summary: Buat anggaran
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BudgetCreateRequest"
+      responses:
+        "201":
+          description: Anggaran dibuat
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: "#/components/schemas/Budget"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/ForbiddenOrigin"
+        "413":
+          $ref: "#/components/responses/TooLarge"
+
+  /api/v1/budgets/{budgetId}:
+    parameters:
+      - $ref: "#/components/parameters/BudgetId"
+    get:
+      tags: [Budgets]
+      operationId: getBudget
+      summary: Detail anggaran
+      responses:
+        "200":
+          description: Anggaran
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: "#/components/schemas/Budget"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    patch:
+      tags: [Budgets]
+      operationId: updateBudget
+      summary: Ubah sebagian konfigurasi anggaran
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BudgetUpdateRequest"
+      responses:
+        "200":
+          description: Anggaran diperbarui
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: "#/components/schemas/Budget"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/ForbiddenOrigin"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+    delete:
+      tags: [Budgets]
+      operationId: deleteBudget
+      summary: Hapus anggaran beserta pengeluarannya
+      responses:
+        "204":
+          description: Anggaran dihapus
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/ForbiddenOrigin"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /api/v1/budgets/{budgetId}/complete:
+    parameters:
+      - $ref: "#/components/parameters/BudgetId"
+    post:
+      tags: [Budgets]
+      operationId: completeBudget
+      summary: Tutup periode anggaran secara eksplisit
+      parameters:
+        - name: date
+          in: query
+          required: false
+          description: Tanggal referensi YYYY-MM-DD untuk cek periode berjalan.
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Anggaran tertutup atau sudah tertutup (idempoten)
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: "#/components/schemas/Budget"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/ForbiddenOrigin"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /api/v1/budgets/{budgetId}/state:
+    parameters:
+      - $ref: "#/components/parameters/BudgetId"
+    get:
+      tags: [Budgets]
+      operationId: getBudgetState
+      summary: State Budget Engine pada tanggal referensi
+      parameters:
+        - name: date
+          in: query
+          required: false
+          description: Tanggal referensi YYYY-MM-DD; fallback tanggal UTC saat ini.
+          schema:
+            type: string
+      responses:
+        "200":
+          description: State anggaran
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: "#/components/schemas/BudgetState"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /api/v1/budgets/{budgetId}/expenses:
+    parameters:
+      - $ref: "#/components/parameters/BudgetId"
+    get:
+      tags: [Expenses]
+      operationId: listExpenses
+      summary: Daftar pengeluaran pada anggaran
+      responses:
+        "200":
+          description: Daftar pengeluaran
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Expense"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    post:
+      tags: [Expenses]
+      operationId: createExpense
+      summary: Catat pengeluaran dan kembalikan state + impact
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ExpenseCreateRequest"
+      responses:
+        "201":
+          description: Pengeluaran dibuat
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: "#/components/schemas/ExpenseMutationResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/ForbiddenOrigin"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "413":
+          $ref: "#/components/responses/TooLarge"
+
+  /api/v1/expenses/{expenseId}:
+    parameters:
+      - $ref: "#/components/parameters/ExpenseId"
+    patch:
+      tags: [Expenses]
+      operationId: updateExpense
+      summary: Ubah sebagian pengeluaran (payload kosong mengembalikan state tanpa impact)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ExpenseUpdateRequest"
+      responses:
+        "200":
+          description: Pengeluaran diperbarui
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: "#/components/schemas/ExpenseMutationResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/ForbiddenOrigin"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+    delete:
+      tags: [Expenses]
+      operationId: deleteExpense
+      summary: Hapus pengeluaran dan kembalikan state + impact
+      parameters:
+        - name: date
+          in: query
+          required: false
+          description: Tanggal referensi YYYY-MM-DD untuk perhitungan impact.
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Pengeluaran dihapus
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: "#/components/schemas/ExpenseMutationResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/ForbiddenOrigin"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+
+  /api/v1/day-closures:
+    post:
+      tags: [Rhythm]
+      operationId: createDayClosure
+      summary: Tutup buku satu tanggal (idempoten)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DayClosureCreateRequest"
+      responses:
+        "201":
+          description: Tutup buku dibuat
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DayClosureResponse"
+        "200":
+          description: Tutup buku sudah ada (idempoten)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DayClosureResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/ForbiddenOrigin"
+
+  /api/v1/day-closures/{date}:
+    parameters:
+      - name: date
+        in: path
+        required: true
+        description: Tanggal tutup buku YYYY-MM-DD
+        schema:
+          type: string
+    delete:
+      tags: [Rhythm]
+      operationId: deleteDayClosure
+      summary: Buka lagi tutup buku (undo)
+      responses:
+        "204":
+          description: Tutup buku dihapus
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/ForbiddenOrigin"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /api/v1/progress:
+    get:
+      tags: [Rhythm]
+      operationId: getProgress
+      summary: Progress ritme review mingguan pada tanggal referensi
+      parameters:
+        - name: date
+          in: query
+          required: false
+          description: Tanggal referensi YYYY-MM-DD; fallback tanggal UTC saat ini.
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Progress review
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: "#/components/schemas/Progress"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+components:
+  securitySchemes:
+    cookieAuth:
+      type: apiKey
+      in: cookie
+      name: pmsm_session
+
+  parameters:
+    BudgetId:
+      name: budgetId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    ExpenseId:
+      name: expenseId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+
+  responses:
+    BadRequest:
+      description: Input tidak valid
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorEnvelope"
+    Unauthorized:
+      description: Sesi tidak ada atau berakhir
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorEnvelope"
+    ForbiddenOrigin:
+      description: Origin tidak diizinkan
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorEnvelope"
+    NotFound:
+      description: Resource tidak ditemukan atau bukan milik pengguna
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorEnvelope"
+    Conflict:
+      description: Konflik state (mis. periode tertutup atau email terdaftar)
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorEnvelope"
+    TooLarge:
+      description: Body melebihi batas
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorEnvelope"
+    RateLimited:
+      description: Terlalu banyak percobaan
+      headers:
+        Retry-After:
+          schema:
+            type: integer
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorEnvelope"
+    Message:
+      description: Pesan sukses
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [data]
+            properties:
+              data:
+                type: object
+                required: [message]
+                properties:
+                  message:
+                    type: string
+
+  schemas:
+    ErrorEnvelope:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message, requestId]
+          properties:
+            code:
+              type: string
+            message:
+              type: string
+            requestId:
+              type: string
+
+    User:
+      type: object
+      required: [id, email, createdAt, updatedAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        email:
+          type: string
+          format: email
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+
+    RegisterRequest:
+      type: object
+      additionalProperties: false
+      required: [email, password]
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+          minLength: 12
+          maxLength: 128
+          description: Minimal 12 karakter, memuat huruf dan angka.
+
+    LoginRequest:
+      type: object
+      additionalProperties: false
+      required: [email, password]
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+
+    ChangePasswordRequest:
+      type: object
+      additionalProperties: false
+      required: [currentPassword, newPassword]
+      properties:
+        currentPassword:
+          type: string
+        newPassword:
+          type: string
+          minLength: 12
+          maxLength: 128
+
+    PasswordResetRequest:
+      type: object
+      additionalProperties: false
+      required: [email]
+      properties:
+        email:
+          type: string
+          format: email
+
+    PasswordResetConfirmRequest:
+      type: object
+      additionalProperties: false
+      required: [token, newPassword]
+      properties:
+        token:
+          type: string
+        newPassword:
+          type: string
+          minLength: 12
+          maxLength: 128
+
+    ActiveDays:
+      type: object
+      additionalProperties: false
+      required: [type]
+      properties:
+        type:
+          type: string
+          enum: [EVERY_DAY, WEEKDAYS, WEEKENDS, CUSTOM]
+        custom:
+          type: array
+          description: Wajib untuk CUSTOM; daftar ISO weekday unik 1=Senin..7=Minggu.
+          items:
+            type: integer
+            minimum: 1
+            maximum: 7
+
+    AllocationMode:
+      type: string
+      enum: [CARRY_FORWARD, REBALANCE]
+
+    ExpenseCategory:
+      type: string
+      enum: [Food, Transport, Shopping, Entertainment, Bills, Health, Education, Other]
+
+    Budget:
+      type: object
+      required:
+        - id
+        - name
+        - amount
+        - startDate
+        - endDate
+        - activeDays
+        - allocationMode
+        - createdAt
+        - updatedAt
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        amount:
+          type: integer
+          format: int64
+        startDate:
+          type: string
+        endDate:
+          type: string
+        activeDays:
+          $ref: "#/components/schemas/ActiveDays"
+        allocationMode:
+          $ref: "#/components/schemas/AllocationMode"
+        closedAt:
+          type: [string, "null"]
+          format: date-time
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+
+    BudgetCreateRequest:
+      type: object
+      additionalProperties: false
+      required: [name, amount, startDate, endDate, activeDays, allocationMode]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        amount:
+          type: integer
+          format: int64
+          minimum: 1
+        startDate:
+          type: string
+        endDate:
+          type: string
+        activeDays:
+          $ref: "#/components/schemas/ActiveDays"
+        allocationMode:
+          $ref: "#/components/schemas/AllocationMode"
+
+    BudgetUpdateRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        amount:
+          type: integer
+          format: int64
+          minimum: 1
+        startDate:
+          type: string
+        endDate:
+          type: string
+        activeDays:
+          $ref: "#/components/schemas/ActiveDays"
+        allocationMode:
+          $ref: "#/components/schemas/AllocationMode"
+
+    AllocationDay:
+      type: object
+      required:
+        - date
+        - isEligible
+        - baseAllocation
+        - carryAdjustment
+        - allocation
+        - spent
+        - remainingAfterDay
+      properties:
+        date:
+          type: string
+        isEligible:
+          type: boolean
+        baseAllocation:
+          type: integer
+          format: int64
+        carryAdjustment:
+          type: integer
+          format: int64
+        allocation:
+          type: integer
+          format: int64
+        spent:
+          type: integer
+          format: int64
+        remainingAfterDay:
+          type: integer
+          format: int64
+
+    BudgetState:
+      type: object
+      required:
+        - totalBudget
+        - reservedAmount
+        - disposablePool
+        - allocatablePool
+        - totalSpent
+        - remainingBudget
+        - status
+        - referenceDate
+        - todayAllocation
+        - todaySpent
+        - safeToSpendToday
+        - deficit
+        - timeline
+      properties:
+        totalBudget:
+          type: integer
+          format: int64
+        reservedAmount:
+          type: integer
+          format: int64
+        disposablePool:
+          type: integer
+          format: int64
+        allocatablePool:
+          type: integer
+          format: int64
+        totalSpent:
+          type: integer
+          format: int64
+        remainingBudget:
+          type: integer
+          format: int64
+        status:
+          type: string
+          enum: [NOT_STARTED, ACTIVE, ATTENTION, COMPLETED]
+        referenceDate:
+          type: string
+        todayAllocation:
+          type: integer
+          format: int64
+        todaySpent:
+          type: integer
+          format: int64
+        safeToSpendToday:
+          type: integer
+          format: int64
+        deficit:
+          type: integer
+          format: int64
+        timeline:
+          type: array
+          items:
+            $ref: "#/components/schemas/AllocationDay"
+
+    Expense:
+      type: object
+      required: [id, budgetId, amount, occurredOn, category, note, createdAt, updatedAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        budgetId:
+          type: string
+          format: uuid
+        amount:
+          type: integer
+          format: int64
+        occurredOn:
+          type: string
+        category:
+          $ref: "#/components/schemas/ExpenseCategory"
+        note:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+
+    ExpenseCreateRequest:
+      type: object
+      additionalProperties: false
+      required: [amount, occurredOn, category]
+      properties:
+        amount:
+          type: integer
+          format: int64
+          minimum: 1
+        occurredOn:
+          type: string
+        category:
+          $ref: "#/components/schemas/ExpenseCategory"
+        note:
+          type: string
+          maxLength: 200
+        referenceDate:
+          type: string
+
+    ExpenseUpdateRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        amount:
+          type: integer
+          format: int64
+          minimum: 1
+        occurredOn:
+          type: string
+        category:
+          $ref: "#/components/schemas/ExpenseCategory"
+        note:
+          type: string
+          maxLength: 200
+        referenceDate:
+          type: string
+
+    StateSnapshot:
+      type: object
+      required: [safeToSpendToday, todayAllocation, todaySpent, remainingBudget, deficit]
+      properties:
+        safeToSpendToday:
+          type: integer
+          format: int64
+        todayAllocation:
+          type: integer
+          format: int64
+        todaySpent:
+          type: integer
+          format: int64
+        remainingBudget:
+          type: integer
+          format: int64
+        deficit:
+          type: integer
+          format: int64
+
+    NextActiveDayImpact:
+      type: object
+      required: [date, allocationBefore, allocationAfter]
+      properties:
+        date:
+          type: string
+        allocationBefore:
+          type: integer
+          format: int64
+        allocationAfter:
+          type: integer
+          format: int64
+
+    ExpenseImpact:
+      type: object
+      required: [referenceDate, before, after]
+      properties:
+        referenceDate:
+          type: string
+        before:
+          $ref: "#/components/schemas/StateSnapshot"
+        after:
+          $ref: "#/components/schemas/StateSnapshot"
+        nextActiveDay:
+          $ref: "#/components/schemas/NextActiveDayImpact"
+
+    ExpenseMutationResponse:
+      type: object
+      required: [state]
+      properties:
+        expense:
+          $ref: "#/components/schemas/Expense"
+        state:
+          $ref: "#/components/schemas/BudgetState"
+        impact:
+          $ref: "#/components/schemas/ExpenseImpact"
+
+    DayClosureCreateRequest:
+      type: object
+      additionalProperties: false
+      required: [date]
+      properties:
+        date:
+          type: string
+        referenceDate:
+          type: string
+          description: Tanggal lokal pengguna untuk validasi jendela 7 hari; fallback UTC saat ini.
+
+    DayClosureResponse:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: object
+          required: [date]
+          properties:
+            date:
+              type: string
+
+    DayState:
+      type: object
+      required: [date, isEligible, closed, hasExpense]
+      properties:
+        date:
+          type: string
+        isEligible:
+          type: boolean
+        closed:
+          type: boolean
+        hasExpense:
+          type: boolean
+
+    Week:
+      type: object
+      required:
+        - startDate
+        - endDate
+        - days
+        - eligibleDays
+        - targetDays
+        - closedCount
+        - achieved
+        - applicable
+      properties:
+        startDate:
+          type: string
+        endDate:
+          type: string
+        days:
+          type: array
+          items:
+            $ref: "#/components/schemas/DayState"
+        eligibleDays:
+          type: integer
+        targetDays:
+          type: integer
+        closedCount:
+          type: integer
+        achieved:
+          type: boolean
+        applicable:
+          type: boolean
+
+    Badge:
+      type: object
+      required: [code, earned]
+      properties:
+        code:
+          type: string
+          enum: [first_closure, rhythm_week, streak_3, streak_8, closed_50]
+        earned:
+          type: boolean
+
+    Progress:
+      type: object
+      required:
+        - referenceDate
+        - week
+        - currentWeeklyStreak
+        - longestWeeklyStreak
+        - lastClosureDate
+        - totalClosedDays
+        - totalNoSpendDays
+        - badges
+        - hasActiveBudget
+      properties:
+        referenceDate:
+          type: string
+        week:
+          $ref: "#/components/schemas/Week"
+        currentWeeklyStreak:
+          type: integer
+        longestWeeklyStreak:
+          type: integer
+        lastClosureDate:
+          type: string
+          description: String kosong bila belum pernah tutup buku.
+        totalClosedDays:
+          type: integer
+        totalNoSpendDays:
+          type: integer
+        badges:
+          type: array
+          items:
+            $ref: "#/components/schemas/Badge"
+        hasActiveBudget:
+          type: boolean

@@ -18,7 +18,6 @@ import (
 	"github.com/hiljaker/paymanesaymane/api/internal/platform/mailer"
 	"github.com/hiljaker/paymanesaymane/api/internal/repository"
 	"github.com/hiljaker/paymanesaymane/api/internal/router"
-	"github.com/hiljaker/paymanesaymane/api/internal/service"
 )
 
 func main() {
@@ -56,21 +55,12 @@ func run() error {
 	if cfg.ResendAPIKey != "" {
 		notifier = mailer.NewResend(cfg.ResendAPIKey, cfg.EmailFrom)
 	}
-	authService := service.NewAuthService(
-		store,
-		cfg.SessionSecret,
-		cfg.SessionTTL,
-		cfg.AppBaseURL,
-		cfg.Env,
-		notifier,
-	)
-
 	if cfg.IsProduction() {
 		gin.SetMode(gin.ReleaseMode)
 	} else {
 		gin.SetMode(gin.TestMode)
 	}
-	engine, err := router.New(cfg, authService, logger)
+	engine, err := router.New(cfg, store, notifier, logger)
 	if err != nil {
 		return fmt.Errorf("build router: %w", err)
 	}

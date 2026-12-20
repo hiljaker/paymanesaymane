@@ -26,10 +26,14 @@ import (
 	"github.com/hiljaker/paymanesaymane/api/internal/platform/mailer"
 	"github.com/hiljaker/paymanesaymane/api/internal/repository"
 	"github.com/hiljaker/paymanesaymane/api/internal/router"
-	"github.com/hiljaker/paymanesaymane/api/internal/service"
 )
 
 const testSessionSecret = "test-session-secret-yang-panjang-32-byte"
+
+func TestMain(m *testing.M) {
+	gin.SetMode(gin.TestMode)
+	os.Exit(m.Run())
+}
 
 type captureNotifier struct {
 	mu       sync.Mutex
@@ -70,24 +74,18 @@ func setupApp(t *testing.T, notifier mailer.Sender, authLimit int) testApp {
 	t.Cleanup(pool.Close)
 
 	store := repository.NewStore(pool)
-	authService := service.NewAuthService(
-		store,
-		[]byte(testSessionSecret),
-		2*time.Hour,
-		"http://localhost:3000",
-		"test",
-		notifier,
-	)
 	cfg := config.Config{
 		Env:                    "test",
 		AllowedOrigins:         []string{"http://localhost:3000"},
 		TrustedProxies:         []string{},
 		BodyLimitBytes:         1 << 20,
+		SessionSecret:          []byte(testSessionSecret),
 		SessionTTL:             2 * time.Hour,
 		AuthRateLimitPerMinute: authLimit,
+		AppBaseURL:             "http://localhost:3000",
 	}
 	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
-	engine, err := router.New(cfg, authService, logger)
+	engine, err := router.New(cfg, store, notifier, logger)
 	if err != nil {
 		t.Fatalf("router.New: %v", err)
 	}

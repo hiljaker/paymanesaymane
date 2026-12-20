@@ -31,6 +31,7 @@ type NewInput struct {
 	Period         value.BudgetPeriod
 	ActiveDays     value.ActiveDays
 	AllocationMode value.AllocationMode
+	ClosedAt       *time.Time
 	CreatedAt      time.Time
 	UpdatedAt      time.Time
 }
@@ -77,6 +78,11 @@ func New(input NewInput) (Budget, error) {
 	if updatedAt.IsZero() {
 		updatedAt = input.CreatedAt
 	}
+	var closedAt *time.Time
+	if input.ClosedAt != nil {
+		closed := *input.ClosedAt
+		closedAt = &closed
+	}
 	return Budget{
 		id:             input.ID,
 		userID:         input.UserID,
@@ -85,7 +91,7 @@ func New(input NewInput) (Budget, error) {
 		period:         period,
 		activeDays:     input.ActiveDays,
 		allocationMode: input.AllocationMode,
-		closedAt:       nil,
+		closedAt:       closedAt,
 		createdAt:      input.CreatedAt,
 		updatedAt:      updatedAt,
 	}, nil

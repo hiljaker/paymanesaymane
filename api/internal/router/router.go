@@ -12,11 +12,18 @@ import (
 	"github.com/hiljaker/paymanesaymane/api/internal/middleware"
 	"github.com/hiljaker/paymanesaymane/api/internal/pkg/apperror"
 	"github.com/hiljaker/paymanesaymane/api/internal/pkg/httpapi"
+	"github.com/hiljaker/paymanesaymane/api/internal/platform/mailer"
+	"github.com/hiljaker/paymanesaymane/api/internal/repository"
 	"github.com/hiljaker/paymanesaymane/api/internal/service"
 )
 
-// New merakit seluruh route HTTP API. auth boleh nil hanya untuk test health.
-func New(cfg config.Config, auth *service.AuthService, logger *slog.Logger) (*gin.Engine, error) {
+// New merakit seluruh route HTTP API. store boleh nil hanya untuk test health/404.
+func New(
+	cfg config.Config,
+	store *repository.Store,
+	notifier mailer.Sender,
+	logger *slog.Logger,
+) (*gin.Engine, error) {
 	if logger == nil {
 		logger = slog.Default()
 	}
@@ -46,7 +53,23 @@ func New(cfg config.Config, auth *service.AuthService, logger *slog.Logger) (*gi
 		httpapi.Error(c, apperror.NotFound("Rute tidak ditemukan."))
 	})
 
-	authHandler := handler.NewAuthHandler(auth, cfg)
+	authService := service.NewAuthService(
+		store,
+		cfg.SessionSecret,
+		cfg.SessionTTL,
+		cfg.AppBaseURL,
+		cfg.Env,
+		notifier,
+	)
+	budgetService := service.NewBudgetService(store)
+	expenseService := service.NewExpenseService(store)
+	rhythmService := service.NewRhythmService(store)
+
+	authHandler := handler.NewAuthHandler(authService, cfg)
+	budgetHandler := handler.NewBudgetHandler(budgetService)
+	expenseHandler := handler.NewExpenseHandler(expenseService)
+	rhythmHandler := handler.NewRhythmHandler(rhythmService)
+
 	limiter := middleware.NewRateLimiter()
 	authRateLimit := middleware.RateLimit(limiter, cfg.AuthRateLimitPerMinute, middleware.ClientIPKey)
 
@@ -58,10 +81,27 @@ func New(cfg config.Config, auth *service.AuthService, logger *slog.Logger) (*gi
 	publicAuth.POST("/password-reset/confirm", authRateLimit, authHandler.ConfirmPasswordReset)
 
 	protected := v1.Group("")
-	protected.Use(middleware.SessionAuth(auth))
+	protected.Use(middleware.SessionAuth(authService))
 	protected.POST("/auth/logout", authHandler.Logout)
 	protected.POST("/auth/change-password", authHandler.ChangePassword)
 	protected.GET("/me", authHandler.Me)
+
+	protected.GET("/budgets", budgetHandler.List)
+	protected.POST("/budgets", budgetHandler.Create)
+	protected.GET("/budgets/:budgetId", budgetHandler.Get)
+	protected.PATCH("/budgets/:budgetId", budgetHandler.Update)
+	protected.DELETE("/budgets/:budgetId", budgetHandler.Delete)
+	protected.POST("/budgets/:budgetId/complete", budgetHandler.Complete)
+	protected.GET("/budgets/:budgetId/state", budgetHandler.State)
+
+	protected.GET("/budgets/:budgetId/expenses", expenseHandler.List)
+	protected.POST("/budgets/:budgetId/expenses", expenseHandler.Create)
+	protected.PATCH("/expenses/:expenseId", expenseHandler.Update)
+	protected.DELETE("/expenses/:expenseId", expenseHandler.Delete)
+
+	protected.POST("/day-closures", rhythmHandler.CreateClosure)
+	protected.DELETE("/day-closures/:date", rhythmHandler.DeleteClosure)
+	protected.GET("/progress", rhythmHandler.Progress)
 
 	return engine, nil
 }

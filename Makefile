@@ -99,9 +99,10 @@ web-build: ## Build produksi Next.js
 
 web-verify: web-lint web-typecheck web-test web-build ## Semua pemeriksaan web
 
-openapi-lint: ## Lint kontrak OpenAPI
+openapi-lint: ## Lint kontrak OpenAPI + cek coverage route
 	@if [ ! -f $(API_DIR)/openapi.yaml ]; then echo "api/openapi.yaml belum ada"; exit 1; fi
 	cd $(API_DIR) && npx --yes @redocly/cli@2.91.0 lint openapi.yaml
+	node scripts/check-openapi-coverage.mjs
 
 verify: api-fmt-check api-vet api-lint api-test api-build web-verify ## Verifikasi lengkap lokal
 

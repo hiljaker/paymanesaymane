@@ -24,7 +24,7 @@ func testConfig() config.Config {
 func TestHealthz(t *testing.T) {
 	t.Parallel()
 
-	engine, err := router.New(testConfig(), nil, nil)
+	engine, err := router.New(testConfig(), nil, nil, nil)
 	if err != nil {
 		t.Fatalf("router.New: %v", err)
 	}
@@ -53,7 +53,7 @@ func TestHealthz(t *testing.T) {
 func TestUnknownRouteReturnsErrorEnvelope(t *testing.T) {
 	t.Parallel()
 
-	engine, err := router.New(testConfig(), nil, nil)
+	engine, err := router.New(testConfig(), nil, nil, nil)
 	if err != nil {
 		t.Fatalf("router.New: %v", err)
 	}
