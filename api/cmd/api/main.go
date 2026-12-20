@@ -16,8 +16,11 @@ import (
 	"github.com/hiljaker/paymanesaymane/api/internal/config"
 	"github.com/hiljaker/paymanesaymane/api/internal/platform/database"
 	"github.com/hiljaker/paymanesaymane/api/internal/platform/mailer"
+	"github.com/hiljaker/paymanesaymane/api/internal/platform/push"
 	"github.com/hiljaker/paymanesaymane/api/internal/repository"
 	"github.com/hiljaker/paymanesaymane/api/internal/router"
+	"github.com/hiljaker/paymanesaymane/api/internal/service"
+	"github.com/hiljaker/paymanesaymane/api/internal/worker"
 )
 
 func main() {
@@ -63,6 +66,12 @@ func run() error {
 	engine, err := router.New(cfg, store, notifier, logger)
 	if err != nil {
 		return fmt.Errorf("build router: %w", err)
+	}
+
+	if cfg.RunWorker {
+		sender := push.NewWebPushSender(cfg.VAPIDPublicKey, cfg.VAPIDPrivateKey, cfg.VAPIDSubject)
+		reminders := service.NewReminderService(store, sender)
+		go worker.Run(ctx, store, reminders, logger, 30*time.Second)
 	}
 
 	server := &http.Server{
