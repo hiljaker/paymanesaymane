@@ -134,3 +134,71 @@ export function downloadBlob(blob: Blob, filename: string): void {
   anchor.remove();
   URL.revokeObjectURL(url);
 }
+
+export const FREQUENCY_LABELS: Record<string, string> = {
+  FIXED: "Sekali",
+  WEEKLY: "Mingguan",
+  MONTHLY: "Bulanan",
+  YEARLY: "Tahunan",
+};
+
+export const OCCURRENCE_STATUS_LABELS: Record<string, string> = {
+  PLANNED: "Mendatang",
+  PAID: "Terbayar",
+  SKIPPED: "Dilewati",
+  OVERDUE: "Terlambat",
+};
+
+export const DIRECTION_LABELS: Record<string, string> = {
+  expense: "Tagihan",
+  income: "Pemasukan",
+};
+
+export const GOAL_STATUS_LABELS: Record<string, string> = {
+  ACTIVE: "Aktif",
+  ARCHIVED: "Diarsipkan",
+};
+
+export const PACE_LABELS: Record<string, string> = {
+  ON_TRACK: "Sesuai Laju",
+  AT_RISK: "Laju Waspada",
+  OVER: "Melebihi Pool",
+};
+
+export function scheduleSummary(frequency: string, interval: number): string {
+  const label = FREQUENCY_LABELS[frequency] ?? frequency;
+  if (frequency === "FIXED" || interval <= 1) {
+    return label;
+  }
+  return `${label} tiap ${interval}`;
+}
+
+export function formatPercentFromBps(bps: number): string {
+  const safe = Math.max(0, Math.min(10_000, bps));
+  return `${(safe / 100).toLocaleString("id-ID", { maximumFractionDigits: 1 })}%`;
+}
+
+export function todayPlusDays(days: number): string {
+  return addDays(todayLocalDate(), days);
+}
+
+export function monthRange(isoDate: string): { start: string; end: string; days: string[] } {
+  const date = parseISODate(isoDate);
+  const year = date.getFullYear();
+  const month = date.getMonth();
+  const total = new Date(year, month + 1, 0).getDate();
+  const days = Array.from({ length: total }, (_, index) => toISODate(new Date(year, month, index + 1)));
+  return { start: days[0], end: days[days.length - 1], days };
+}
+
+export function suggestedMonthlyContribution(remaining: number, targetDate: string, referenceDate: string): number {
+  if (remaining <= 0) {
+    return 0;
+  }
+  const target = parseISODate(targetDate);
+  const reference = parseISODate(referenceDate);
+  const months =
+    (target.getFullYear() - reference.getFullYear()) * 12 + (target.getMonth() - reference.getMonth());
+  const divisor = Math.max(1, months);
+  return Math.ceil(remaining / divisor);
+}

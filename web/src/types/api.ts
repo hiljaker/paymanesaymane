@@ -182,3 +182,127 @@ export interface LoginResult {
 export interface MessageResult {
   message: string;
 }
+
+export type PlannedDirection = "expense" | "income";
+export type PlannedFrequency = "FIXED" | "WEEKLY" | "MONTHLY" | "YEARLY";
+export type OccurrenceStatus = "PLANNED" | "PAID" | "SKIPPED" | "OVERDUE";
+
+export interface PlannedItem {
+  id: string;
+  budgetId: string | null;
+  direction: PlannedDirection;
+  name: string;
+  amount: number;
+  category: ExpenseCategory;
+  note: string;
+  frequency: PlannedFrequency;
+  interval: number;
+  startDate: string;
+  endDate: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface PlannedItemCreateInput {
+  direction: PlannedDirection;
+  budgetId?: string | null;
+  name: string;
+  amount: number;
+  category?: ExpenseCategory;
+  note?: string;
+  frequency: PlannedFrequency;
+  interval: number;
+  startDate: string;
+  endDate?: string | null;
+}
+
+export interface PlannedItemUpdateInput {
+  direction?: PlannedDirection;
+  budgetId?: string | null;
+  name?: string;
+  amount?: number;
+  category?: ExpenseCategory;
+  note?: string;
+  frequency?: PlannedFrequency;
+  interval?: number;
+  startDate?: string;
+  endDate?: string | null;
+}
+
+export interface Occurrence {
+  plannedItemId: string;
+  budgetId: string | null;
+  direction: PlannedDirection;
+  name: string;
+  amount: number;
+  category: ExpenseCategory;
+  note: string;
+  date: string;
+  status: OccurrenceStatus;
+  expenseId: string | null;
+}
+
+export type GoalStatus = "ACTIVE" | "ARCHIVED";
+
+export interface GoalProgress {
+  savedAmount: number;
+  remainingAmount: number;
+  progressBps: number;
+  achieved: boolean;
+  overdue: boolean;
+  shortfallAmount: number;
+}
+
+export interface Goal {
+  id: string;
+  name: string;
+  targetAmount: number;
+  targetDate: string;
+  contributionPerPeriod: number;
+  budgetId: string | null;
+  status: GoalStatus;
+  progress: GoalProgress;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface GoalCreateInput {
+  name: string;
+  targetAmount: number;
+  targetDate: string;
+  contributionPerPeriod?: number;
+  budgetId?: string | null;
+}
+
+export interface GoalUpdateInput {
+  name?: string;
+  targetAmount?: number;
+  targetDate?: string;
+  contributionPerPeriod?: number;
+  budgetId?: string | null;
+  status?: GoalStatus;
+}
+
+export interface Contribution {
+  id: string;
+  goalId: string;
+  amount: number;
+  occurredOn: string;
+  note: string;
+  createdAt: string;
+}
+
+export interface ContributionMutation {
+  contribution: Contribution;
+  progress: GoalProgress;
+}
+
+export type PreviewPace = "ON_TRACK" | "AT_RISK" | "OVER";
+
+export interface PreviewResult {
+  referenceDate: string;
+  before: StateSnapshot;
+  after: StateSnapshot;
+  nextActiveDay?: NextActiveDayImpact;
+  pace: PreviewPace;
+}

@@ -111,6 +111,26 @@ export function Header() {
               </Button>
               <Button
                 component={NextLink}
+                href="/commitments"
+                variant="text"
+                size="small"
+                aria-current={pathname === "/commitments" ? "page" : undefined}
+                sx={{ color: "text.primary", fontWeight: pathname === "/commitments" ? 800 : 700 }}
+              >
+                Komitmen
+              </Button>
+              <Button
+                component={NextLink}
+                href="/goals"
+                variant="text"
+                size="small"
+                aria-current={pathname === "/goals" ? "page" : undefined}
+                sx={{ color: "text.primary", fontWeight: pathname === "/goals" ? 800 : 700 }}
+              >
+                Goals
+              </Button>
+              <Button
+                component={NextLink}
                 href="/settings"
                 variant="text"
                 size="small"
