@@ -3,8 +3,11 @@
 package router_test
 
 import (
+	"bytes"
 	"context"
+	"encoding/json"
 	"net/http"
+	"net/http/httptest"
 	"sync"
 	"testing"
 	"time"
@@ -287,4 +290,93 @@ func TestNotificationPreferencesAndReminderIntegration(t *testing.T) {
 	if len(active) != 0 {
 		t.Fatalf("subscription 410 harus dinonaktifkan, active=%d", len(active))
 	}
+}
+
+func TestConcurrentIdempotencyAndMarkPaidIntegration(t *testing.T) {
+	app := setupApp(t, nil, 1000)
+	email := "concurrent-" + uuid.NewString() + "@example.test"
+	app.deleteUserByEmail(t, email)
+	t.Cleanup(func() { app.deleteUserByEmail(t, email) })
+	cookie := registerAndLogin(t, app, email, "password-awal-123")
+	rec := doJSON(t, app.engine, http.MethodPost, "/api/v1/budgets", map[string]any{
+		"name": "Konkuren", "amount": 200_000, "startDate": "2026-12-21", "endDate": "2026-12-23",
+		"activeDays": map[string]any{"type": "EVERY_DAY"}, "allocationMode": "CARRY_FORWARD",
+	}, authRequest(cookie))
+	budgetItem := mustData[testBudget](t, rec)
+	expensePath := "/api/v1/budgets/" + budgetItem.ID + "/expenses"
+	payload := map[string]any{
+		"amount": 15_000, "occurredOn": "2026-12-21", "category": "Food", "note": "Replay paralel", "referenceDate": "2026-12-21",
+	}
+	type result struct {
+		code int
+		body string
+	}
+	results := make(chan result, 2)
+	var wg sync.WaitGroup
+	for range 2 {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			req := httptest.NewRequestWithContext(t.Context(), http.MethodPost, expensePath, bytes.NewReader(mustJSON(payload)))
+			req.Header.Set("Content-Type", "application/json")
+			req.Header.Set("Cookie", cookie.Name+"="+cookie.Value)
+			req.Header.Set("Origin", "http://localhost:3000")
+			req.Header.Set("Idempotency-Key", "parallel-expense-key")
+			rec := httptest.NewRecorder()
+			app.engine.ServeHTTP(rec, req)
+			results <- result{code: rec.Code, body: rec.Body.String()}
+		}()
+	}
+	wg.Wait()
+	close(results)
+	for res := range results {
+		if res.code != http.StatusCreated {
+			t.Fatalf("parallel idempotent create = %d %s", res.code, res.body)
+		}
+	}
+	rec = doJSON(t, app.engine, http.MethodGet, expensePath, nil, authRequest(cookie))
+	if expenses := mustData[[]testExpense](t, rec); len(expenses) != 1 {
+		t.Fatalf("parallel replay duplicated expense: %d", len(expenses))
+	}
+
+	// Mark-paid paralel pada occurrence yang sama hanya membuat satu expense.
+	rec = doJSON(t, app.engine, http.MethodPost, "/api/v1/planned-items", map[string]any{
+		"direction": "expense", "budgetId": budgetItem.ID, "name": "Internet",
+		"amount": 50_000, "category": "Bills", "frequency": "FIXED", "interval": 1, "startDate": "2026-12-22",
+	}, authRequest(cookie))
+	item := mustData[testPlannedItem](t, rec)
+	payPath := "/api/v1/planned-items/" + item.ID + "/occurrences/2026-12-22/pay"
+	payResults := make(chan result, 2)
+	for range 2 {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			req := httptest.NewRequestWithContext(t.Context(), http.MethodPost, payPath, bytes.NewReader(mustJSON(map[string]any{"referenceDate": "2026-12-22"})))
+			req.Header.Set("Content-Type", "application/json")
+			req.Header.Set("Cookie", cookie.Name+"="+cookie.Value)
+			req.Header.Set("Origin", "http://localhost:3000")
+			rec := httptest.NewRecorder()
+			app.engine.ServeHTTP(rec, req)
+			payResults <- result{code: rec.Code, body: rec.Body.String()}
+		}()
+	}
+	wg.Wait()
+	close(payResults)
+	for res := range payResults {
+		if res.code != http.StatusOK {
+			t.Fatalf("parallel mark-paid = %d %s", res.code, res.body)
+		}
+	}
+	rec = doJSON(t, app.engine, http.MethodGet, expensePath, nil, authRequest(cookie))
+	if expenses := mustData[[]testExpense](t, rec); len(expenses) != 2 {
+		t.Fatalf("parallel mark-paid duplicated expense: got %d, want 2 total", len(expenses))
+	}
+}
+
+func mustJSON(value any) []byte {
+	encoded, err := json.Marshal(value)
+	if err != nil {
+		panic(err)
+	}
+	return encoded
 }
