@@ -1,0 +1,257 @@
+"use client";
+
+import { useState } from "react";
+
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+
+import Alert from "@mui/material/Alert";
+import Box from "@mui/material/Box";
+import Checkbox from "@mui/material/Checkbox";
+import FormControlLabel from "@mui/material/FormControlLabel";
+import MenuItem from "@mui/material/MenuItem";
+import Skeleton from "@mui/material/Skeleton";
+import TextField from "@mui/material/TextField";
+import Typography from "@mui/material/Typography";
+
+import { NeoButton } from "@/components/common/NeoButton";
+import { NeoCard } from "@/components/common/NeoCard";
+import { getErrorMessage } from "@/lib/api/client";
+import {
+  getNotificationPreferences,
+  getVapidPublicKey,
+  sendTestPush,
+  subscribePush,
+  unsubscribePush,
+  updateNotificationPreferences,
+} from "@/lib/api/notificationApi";
+import type { NotificationPreferences } from "@/types/api";
+
+const TIMEZONES = ["Asia/Jakarta", "Asia/Makassar", "Asia/Jayapura", "UTC"];
+
+function urlBase64ToUint8Array(value: string): Uint8Array<ArrayBuffer> {
+  const padding = "=".repeat((4 - (value.length % 4)) % 4);
+  const base64 = (value + padding).replace(/-/g, "+").replace(/_/g, "/");
+  const raw = window.atob(base64);
+  const bytes = new Uint8Array(new ArrayBuffer(raw.length));
+  for (let index = 0; index < raw.length; index++) {
+    bytes[index] = raw.charCodeAt(index);
+  }
+  return bytes;
+}
+
+function bufferToBase64(buffer: ArrayBuffer): string {
+  const bytes = new Uint8Array(buffer);
+  let binary = "";
+  for (const byte of bytes) {
+    binary += String.fromCharCode(byte);
+  }
+  return window.btoa(binary);
+}
+
+function isIosDevice(): boolean {
+  const ua = window.navigator.userAgent;
+  return /iPad|iPhone|iPod/.test(ua) || (window.navigator.platform === "MacIntel" && window.navigator.maxTouchPoints > 1);
+}
+
+function isStandaloneDisplay(): boolean {
+  const nav = window.navigator as Navigator & { standalone?: boolean };
+  return window.matchMedia("(display-mode: standalone)").matches || nav.standalone === true;
+}
+
+function PreferencesForm({ initial }: { initial: NotificationPreferences }) {
+  const queryClient = useQueryClient();
+  const [dailyCloseEnabled, setDailyCloseEnabled] = useState(initial.dailyCloseEnabled);
+  const [dailyCloseTime, setDailyCloseTime] = useState(initial.dailyCloseTime);
+  const [billReminderEnabled, setBillReminderEnabled] = useState(initial.billReminderEnabled);
+  const [billReminderDays, setBillReminderDays] = useState(String(initial.billReminderDays));
+  const [weeklyRecapEnabled, setWeeklyRecapEnabled] = useState(initial.weeklyRecapEnabled);
+  const [quietHoursStart, setQuietHoursStart] = useState(initial.quietHoursStart);
+  const [quietHoursEnd, setQuietHoursEnd] = useState(initial.quietHoursEnd);
+  const [timezone, setTimezone] = useState(initial.timezone);
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
+  const [saveNotice, setSaveNotice] = useState<string | null>(null);
+  const [pushBusy, setPushBusy] = useState(false);
+  const [pushError, setPushError] = useState<string | null>(null);
+  const [pushNotice, setPushNotice] = useState<string | null>(null);
+  const [subscriptionId, setSubscriptionId] = useState<string | null>(null);
+
+  const savePreferences = async () => {
+    setSaving(true);
+    setSaveError(null);
+    setSaveNotice(null);
+    const days = Number.parseInt(billReminderDays, 10);
+    if (!Number.isInteger(days) || days < 1 || days > 7) {
+      setSaveError("Pengingat tagihan harus 1-7 hari sebelum jatuh tempo.");
+      setSaving(false);
+      return;
+    }
+    try {
+      await updateNotificationPreferences({
+        dailyCloseEnabled, dailyCloseTime, billReminderEnabled, billReminderDays: days,
+        weeklyRecapEnabled, quietHoursStart, quietHoursEnd, timezone,
+      });
+      setSaveNotice("Preferensi notifikasi tersimpan.");
+      await queryClient.invalidateQueries({ queryKey: ["notification-preferences"] });
+    } catch (error) {
+      setSaveError(getErrorMessage(error));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const enablePush = async () => {
+    setPushBusy(true);
+    setPushError(null);
+    setPushNotice(null);
+    try {
+      const ios = isIosDevice();
+      if (ios && !isStandaloneDisplay()) {
+        setPushError("Di iPhone/iPad, tambahkan PayManeSayMane ke Layar Utama lewat tombol Bagikan terlebih dahulu, lalu buka dari ikonnya untuk mengaktifkan notifikasi.");
+        return;
+      }
+      if (!("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)) {
+        setPushError(ios ? "Web Push di iOS membutuhkan iOS 16.4+ dan aplikasi yang ditambahkan ke Layar Utama." : "Browser ini belum mendukung Web Push.");
+        return;
+      }
+      const permission = await Notification.requestPermission();
+      if (permission !== "granted") {
+        setPushError("Izin notifikasi ditolak. Izinkan lewat pengaturan situs di browser untuk mengaktifkannya.");
+        return;
+      }
+      const publicKey = await getVapidPublicKey();
+      if (!publicKey) {
+        setPushError("VAPID public key belum tersedia di server.");
+        return;
+      }
+      const registration = await navigator.serviceWorker.ready;
+      let subscription = await registration.pushManager.getSubscription();
+      if (!subscription) {
+        subscription = await registration.pushManager.subscribe({
+          userVisibleOnly: true, applicationServerKey: urlBase64ToUint8Array(publicKey),
+        });
+      }
+      const p256dh = subscription.getKey("p256dh");
+      const auth = subscription.getKey("auth");
+      if (!p256dh || !auth) {
+        setPushError("Browser tidak mengembalikan kunci subscription yang lengkap.");
+        return;
+      }
+      const saved = await subscribePush({
+        endpoint: subscription.endpoint,
+        keys: { p256dh: bufferToBase64(p256dh), auth: bufferToBase64(auth) },
+        userAgent: navigator.userAgent,
+      });
+      setSubscriptionId(saved.id);
+      setPushNotice("Notifikasi aktif untuk perangkat ini.");
+    } catch (error) {
+      setPushError(getErrorMessage(error));
+    } finally {
+      setPushBusy(false);
+    }
+  };
+
+  const disablePush = async () => {
+    setPushBusy(true);
+    setPushError(null);
+    setPushNotice(null);
+    try {
+      if (subscriptionId) {
+        await unsubscribePush(subscriptionId);
+      }
+      if ("serviceWorker" in navigator) {
+        const registration = await navigator.serviceWorker.ready;
+        const subscription = await registration.pushManager.getSubscription();
+        if (subscription) {
+          await subscription.unsubscribe();
+        }
+      }
+      setSubscriptionId(null);
+      setPushNotice("Notifikasi dinonaktifkan untuk perangkat ini.");
+    } catch (error) {
+      setPushError(getErrorMessage(error));
+    } finally {
+      setPushBusy(false);
+    }
+  };
+
+  const sendTest = async () => {
+    setPushBusy(true);
+    setPushError(null);
+    setPushNotice(null);
+    try {
+      const result = await sendTestPush();
+      setPushNotice(`Notifikasi uji terkirim: ${result.sent} sukses, ${result.failed} gagal.`);
+    } catch (error) {
+      setPushError(getErrorMessage(error));
+    } finally {
+      setPushBusy(false);
+    }
+  };
+
+  return (
+    <Box sx={{ display: "grid", gap: 2 }}>
+      {saveError ? <Alert severity="error" role="alert">{saveError}</Alert> : null}
+      {saveNotice ? <Alert severity="success" role="status">{saveNotice}</Alert> : null}
+      <Box sx={{ display: "grid", gap: 1 }}>
+        <FormControlLabel control={<Checkbox checked={dailyCloseEnabled} onChange={(event) => setDailyCloseEnabled(event.target.checked)} />} label="Pengingat Tutup Buku harian" />
+        <TextField label="Jam pengingat Tutup Buku" type="time" value={dailyCloseTime} onChange={(event) => setDailyCloseTime(event.target.value)} sx={{ maxWidth: 240 }} />
+        <FormControlLabel control={<Checkbox checked={billReminderEnabled} onChange={(event) => setBillReminderEnabled(event.target.checked)} />} label="Pengingat tagihan berulang" />
+        <TextField label="Pengingat tagihan H-berapa (hari)" type="number" slotProps={{ htmlInput: { min: 1, max: 7 } }} value={billReminderDays} onChange={(event) => setBillReminderDays(event.target.value)} helperText="1-7 hari sebelum jatuh tempo." sx={{ maxWidth: 240 }} />
+        <FormControlLabel control={<Checkbox checked={weeklyRecapEnabled} onChange={(event) => setWeeklyRecapEnabled(event.target.checked)} />} label="Rapor mingguan (Senin pagi)" />
+      </Box>
+      <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr 1fr" }, gap: 2 }}>
+        <TextField label="Quiet hours mulai" type="time" value={quietHoursStart} onChange={(event) => setQuietHoursStart(event.target.value)} />
+        <TextField label="Quiet hours selesai" type="time" value={quietHoursEnd} onChange={(event) => setQuietHoursEnd(event.target.value)} />
+        <TextField select label="Zona waktu" value={timezone} onChange={(event) => setTimezone(event.target.value)}>
+          {Array.from(new Set([...TIMEZONES, initial.timezone])).map((zone) => (
+            <MenuItem key={zone} value={zone}>{zone}</MenuItem>
+          ))}
+        </TextField>
+      </Box>
+      <Box>
+        <NeoButton onClick={() => void savePreferences()} disabled={saving}>
+          {saving ? "Menyimpan..." : "Simpan Preferensi Notifikasi"}
+        </NeoButton>
+      </Box>
+      <Box sx={{ borderTop: "2px dashed", borderColor: "text.primary", pt: 2, display: "grid", gap: 1.5 }}>
+        <Typography variant="body2" sx={{ fontWeight: 800 }}>Perangkat ini</Typography>
+        <Typography variant="body2" color="text.secondary">
+          Aktifkan notifikasi setelah menekan tombol (izin browser diminta eksplisit). Di iPhone/iPad, fitur ini hanya bekerja setelah aplikasi ditambahkan ke Layar Utama.
+        </Typography>
+        {pushError ? <Alert severity="error" role="alert">{pushError}</Alert> : null}
+        {pushNotice ? <Alert severity="success" role="status">{pushNotice}</Alert> : null}
+        <Box sx={{ display: "flex", gap: 1.5, flexWrap: "wrap" }}>
+          <NeoButton onClick={() => void enablePush()} disabled={pushBusy}>
+            {pushBusy ? "Memproses..." : "Aktifkan Notifikasi di Perangkat Ini"}
+          </NeoButton>
+          <NeoButton tone="outline" onClick={() => void disablePush()} disabled={pushBusy}>Nonaktifkan</NeoButton>
+          <NeoButton tone="secondary" onClick={() => void sendTest()} disabled={pushBusy}>Kirim Notifikasi Uji</NeoButton>
+        </Box>
+      </Box>
+    </Box>
+  );
+}
+
+export function NotificationPreferencesCard() {
+  const query = useQuery({ queryKey: ["notification-preferences"], queryFn: getNotificationPreferences });
+  return (
+    <NeoCard component="section" aria-labelledby="notif-heading" sx={{ p: 2.5 }}>
+      <Typography id="notif-heading" component="h2" variant="h3" sx={{ fontSize: "1.25rem" }}>
+        Notifikasi & pengingat
+      </Typography>
+      <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5, mb: 1.5 }}>
+        Pengingat dikirim lewat Web Push setelah kamu mengaktifkannya di perangkat. Quiet hours menahan semua pengingat pada rentang jam tersebut.
+      </Typography>
+      {query.isLoading ? (
+        <Skeleton variant="rounded" height={180} />
+      ) : query.isError ? (
+        <Alert severity="error" role="alert" action={<NeoButton tone="outline" size="small" onClick={() => void query.refetch()}>Coba lagi</NeoButton>}>
+          Gagal memuat preferensi notifikasi: {getErrorMessage(query.error)}
+        </Alert>
+      ) : query.data ? (
+        <PreferencesForm initial={query.data} />
+      ) : null}
+    </NeoCard>
+  );
+}

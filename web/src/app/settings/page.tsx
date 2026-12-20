@@ -19,6 +19,7 @@ import { NeoBadge } from "@/components/common/NeoBadge";
 import { NeoButton } from "@/components/common/NeoButton";
 import { NeoCard } from "@/components/common/NeoCard";
 import { NeoModal } from "@/components/common/NeoModal";
+import { NotificationPreferencesCard } from "@/components/settings/NotificationPreferencesCard";
 import { deleteAccount, exportAccountData, exportBudgetCsv } from "@/lib/api/accountApi";
 import { changePassword } from "@/lib/api/authApi";
 import { listBudgets } from "@/lib/api/budgetApi";
@@ -296,6 +297,8 @@ export default function SettingsPage() {
           </Box>
         </Box>
       </NeoCard>
+
+      <NotificationPreferencesCard />
 
       <NeoCard tone="coral" sx={{ p: 2.5 }}>
         <Typography component="h2" variant="h3" sx={{ fontSize: "1.25rem" }}>
