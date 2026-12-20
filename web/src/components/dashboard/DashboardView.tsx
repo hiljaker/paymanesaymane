@@ -24,6 +24,7 @@ import { ExpenseList } from "@/components/dashboard/ExpenseList";
 import { RitmeStrip } from "@/components/dashboard/RitmeStrip";
 import { RulebookModal } from "@/components/dashboard/RulebookModal";
 import { SafeToSpendHero } from "@/components/dashboard/SafeToSpendHero";
+import { SpendPreviewModal } from "@/components/dashboard/SpendPreviewModal";
 import { StickerBoard } from "@/components/dashboard/StickerBoard";
 import { TimelineStrip } from "@/components/dashboard/TimelineStrip";
 import { TutupBukuCard } from "@/components/dashboard/TutupBukuCard";
@@ -70,7 +71,11 @@ export function DashboardView() {
   const [budgetForm, setBudgetForm] = useState<{ open: boolean; budget: Budget | null }>({ open: false, budget: null });
   const [historyOpen, setHistoryOpen] = useState(false);
   const [rulebookOpen, setRulebookOpen] = useState(false);
-  const [expenseForm, setExpenseForm] = useState<{ open: boolean; expense: Expense | null }>({ open: false, expense: null });
+  const [expenseForm, setExpenseForm] = useState<{ open: boolean; expense: Expense | null; initialAmount?: number }>({
+    open: false,
+    expense: null,
+  });
+  const [previewState, setPreviewState] = useState<{ open: boolean; amount?: number }>({ open: false });
   const [impact, setImpact] = useState<ExpenseImpact | null>(null);
   const [deletingExpense, setDeletingExpense] = useState<Expense | null>(null);
   const [deletingBudget, setDeletingBudget] = useState<Budget | null>(null);
@@ -151,6 +156,7 @@ export function DashboardView() {
     historyOpen ||
     rulebookOpen ||
     expenseForm.open ||
+    previewState.open ||
     impact !== null ||
     deletingExpense !== null ||
     deletingBudget !== null ||
@@ -490,6 +496,7 @@ export function DashboardView() {
                 state={stateQuery.data}
                 canMutate={canMutate}
                 onRecordExpense={() => setExpenseForm({ open: true, expense: null })}
+                onPreview={() => setPreviewState({ open: true })}
               />
 
               <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", md: "1fr 1fr" }, gap: 2.5 }}>
@@ -577,8 +584,24 @@ export function DashboardView() {
         open={expenseForm.open}
         expense={expenseForm.expense}
         referenceDate={today}
+        initialAmount={expenseForm.initialAmount}
         onClose={() => setExpenseForm({ open: false, expense: null })}
         onSubmit={handleExpenseSubmit}
+        onPreviewRequest={(amount) => {
+          setExpenseForm({ open: false, expense: null });
+          setPreviewState({ open: true, amount });
+        }}
+      />
+      <SpendPreviewModal
+        open={previewState.open}
+        budgetId={activeBudgetId}
+        referenceDate={today}
+        initialAmount={previewState.amount}
+        onClose={() => setPreviewState({ open: false })}
+        onRecord={(amount) => {
+          setPreviewState({ open: false });
+          setExpenseForm({ open: true, expense: null, initialAmount: amount });
+        }}
       />
       <ExpenseImpactDialog open={Boolean(impact)} impact={impact} onClose={() => setImpact(null)} />
       <NeoConfirmModal

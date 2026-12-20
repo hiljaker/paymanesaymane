@@ -1,4 +1,4 @@
-import type { Budget, BudgetCreateInput, BudgetState, BudgetUpdateInput } from "@/types/api";
+import type { Budget, BudgetCreateInput, BudgetState, BudgetUpdateInput, PreviewResult } from "@/types/api";
 
 import { apiClient, type Envelope } from "./client";
 
@@ -36,6 +36,14 @@ export async function completeBudget(budgetId: string, date: string): Promise<Bu
 export async function getBudgetState(budgetId: string, date: string): Promise<BudgetState> {
   const response = await apiClient.get<Envelope<BudgetState>>(`/api/v1/budgets/${budgetId}/state`, {
     params: { date },
+  });
+  return response.data.data;
+}
+
+export async function previewExpense(budgetId: string, amount: number, date: string): Promise<PreviewResult> {
+  const response = await apiClient.post<Envelope<PreviewResult>>(`/api/v1/budgets/${budgetId}/preview`, {
+    amount,
+    date,
   });
   return response.data.data;
 }

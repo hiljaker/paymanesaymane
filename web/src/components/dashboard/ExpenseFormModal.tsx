@@ -43,16 +43,27 @@ interface ExpenseFormModalProps {
   open: boolean;
   expense?: Expense | null;
   referenceDate: string;
+  initialAmount?: number;
   onClose: () => void;
   onSubmit: (input: ExpenseCreateInput) => Promise<void>;
+  onPreviewRequest?: (amount: number) => void;
 }
 
-export function ExpenseFormModal({ open, expense, referenceDate, onClose, onSubmit }: ExpenseFormModalProps) {
+export function ExpenseFormModal({
+  open,
+  expense,
+  referenceDate,
+  initialAmount,
+  onClose,
+  onSubmit,
+  onPreviewRequest,
+}: ExpenseFormModalProps) {
   const [serverError, setServerError] = useState<string | null>(null);
   const isEdit = Boolean(expense);
   const {
     control,
     register,
+    getValues,
     handleSubmit,
     reset,
     watch,
@@ -90,7 +101,12 @@ export function ExpenseFormModal({ open, expense, referenceDate, onClose, onSubm
       try {
         const draft = JSON.parse(rawDraft) as Partial<ExpenseValues>;
         reset({
-          amount: typeof draft.amount === "number" ? draft.amount : undefined,
+          amount:
+            typeof initialAmount === "number" && initialAmount > 0
+              ? initialAmount
+              : typeof draft.amount === "number"
+                ? draft.amount
+                : undefined,
           occurredOn: typeof draft.occurredOn === "string" ? draft.occurredOn : fallbackDate,
           category:
             typeof draft.category === "string" && EXPENSE_CATEGORIES.includes(draft.category as ExpenseCategory)
@@ -103,8 +119,13 @@ export function ExpenseFormModal({ open, expense, referenceDate, onClose, onSubm
         window.localStorage.removeItem(DRAFT_KEY);
       }
     }
-    reset({ amount: undefined, occurredOn: fallbackDate, category: defaultCategory, note: "" });
-  }, [open, expense, referenceDate, reset]);
+    reset({
+      amount: typeof initialAmount === "number" && initialAmount > 0 ? initialAmount : undefined,
+      occurredOn: fallbackDate,
+      category: defaultCategory,
+      note: "",
+    });
+  }, [open, expense, referenceDate, reset, initialAmount]);
 
   useEffect(() => {
     if (!open || expense) {
@@ -185,6 +206,26 @@ export function ExpenseFormModal({ open, expense, referenceDate, onClose, onSubm
             />
           )}
         />
+        {onPreviewRequest ? (
+          <Box>
+            <NeoButton
+              type="button"
+              tone="outline"
+              size="small"
+              onClick={() => {
+                const current = getValues("amount");
+                if (typeof current !== "number" || !Number.isFinite(current) || current <= 0) {
+                  setServerError("Nominal harus lebih dari 0.");
+                  return;
+                }
+                setServerError(null);
+                onPreviewRequest(current);
+              }}
+            >
+              Pratinjau Dampak
+            </NeoButton>
+          </Box>
+        ) : null}
         <Box
           sx={{
             display: "grid",

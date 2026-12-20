@@ -13,6 +13,7 @@ interface SafeToSpendHeroProps {
   state: BudgetState;
   canMutate: boolean;
   onRecordExpense: () => void;
+  onPreview?: () => void;
 }
 
 const statusTone: Record<BudgetState["status"], BadgeTone> = {
@@ -22,7 +23,7 @@ const statusTone: Record<BudgetState["status"], BadgeTone> = {
   COMPLETED: "gray",
 };
 
-export function SafeToSpendHero({ state, canMutate, onRecordExpense }: SafeToSpendHeroProps) {
+export function SafeToSpendHero({ state, canMutate, onRecordExpense, onPreview }: SafeToSpendHeroProps) {
   const deficit = state.deficit > 0 || state.remainingBudget < 0;
   const tiles = [
     { label: "Jatah hari ini", value: state.todayAllocation },
@@ -138,6 +139,11 @@ export function SafeToSpendHero({ state, canMutate, onRecordExpense }: SafeToSpe
         >
           Catat Pengeluaran
         </NeoButton>
+        {onPreview ? (
+          <NeoButton tone="outline" onClick={onPreview} disabled={!canMutate}>
+            Cek Boleh Belanja?
+          </NeoButton>
+        ) : null}
         {!canMutate ? (
           <Typography variant="body2" sx={{ color: ON_COLOR_INK, fontWeight: 700 }}>
             Periode sudah ditutup. Data hanya bisa dibaca dan diekspor.
