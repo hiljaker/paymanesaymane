@@ -58,15 +58,15 @@ const budgetSchema = z
   });
 
 const BUDGET_PRESETS = [
-  { id: "30d", label: "Template 30 Hari", durationDays: 29, activeDaysType: "EVERY_DAY", allocationMode: "CARRY_FORWARD" },
-  { id: "weekly", label: "Template Mingguan", durationDays: 6, activeDaysType: "EVERY_DAY", allocationMode: "REBALANCE" },
-  { id: "weekdays", label: "Template Hari Kerja", durationDays: 29, activeDaysType: "WEEKDAYS", allocationMode: "CARRY_FORWARD" },
+  { id: "30d", label: "30 Hari", durationDays: 29, activeDaysType: "EVERY_DAY", allocationMode: "CARRY_FORWARD" },
+  { id: "weekly", label: "Mingguan", durationDays: 6, activeDaysType: "EVERY_DAY", allocationMode: "REBALANCE" },
+  { id: "weekdays", label: "Hari Kerja", durationDays: 29, activeDaysType: "WEEKDAYS", allocationMode: "CARRY_FORWARD" },
 ] as const;
 
 const BUDGET_RANGE_PRESETS: readonly DateRangePreset[] = [
   { label: "7 hari", resolve: (today) => ({ start: today, end: addDays(today, 6) }) },
   { label: "30 hari", resolve: (today) => ({ start: today, end: addDays(today, 29) }) },
-  { label: "Sampai akhir bulan", resolve: (today) => ({ start: today, end: monthEnd(today) }) },
+  { label: "Akhir bulan", resolve: (today) => ({ start: today, end: monthEnd(today) }) },
 ];
 
 type BudgetValues = z.infer<typeof budgetSchema>;
@@ -109,7 +109,7 @@ export function BudgetFormModal({ open, budget, onClose, onSubmit }: BudgetFormM
       return;
     }
     setServerError(null);
-    setAppliedTemplate(null);
+    setAppliedTemplate(budget ? null : "30d");
     if (budget) {
       reset({
         name: budget.name,
@@ -205,9 +205,7 @@ export function BudgetFormModal({ open, budget, onClose, onSubmit }: BudgetFormM
               sx={{
                 display: "flex",
                 gap: 1,
-                flexWrap: "nowrap",
-                overflowX: "auto",
-                pb: 0.5,
+                flexWrap: "wrap",
                 minWidth: 0,
                 maxWidth: "100%",
               }}

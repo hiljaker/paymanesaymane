@@ -19,7 +19,7 @@ import { BudgetFormModal } from "@/components/dashboard/BudgetFormModal";
 import { BudgetHistoryModal } from "@/components/dashboard/BudgetHistoryModal";
 import { BudgetSelector } from "@/components/dashboard/BudgetSelector";
 import { ExpenseFormModal } from "@/components/dashboard/ExpenseFormModal";
-import { ExpenseImpactDialog } from "@/components/dashboard/ExpenseImpactDialog";
+import { ExpenseImpactDialog, type ExpenseImpactSummary } from "@/components/dashboard/ExpenseImpactDialog";
 import { ExpenseList } from "@/components/dashboard/ExpenseList";
 import { RitmeStrip } from "@/components/dashboard/RitmeStrip";
 import { SafeToSpendHero } from "@/components/dashboard/SafeToSpendHero";
@@ -79,7 +79,11 @@ export function DashboardView() {
     expense: null,
   });
   const [previewState, setPreviewState] = useState<{ open: boolean; amount?: number }>({ open: false });
-  const [impact, setImpact] = useState<{ data: ExpenseImpact; variant: "saved" | "deleted" } | null>(null);
+  const [impact, setImpact] = useState<{
+    data: ExpenseImpact;
+    variant: "saved" | "deleted";
+    summary: ExpenseImpactSummary;
+  } | null>(null);
   const [deletingExpense, setDeletingExpense] = useState<Expense | null>(null);
   const [deletingBudget, setDeletingBudget] = useState<Budget | null>(null);
   const [completingBudget, setCompletingBudget] = useState<Budget | null>(null);
@@ -133,7 +137,7 @@ export function DashboardView() {
   }, []);
 
   useEffect(() => {
-    if (!isClient) {
+    if (!isClient || !me.data) {
       return;
     }
     const params = new URLSearchParams(window.location.search);
@@ -143,7 +147,9 @@ export function DashboardView() {
     params.delete("action");
     const query = params.toString();
     window.history.replaceState(null, "", `${window.location.pathname}${query ? `?${query}` : ""}`);
-  }, [isClient]);
+    const timer = window.setTimeout(() => setPendingShortcut(true), 0);
+    return () => window.clearTimeout(timer);
+  }, [isClient, me.data]);
 
   useEffect(() => {
     if (!pendingShortcut || budgetsQuery.isLoading || !me.data) {
@@ -254,14 +260,41 @@ export function DashboardView() {
     setExpenseForm({ open: false, expense: null });
     setLiveMessage(editing ? "Perubahan pengeluaran tersimpan." : "Pengeluaran tersimpan.");
     if (result?.impact) {
-      setImpact({ data: result.impact, variant: "saved" });
+      const saved = result.expense;
+      setImpact({
+        data: result.impact,
+        variant: "saved",
+        summary: saved
+          ? {
+              amount: saved.amount,
+              occurredOn: saved.occurredOn,
+              category: saved.category,
+              note: saved.note,
+            }
+          : {
+              amount: input.amount,
+              occurredOn: input.occurredOn,
+              category: input.category,
+              note: input.note,
+            },
+      });
     }
   };
 
   const confirmDeleteExpense = async () => {
-    if (!deletingExpense || !today) {
+    if (!deletingExpense) {
       return;
     }
+    const referenceDate = deletingExpense.occurredOn || today;
+    if (!referenceDate) {
+      return;
+    }
+    const deletingSummary: ExpenseImpactSummary = {
+      amount: deletingExpense.amount,
+      occurredOn: deletingExpense.occurredOn,
+      category: deletingExpense.category,
+      note: deletingExpense.note,
+    };
     setConfirmPending(true);
     setConfirmError(null);
     try {
@@ -272,7 +305,7 @@ export function DashboardView() {
       const outcome = await sendOrQueueMutation<ExpenseMutation>({
         kind: "expense.delete",
         method: "DELETE",
-        url: `/api/v1/expenses/${deletingExpense.id}?date=${today}`,
+        url: `/api/v1/expenses/${deletingExpense.id}?date=${referenceDate}`,
         label: `Hapus pengeluaran ${deletingExpense.note || categoryLabel(deletingExpense.category)}`,
       });
       await invalidateBudgetData();
@@ -282,7 +315,7 @@ export function DashboardView() {
       } else {
         setLiveMessage("Pengeluaran dihapus dan jatah dihitung ulang.");
         if (outcome.data?.impact) {
-          setImpact({ data: outcome.data.impact, variant: "deleted" });
+          setImpact({ data: outcome.data.impact, variant: "deleted", summary: deletingSummary });
         }
       }
     } catch (error) {
@@ -359,11 +392,23 @@ export function DashboardView() {
     );
   }
 
-  const canMutate = selectedBudget !== null && selectedBudget.closedAt === null;
+  const periodEnded = Boolean(selectedBudget && today && today > selectedBudget.endDate);
+  const canMutate = selectedBudget !== null && selectedBudget.closedAt === null && !periodEnded;
   const periodRunning =
     selectedBudget !== null && today >= selectedBudget.startDate && today <= selectedBudget.endDate;
+  const stateCompleted =
+    stateQuery.data?.status === "COMPLETED" || Boolean(selectedBudget?.closedAt) || periodEnded;
   const closedToday =
     progressQuery.data?.week.days.find((day) => day.date === today)?.closed ?? false;
+  const tutupBadge = selectedBudget?.closedAt
+    ? ({ label: "Periode ditutup", tone: "gray" } as const)
+    : selectedBudget && today && today < selectedBudget.startDate
+      ? ({ label: "Belum mulai", tone: "blue" } as const)
+      : periodEnded
+        ? ({ label: "Periode berakhir", tone: "gray" } as const)
+        : closedToday
+          ? ({ label: "Hari ini tertutup", tone: "mint" } as const)
+          : ({ label: "Belum ditutup", tone: "yellow" } as const);
 
   let closeDisabledNote: string | undefined;
   if (selectedBudget?.closedAt) {
@@ -487,9 +532,6 @@ export function DashboardView() {
           </Box>
           <Box sx={{ mt: 3, display: "flex", gap: 1.5, justifyContent: "center", flexWrap: "wrap" }}>
             <NeoButton onClick={() => setBudgetForm({ open: true, budget: null })}>Buat Anggaran Pertama</NeoButton>
-            <NeoButton component={NextLink} href="/settings" tone="outline">
-              Buka Pengaturan
-            </NeoButton>
           </Box>
         </NeoCard>
       ) : (
@@ -552,6 +594,8 @@ export function DashboardView() {
                   enabled={canMutate && periodRunning && Boolean(progressQuery.data)}
                   disabledNote={closeDisabledNote}
                   pending={closureMutation.isPending}
+                  badgeLabel={tutupBadge.label}
+                  badgeTone={tutupBadge.tone}
                   onCloseToday={() => closureMutation.mutate("close")}
                   onUndoToday={() => closureMutation.mutate("undo")}
                 />
@@ -577,7 +621,14 @@ export function DashboardView() {
               ) : null}
 
               <Box sx={{ display: "grid", gridTemplateColumns: { xs: "minmax(0, 1fr)", lg: "minmax(0, 1.15fr) minmax(0, 0.85fr)" }, gap: 2.5, alignItems: "start" }}>
-                <TimelineStrip timeline={stateQuery.data.timeline} referenceDate={today} />
+                <TimelineStrip
+                  timeline={
+                    stateCompleted
+                      ? stateQuery.data.timeline.filter((day) => !today || day.date <= today)
+                      : stateQuery.data.timeline
+                  }
+                  referenceDate={today}
+                />
                 {expensesQuery.isLoading ? (
                   <Skeleton variant="rounded" height={260} />
                 ) : expensesQuery.isError ? (
@@ -663,6 +714,7 @@ export function DashboardView() {
         open={Boolean(impact)}
         impact={impact?.data ?? null}
         variant={impact?.variant ?? "saved"}
+        summary={impact?.summary ?? null}
         onClose={() => setImpact(null)}
         onRecordAnother={
           impact?.variant === "saved"

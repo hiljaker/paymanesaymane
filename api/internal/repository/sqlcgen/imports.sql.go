@@ -114,6 +114,24 @@ func (q *Queries) DeleteImportedExpensesByBatch(ctx context.Context, importBatch
 	return result.RowsAffected(), nil
 }
 
+const deleteUncommittedImportBatch = `-- name: DeleteUncommittedImportBatch :execrows
+DELETE FROM import_batches
+WHERE id = $1 AND user_id = $2 AND status IN ('uploaded', 'previewed')
+`
+
+type DeleteUncommittedImportBatchParams struct {
+	ID     uuid.UUID
+	UserID uuid.UUID
+}
+
+func (q *Queries) DeleteUncommittedImportBatch(ctx context.Context, arg DeleteUncommittedImportBatchParams) (int64, error) {
+	result, err := q.db.Exec(ctx, deleteUncommittedImportBatch, arg.ID, arg.UserID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const getExpenseImportBatchStatus = `-- name: GetExpenseImportBatchStatus :one
 SELECT b.status
 FROM expenses e

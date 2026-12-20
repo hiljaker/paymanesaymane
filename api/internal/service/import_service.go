@@ -366,6 +366,26 @@ func (s *ImportService) Undo(ctx context.Context, userID, batchID uuid.UUID) (Im
 	return result, nil
 }
 
+func (s *ImportService) Discard(ctx context.Context, userID, batchID uuid.UUID) error {
+	return s.store.InTx(ctx, func(tx *repository.Store) error {
+		batch, err := tx.GetImportBatchForUpdate(ctx, batchID, userID)
+		if err != nil {
+			return importLookupError(err)
+		}
+		if batch.Status != "uploaded" && batch.Status != "previewed" {
+			return apperror.Conflict("IMPORT_NOT_DISCARDABLE", "Hanya impor yang belum dicatat yang dapat dihapus dari riwayat.")
+		}
+		deleted, err := tx.DeleteUncommittedImportBatch(ctx, batch.ID, userID)
+		if err != nil {
+			return apperror.Internal(err)
+		}
+		if deleted == 0 {
+			return apperror.NotFound("Batch impor tidak ditemukan.")
+		}
+		return nil
+	})
+}
+
 func (s *ImportService) List(
 	ctx context.Context,
 	userID uuid.UUID,

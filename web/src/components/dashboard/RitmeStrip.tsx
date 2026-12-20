@@ -168,7 +168,7 @@ export function RitmeStrip({ week, referenceDate }: RitmeStripProps) {
           : `${remaining} hari lagi untuk mencapai target minggu rapi.`}
       </Typography>
       <Typography variant="caption" color="text.secondary" component="p" sx={{ mt: "auto" }}>
-        Tutup = sudah ditinjau · Ada = ada pengeluaran · Lewat = terlewat · Libur = bukan hari aktif
+        Tutup = sudah ditinjau · Ada = ada pengeluaran · Lewat = terlewat · Libur = bukan hari aktif · Hari = hari ini · Nanti = akan datang
       </Typography>
     </Box>
   );

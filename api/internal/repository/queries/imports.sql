@@ -90,3 +90,7 @@ SELECT b.status
 FROM expenses e
 JOIN import_batches b ON b.id = e.import_batch_id
 WHERE e.id = $1;
+
+-- name: DeleteUncommittedImportBatch :execrows
+DELETE FROM import_batches
+WHERE id = $1 AND user_id = $2 AND status IN ('uploaded', 'previewed');

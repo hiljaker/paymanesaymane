@@ -176,6 +176,7 @@ func New(
 	protected.GET("/imports", importHandler.List)
 	protected.POST("/imports/:importId/preview", importHandler.Preview)
 	protected.POST("/imports/:importId/commit", importHandler.Commit)
+	protected.DELETE("/imports/:importId", importHandler.Discard)
 	protected.POST("/imports/:importId/undo", importHandler.Undo)
 
 	protected.POST("/push/subscriptions", notificationHandler.Subscribe)

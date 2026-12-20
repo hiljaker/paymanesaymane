@@ -193,6 +193,7 @@ export function GoalFormModal({ open, goal, budgets, onClose, onSubmit }: GoalFo
               select
               label="Anggaran terkait (opsional)"
               {...field}
+              slotProps={{ select: { displayEmpty: true } }}
               error={Boolean(errors.budgetId)}
               helperText={
                 errors.budgetId?.message ??

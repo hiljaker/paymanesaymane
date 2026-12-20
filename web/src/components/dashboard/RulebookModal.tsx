@@ -38,9 +38,14 @@ const sections = [
       "Semua angka dihitung ulang dari catatan yang sama: anggaran, pengeluaran, tutup buku, komitmen, dan setoran target. Tidak ada angka yang disimpan terpisah dari catatan itu.",
   },
   {
+    question: "Bagaimana komitmen dan target memengaruhi angka?",
+    answer:
+      "Komitmen mendatang mengurangi dana yang bisa dibagi sebelum jatah harian dihitung, sehingga muncul sebagai cadangan. Menandai komitmen dibayar mencatat pengeluaran pada tanggalnya lalu menghitung ulang; melewatinya melepas cadangan. Setoran per periode pada target yang tertaut anggaran juga dicadangkan dari dana belanja.",
+  },
+  {
     question: "Pintasan keyboard",
     answer:
-      "N membuka Catat Pengeluaran. Ctrl/⌘ + Enter menyimpan form yang terbuka. Esc menutup dialog. Kalender bisa dioperasikan dengan panah, PageUp/PageDown, Home/End, Enter, dan Spasi.",
+      "N membuka Catat Pengeluaran. Ctrl/⌘ + Enter menyimpan form yang terbuka. Esc menutup dialog dan picker kalender; pada form yang sudah diedit, Esc dan klik di luar tidak menutup agar isian tidak hilang, gunakan tombol Batal. Kalender bisa dioperasikan dengan panah, PageUp/PageDown, Home/End, Enter, dan Spasi.",
   },
 ];
 

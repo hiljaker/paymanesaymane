@@ -87,6 +87,10 @@ export default function SettingsPage() {
       return;
     }
     const updateActiveSection = () => {
+      if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2) {
+        setActiveSection(SETTINGS_SECTIONS[SETTINGS_SECTIONS.length - 1].id);
+        return;
+      }
       const anchor = window.innerWidth >= 1200 ? 100 : 150;
       let current: string = SETTINGS_SECTIONS[0].id;
       let closestDistance = Number.POSITIVE_INFINITY;
@@ -233,12 +237,6 @@ export default function SettingsPage() {
         </Typography>
       </Box>
 
-      {notice ? (
-        <Alert severity="success" role="status" onClose={() => setNotice(null)}>
-          {notice}
-        </Alert>
-      ) : null}
-
       <Box
         sx={{
           display: "grid",
@@ -258,7 +256,7 @@ export default function SettingsPage() {
             gap: 1,
             overflowX: { xs: "auto", lg: "visible" },
             position: "sticky",
-            top: { xs: 66, lg: 88 },
+            top: { xs: 63, lg: 88 },
             zIndex: { xs: 5, lg: "auto" },
             py: { xs: 0.5, lg: 0 },
             backgroundColor: "background.default",
@@ -335,6 +333,11 @@ export default function SettingsPage() {
           Cadangan JSON memuat profil, anggaran, pengeluaran, tutup buku, komitmen, target, setoran, riwayat impor, dan
           preferensi notifikasi. CSV per anggaran memuat kolom tanggal, kategori, nominal, dan catatan.
         </Typography>
+        {notice ? (
+          <Alert severity="success" role="status" onClose={() => setNotice(null)} sx={{ mb: 1.5 }}>
+            {notice}
+          </Alert>
+        ) : null}
         {exportError ? (
           <Alert severity="error" role="alert" sx={{ mb: 1.5 }}>
             {exportError}

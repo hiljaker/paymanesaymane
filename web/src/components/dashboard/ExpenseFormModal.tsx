@@ -61,6 +61,17 @@ function createExpenseSchema(periodStartDate?: string, periodEndDate?: string) {
 
 type ExpenseValues = z.infer<typeof expenseSchema>;
 
+function clampDateToPeriod(date: string, start?: string, end?: string): string {
+  let next = date;
+  if (start && next < start) {
+    next = start;
+  }
+  if (end && next > end) {
+    next = end;
+  }
+  return next;
+}
+
 interface ExpenseFormModalProps {
   open: boolean;
   expense?: Expense | null;
@@ -89,6 +100,7 @@ export function ExpenseFormModal({
   const [preview, setPreview] = useState<{ amount: number; result: PreviewResult } | null>(null);
   const [previewError, setPreviewError] = useState<string | null>(null);
   const [previewLoading, setPreviewLoading] = useState(false);
+  const [formRevision, setFormRevision] = useState(0);
   const isEdit = Boolean(expense);
   const resolver = useMemo(
     () => zodResolver(createExpenseSchema(periodStartDate, periodEndDate)),
@@ -109,7 +121,7 @@ export function ExpenseFormModal({
     resolver,
     mode: "onTouched",
     defaultValues: {
-      occurredOn: referenceDate,
+      occurredOn: clampDateToPeriod(referenceDate, periodStartDate, periodEndDate),
       category: "Food",
       note: "",
     },
@@ -136,7 +148,7 @@ export function ExpenseFormModal({
     const defaultCategory: ExpenseCategory = EXPENSE_CATEGORIES.includes(storedCategory as ExpenseCategory)
       ? (storedCategory as ExpenseCategory)
       : "Food";
-    const fallbackDate = referenceDate || todayLocalDate();
+    const fallbackDate = clampDateToPeriod(referenceDate || todayLocalDate(), periodStartDate, periodEndDate);
     const rawDraft = window.localStorage.getItem(DRAFT_KEY);
     if (rawDraft) {
       try {
@@ -167,13 +179,19 @@ export function ExpenseFormModal({
       category: defaultCategory,
       note: "",
     });
-  }, [open, expense, referenceDate, reset, initialAmount]);
+  }, [open, expense, referenceDate, reset, initialAmount, periodStartDate, periodEndDate]);
 
   useEffect(() => {
     if (!open || expense) {
       return;
     }
     const subscription = watch((values) => {
+      const hasAmount = typeof values.amount === "number" && values.amount > 0;
+      const hasNote = typeof values.note === "string" && values.note.trim() !== "";
+      if (!hasAmount && !hasNote) {
+        window.localStorage.removeItem(DRAFT_KEY);
+        return;
+      }
       window.localStorage.setItem(DRAFT_KEY, JSON.stringify(values));
     });
     return () => subscription.unsubscribe();
@@ -216,7 +234,7 @@ export function ExpenseFormModal({
           occurredOn: values.occurredOn,
           category: values.category,
           note: values.note.trim(),
-          referenceDate,
+          referenceDate: values.occurredOn,
         });
         if (!expense) {
           window.localStorage.removeItem(DRAFT_KEY);
@@ -233,6 +251,20 @@ export function ExpenseFormModal({
       }
     },
   );
+
+  const handleDiscardDraft = () => {
+    window.localStorage.removeItem(DRAFT_KEY);
+    setDraftRestored(false);
+    setPreview(null);
+    setPreviewError(null);
+    reset({
+      amount: undefined,
+      occurredOn: clampDateToPeriod(referenceDate || todayLocalDate(), periodStartDate, periodEndDate),
+      category: "Food",
+      note: "",
+    });
+    setFormRevision((value) => value + 1);
+  };
 
   return (
     <NeoModal
@@ -253,6 +285,7 @@ export function ExpenseFormModal({
       }
     >
       <Box
+        key={`expense-form-${formRevision}`}
         component="form"
         noValidate
         onSubmit={submit}
@@ -290,12 +323,7 @@ export function ExpenseFormModal({
               type="button"
               tone="outline"
               size="small"
-              onClick={() => {
-                window.localStorage.removeItem(DRAFT_KEY);
-                setDraftRestored(false);
-                setPreview(null);
-                reset({ amount: undefined, occurredOn: referenceDate, category: "Food", note: "" });
-              }}
+              onClick={handleDiscardDraft}
             >
               Buang draf
             </NeoButton>
@@ -355,15 +383,24 @@ export function ExpenseFormModal({
                   gap: 0.5,
                 }}
               >
+                {preview.result.referenceDate !== todayLocalDate() ? (
+                  <Typography variant="body2" sx={{ fontWeight: 800 }}>
+                    Dampak pada tanggal {formatLongDate(preview.result.referenceDate)}
+                  </Typography>
+                ) : null}
                 <Typography variant="body2" sx={{ fontWeight: 700 }}>
-                  Sisa aman hari ini: {formatIDR(preview.result.before.safeToSpendToday)} →{" "}
+                  {preview.result.referenceDate === todayLocalDate()
+                    ? "Sisa aman hari ini"
+                    : `Sisa aman ${formatLongDate(preview.result.referenceDate)}`}
+                  : {formatIDR(preview.result.before.safeToSpendToday)} →{" "}
                   {formatIDR(preview.result.after.safeToSpendToday)}
                 </Typography>
                 <Typography variant="body2" color="text.secondary">
                   Sisa anggaran: {formatIDR(preview.result.before.remainingBudget)} →{" "}
                   {formatIDR(preview.result.after.remainingBudget)}
                 </Typography>
-                {preview.result.nextActiveDay ? (
+                {preview.result.nextActiveDay &&
+                preview.result.nextActiveDay.allocationBefore !== preview.result.nextActiveDay.allocationAfter ? (
                   <Typography variant="body2" color="text.secondary">
                     Hari aktif berikutnya ({formatLongDate(preview.result.nextActiveDay.date)}):{" "}
                     {formatIDR(preview.result.nextActiveDay.allocationBefore)} →{" "}

@@ -65,7 +65,7 @@ describe("SpendPreviewModal", () => {
     expect(await screen.findByText("Dampak pratinjau")).toBeInTheDocument();
     expect(screen.getByText(/Sisa aman hari ini/)).toHaveTextContent("33.334");
     expect(screen.getByText(/Sisa aman hari ini/)).toHaveTextContent("13.334");
-    expect(screen.getByText("Sesuai Laju")).toBeInTheDocument();
+    expect(screen.getByText("Sesuai laju")).toBeInTheDocument();
     expect(screen.getByText(/Jatah hari aktif berikutnya/)).toHaveTextContent("22 Des");
     expect(screen.getByText(/Jatah hari aktif berikutnya/)).toHaveTextContent("46.667");
 

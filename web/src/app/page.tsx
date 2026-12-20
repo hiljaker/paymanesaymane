@@ -130,7 +130,7 @@ export default function LandingPage() {
             <Typography variant="overline" sx={{ color: ON_COLOR_INK }}>
               CONTOH TAMPILAN · HARI KE-3
             </Typography>
-            <NeoBadge tone="mint">Sisa Aman</NeoBadge>
+            <NeoBadge tone="mint">Sisa aman</NeoBadge>
           </Box>
           <Typography variant="body2" sx={{ mt: 2, fontWeight: 700, color: ON_COLOR_INK }}>
             Sisa aman hari ini
@@ -221,7 +221,7 @@ export default function LandingPage() {
                   backgroundColor: day.isToday ? "#FFFFFF" : "rgba(255, 255, 255, 0.55)",
                   border: day.isToday ? "3px solid #000000" : "2px solid #000000",
                   borderRadius: "12px",
-                  p: 1,
+                  p: { xs: 0.5, sm: 1 },
                   textAlign: "center",
                   boxShadow: day.isToday ? tokens.shadows.md : tokens.shadows.xs,
                 }}
@@ -231,7 +231,13 @@ export default function LandingPage() {
                 </Typography>
                 <Typography
                   component="span"
-                  sx={{ display: "block", fontFamily: tokens.fonts.mono, fontSize: "0.75rem", fontWeight: 700 }}
+                  sx={{
+                    display: "block",
+                    fontFamily: tokens.fonts.mono,
+                    fontSize: { xs: "0.7rem", sm: "0.75rem" },
+                    fontWeight: 700,
+                    whiteSpace: "nowrap",
+                  }}
                 >
                   {formatIDR(day.allocation)}
                 </Typography>

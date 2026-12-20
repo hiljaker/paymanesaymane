@@ -3,7 +3,7 @@
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
 
-import { NeoBadge } from "@/components/common/NeoBadge";
+import { NeoBadge, type BadgeTone } from "@/components/common/NeoBadge";
 import { NeoButton } from "@/components/common/NeoButton";
 import { NeoCard } from "@/components/common/NeoCard";
 
@@ -12,6 +12,8 @@ interface TutupBukuCardProps {
   enabled: boolean;
   disabledNote?: string;
   pending: boolean;
+  badgeLabel?: string;
+  badgeTone?: BadgeTone;
   onCloseToday: () => void;
   onUndoToday: () => void;
 }
@@ -21,6 +23,8 @@ export function TutupBukuCard({
   enabled,
   disabledNote,
   pending,
+  badgeLabel,
+  badgeTone,
   onCloseToday,
   onUndoToday,
 }: TutupBukuCardProps) {
@@ -30,7 +34,13 @@ export function TutupBukuCard({
         <Typography id="tutup-buku-heading" component="h2" variant="h4">
           Tutup Buku
         </Typography>
-        {closedToday ? <NeoBadge tone="mint">Hari ini tertutup</NeoBadge> : <NeoBadge tone="yellow">Belum ditutup</NeoBadge>}
+        {badgeLabel ? (
+          <NeoBadge tone={badgeTone ?? "yellow"}>{badgeLabel}</NeoBadge>
+        ) : closedToday ? (
+          <NeoBadge tone="mint">Hari ini tertutup</NeoBadge>
+        ) : (
+          <NeoBadge tone="yellow">Belum ditutup</NeoBadge>
+        )}
       </Box>
       {!enabled ? (
         <Typography variant="body2" color="text.secondary">

@@ -1304,6 +1304,27 @@ paths:
         "413":
           $ref: "#/components/responses/TooLarge"
 
+  /api/v1/imports/{importId}:
+    parameters:
+      - $ref: "#/components/parameters/ImportId"
+    delete:
+      tags: [Imports]
+      operationId: discardImport
+      summary: Buang batch impor yang belum dicatat dari riwayat
+      responses:
+        "204":
+          description: Batch impor dibuang
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/ForbiddenOrigin"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+
   /api/v1/imports/{importId}/preview:
     parameters:
       - $ref: "#/components/parameters/ImportId"

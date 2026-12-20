@@ -7,8 +7,15 @@ import { useTheme } from "@mui/material/styles";
 import { NeoButton } from "@/components/common/NeoButton";
 import { NeoModal } from "@/components/common/NeoModal";
 import type { ExpenseImpact } from "@/types/api";
-import { formatIDR, formatShortDate } from "@/lib/utils/format";
+import { categoryLabel, formatIDR, formatLongDate, formatShortDate, todayLocalDate } from "@/lib/utils/format";
 import { tokens } from "@/theme/tokens";
+
+export interface ExpenseImpactSummary {
+  amount: number;
+  occurredOn: string;
+  category: string;
+  note?: string;
+}
 
 interface ExpenseImpactDialogProps {
   open: boolean;
@@ -16,6 +23,7 @@ interface ExpenseImpactDialogProps {
   onClose: () => void;
   onRecordAnother?: () => void;
   variant?: "saved" | "deleted";
+  summary?: ExpenseImpactSummary | null;
 }
 
 export function ExpenseImpactDialog({
@@ -24,17 +32,29 @@ export function ExpenseImpactDialog({
   onClose,
   onRecordAnother,
   variant = "saved",
+  summary,
 }: ExpenseImpactDialogProps) {
   const theme = useTheme();
   if (!impact) {
     return null;
   }
   const { before, after, nextActiveDay } = impact;
+  const isToday = impact.referenceDate === todayLocalDate();
   const rows = [
-    { label: "Sisa aman hari ini", before: before.safeToSpendToday, after: after.safeToSpendToday },
+    {
+      label: isToday ? "Sisa aman hari ini" : `Sisa aman ${formatShortDate(impact.referenceDate)}`,
+      before: before.safeToSpendToday,
+      after: after.safeToSpendToday,
+    },
     { label: "Sisa anggaran", before: before.remainingBudget, after: after.remainingBudget },
-    { label: "Terpakai hari ini", before: before.todaySpent, after: after.todaySpent },
+    {
+      label: isToday ? "Terpakai hari ini" : `Terpakai ${formatShortDate(impact.referenceDate)}`,
+      before: before.todaySpent,
+      after: after.todaySpent,
+    },
   ];
+  const showNextActiveDay =
+    nextActiveDay && nextActiveDay.allocationBefore !== nextActiveDay.allocationAfter;
 
   return (
     <NeoModal
@@ -55,6 +75,12 @@ export function ExpenseImpactDialog({
         </>
       }
     >
+      {summary ? (
+        <Typography variant="body2" sx={{ fontWeight: 800, mb: 1 }}>
+          {categoryLabel(summary.category)} · {formatLongDate(summary.occurredOn)} · {formatIDR(summary.amount)}
+          {summary.note ? ` · ${summary.note}` : ""}
+        </Typography>
+      ) : null}
       <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
         Dihitung pada {formatShortDate(impact.referenceDate)}. Angka sebelum dan sesudah memakai cara hitung yang
         sama.
@@ -105,7 +131,7 @@ export function ExpenseImpactDialog({
           </Box>
         ))}
       </Box>
-      {nextActiveDay ? (
+      {showNextActiveDay && nextActiveDay ? (
         <Box
           sx={{
             mt: 2,

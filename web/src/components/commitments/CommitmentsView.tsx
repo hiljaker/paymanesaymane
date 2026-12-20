@@ -7,8 +7,11 @@ import { useRouter } from "next/navigation";
 
 import { type QueryKey, useQuery, useQueryClient } from "@tanstack/react-query";
 
+import ChevronLeftIcon from "@mui/icons-material/ChevronLeft";
+import ChevronRightIcon from "@mui/icons-material/ChevronRight";
 import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
+import IconButton from "@mui/material/IconButton";
 import Skeleton from "@mui/material/Skeleton";
 import Typography from "@mui/material/Typography";
 
@@ -47,6 +50,7 @@ import {
 import { ON_COLOR_INK, tokens } from "@/theme/tokens";
 import type { Occurrence, OccurrenceStatus, PlannedItem, PlannedItemCreateInput } from "@/types/api";
 import { currentLoginPath } from "@/lib/utils/authRedirect";
+import { addMonthsToMonthStart } from "@/lib/utils/dateRange";
 
 type PendingAction = "pay" | "skip" | "unskip";
 
@@ -71,9 +75,10 @@ export function CommitmentsView() {
   const queryClient = useQueryClient();
   const isClient = useIsClient();
   const today = isClient ? todayLocalDate() : null;
-  const calendarBase = today ?? "2026-01-01";
-  const month = monthRange(calendarBase);
-  const upcomingEnd = addDays(calendarBase, 30);
+  const baseDate = today ?? "2026-01-01";
+  const [calendarMonth, setCalendarMonth] = useState<string | null>(null);
+  const month = monthRange(calendarMonth ?? baseDate);
+  const upcomingEnd = addDays(baseDate, 30);
 
   const [form, setForm] = useState<{ open: boolean; item: PlannedItem | null }>({ open: false, item: null });
   const [deletingItem, setDeletingItem] = useState<PlannedItem | null>(null);
@@ -95,12 +100,12 @@ export function CommitmentsView() {
   const itemsQuery = useQuery({ queryKey: ["planned-items"], queryFn: listPlannedItems, enabled: ready });
   const upcomingQuery = useQuery({
     queryKey: ["planned-occurrences", "upcoming", today, upcomingEnd],
-    queryFn: () => listOccurrences(today ?? calendarBase, upcomingEnd, today ?? calendarBase),
+    queryFn: () => listOccurrences(today ?? baseDate, upcomingEnd, today ?? baseDate),
     enabled: ready,
   });
   const monthQuery = useQuery({
     queryKey: ["planned-occurrences", "month", month.start, month.end, today],
-    queryFn: () => listOccurrences(month.start, month.end, today ?? calendarBase),
+    queryFn: () => listOccurrences(month.start, month.end, today ?? baseDate),
     enabled: ready,
   });
 
@@ -279,7 +284,12 @@ export function CommitmentsView() {
         </Box>
         <Box sx={{ display: "flex", gap: 1, flexWrap: "wrap", alignItems: "center" }}>
           <RulebookButton />
-          <NeoButton onClick={() => setForm({ open: true, item: null })}>Tambah Komitmen</NeoButton>
+          <NeoButton
+            tone={itemsQuery.data?.length === 0 ? "outline" : "primary"}
+            onClick={() => setForm({ open: true, item: null })}
+          >
+            Tambah Komitmen
+          </NeoButton>
         </Box>
       </Box>
 
@@ -421,9 +431,33 @@ export function CommitmentsView() {
         </NeoCard>
 
         <NeoCard component="section" aria-labelledby="calendar-heading" sx={{ p: 2.5 }}>
-          <Typography id="calendar-heading" component="h2" variant="h4" sx={{ mb: 1.5 }}>
-            Kalender {formatCompactDate(month.start).split(" ").slice(1).join(" ")}
-          </Typography>
+          <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 1, mb: 1.5 }}>
+            <Typography id="calendar-heading" component="h2" variant="h4">
+              <Box component="span" sx={{ display: { xs: "inline", sm: "none" } }}>
+                Jadwal{" "}
+              </Box>
+              <Box component="span" sx={{ display: { xs: "none", sm: "inline" } }}>
+                Kalender{" "}
+              </Box>
+              {formatCompactDate(month.start).split(" ").slice(1).join(" ")}
+            </Typography>
+            <Box sx={{ display: "flex", gap: 0.5 }}>
+              <IconButton
+                size="small"
+                aria-label="Bulan sebelumnya"
+                onClick={() => setCalendarMonth(addMonthsToMonthStart(month.start, -1))}
+              >
+                <ChevronLeftIcon fontSize="small" />
+              </IconButton>
+              <IconButton
+                size="small"
+                aria-label="Bulan berikutnya"
+                onClick={() => setCalendarMonth(addMonthsToMonthStart(month.start, 1))}
+              >
+                <ChevronRightIcon fontSize="small" />
+              </IconButton>
+            </Box>
+          </Box>
           {monthQuery.isLoading ? (
             <Skeleton variant="rounded" height={240} />
           ) : monthQuery.isError ? (

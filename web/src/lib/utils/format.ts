@@ -102,10 +102,10 @@ export const ALLOCATION_MODE_LABELS: Record<string, string> = {
 };
 
 export const STATUS_LABELS: Record<string, string> = {
-  NOT_STARTED: "Belum Mulai",
-  ACTIVE: "Sisa Aman",
-  ATTENTION: "Perhatian: Defisit",
-  COMPLETED: "Periode Ditutup",
+  NOT_STARTED: "Belum mulai",
+  ACTIVE: "Aman",
+  ATTENTION: "Defisit",
+  COMPLETED: "Periode ditutup",
 };
 
 export const BADGE_LABELS: Record<string, string> = {
@@ -160,9 +160,9 @@ export const GOAL_STATUS_LABELS: Record<string, string> = {
 };
 
 export const PACE_LABELS: Record<string, string> = {
-  ON_TRACK: "Sesuai Laju",
-  AT_RISK: "Laju Waspada",
-  OVER: "Melebihi Jatah",
+  ON_TRACK: "Sesuai laju",
+  AT_RISK: "Laju waspada",
+  OVER: "Melebihi jatah",
 };
 
 export function scheduleSummary(frequency: string, interval: number): string {

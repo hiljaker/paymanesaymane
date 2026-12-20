@@ -12,7 +12,7 @@ import { useMe } from "@/lib/hooks/useMe";
 const sections = [
   {
     title: "Data yang disimpan",
-    body: "Email, kata sandi yang disimpan dalam bentuk acak sehingga tidak bisa dibaca siapa pun, sesi login, serta catatan keuangan yang kamu masukkan: anggaran, pengeluaran, tutup buku, dan pengaturan terkait. Kami tidak meminta nomor rekening, kredensial bank, atau data kartu pembayaran.",
+    body: "Email, kata sandi yang disimpan sebagai hash satu arah sehingga tidak bisa dibaca siapa pun, sesi login, serta catatan keuangan yang kamu masukkan: anggaran, pengeluaran, tutup buku, dan pengaturan terkait. Kami tidak meminta nomor rekening, kredensial bank, atau data kartu pembayaran.",
   },
   {
     title: "Cara data dipakai",

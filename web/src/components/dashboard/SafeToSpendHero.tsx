@@ -29,6 +29,10 @@ export function SafeToSpendHero({ state, canMutate, onRecordExpense, onPreview }
   const theme = useTheme();
   const isDark = theme.palette.mode === "dark";
   const isCompleted = state.status === "COMPLETED";
+  const isNotStarted = state.status === "NOT_STARTED";
+  const firstActiveDay = state.timeline.find((day) => day.isEligible);
+  const firstDayDate = firstActiveDay?.date ?? state.referenceDate;
+  const firstAllocation = firstActiveDay?.allocation ?? 0;
   const heroBackground = isCompleted
     ? isDark
       ? tokens.colors.gray.dark
@@ -46,34 +50,73 @@ export function SafeToSpendHero({ state, canMutate, onRecordExpense, onPreview }
   const todayTimeline = state.timeline.find((day) => day.date === state.referenceDate);
   const baseAllocation = todayTimeline?.baseAllocation ?? state.todayAllocation;
   const carryAdjustment = todayTimeline?.carryAdjustment ?? 0;
-  const tiles = [
-    { label: "Jatah hari ini", display: formatIDR(state.todayAllocation), danger: false },
-    { label: "Terpakai hari ini", display: formatIDR(state.todaySpent), danger: false },
-    {
-      label: deficit ? "Defisit" : "Sisa anggaran",
-      display: formatIDR(deficit ? state.deficit : state.remainingBudget),
-      danger: deficit,
-    },
-  ];
+  const tiles = isCompleted
+    ? [
+        { label: "Total anggaran", display: formatIDR(state.totalBudget), danger: false },
+        { label: "Total terpakai", display: formatIDR(state.totalSpent), danger: false },
+        {
+          label: deficit ? "Defisit" : "Sisa anggaran",
+          display: formatIDR(deficit ? state.deficit : state.remainingBudget),
+          danger: deficit,
+        },
+      ]
+    : [
+        {
+          label: isNotStarted ? "Jatah hari pertama" : "Jatah hari ini",
+          display: formatIDR(isNotStarted ? firstAllocation : state.todayAllocation),
+          danger: false,
+        },
+        {
+          label: isNotStarted ? "Terpakai" : "Terpakai hari ini",
+          display: formatIDR(state.todaySpent),
+          danger: false,
+        },
+        {
+          label: deficit ? "Defisit" : "Sisa anggaran",
+          display: formatIDR(deficit ? state.deficit : state.remainingBudget),
+          danger: deficit,
+        },
+      ];
+  const heroValue = isNotStarted
+    ? firstAllocation
+    : isCompleted
+      ? (deficit ? state.deficit : state.remainingBudget)
+      : state.safeToSpendToday;
+  const heroLabel = isNotStarted ? "Jatah hari pertama" : isCompleted ? "Sisa anggaran" : "Sisa aman hari ini";
+  const heroKicker = isNotStarted ? `Mulai ${formatLongDate(firstDayDate)}` : formatLongDate(state.referenceDate);
   const noteParts: string[] = [];
-  if (state.reservedAmount > 0) {
-    noteParts.push(`Cadangan ${formatIDR(state.reservedAmount)} dikurangkan.`);
-  }
-  if (remainingActiveDays > 0) {
-    const carryText =
-      carryAdjustment > 0
-        ? ` + sisa dibawa ${formatIDR(carryAdjustment)}`
-        : carryAdjustment < 0
-          ? ` − sisa dibawa ${formatIDR(Math.abs(carryAdjustment))}`
-          : "";
+  if (isCompleted) {
+    noteParts.push("Periode anggaran sudah ditutup. Ringkasan akhir bersifat baca saja.");
+    if (state.reservedAmount > 0) {
+      noteParts.push(`Cadangan ${formatIDR(state.reservedAmount)} dikurangkan.`);
+    }
+  } else if (isNotStarted) {
     noteParts.push(
-      `Jatah dasar ${formatIDR(baseAllocation)}${carryText} · ${remainingActiveDays} hari aktif tersisa.`,
+      `Periode belum mulai. Jatah hari pertama (${formatLongDate(firstDayDate)}) ${formatIDR(firstAllocation)}.`,
     );
+    if (state.reservedAmount > 0) {
+      noteParts.push(`Cadangan ${formatIDR(state.reservedAmount)} sudah dikurangkan.`);
+    }
   } else {
-    noteParts.push("Tidak ada hari aktif tersisa dalam periode ini.");
-  }
-  if (deficit) {
-    noteParts.push("Defisit tidak membuat angka aman negatif.");
+    if (state.reservedAmount > 0) {
+      noteParts.push(`Cadangan ${formatIDR(state.reservedAmount)} dikurangkan.`);
+    }
+    if (remainingActiveDays > 0) {
+      const carryText =
+        carryAdjustment > 0
+          ? ` + sisa dibawa ${formatIDR(carryAdjustment)}`
+          : carryAdjustment < 0
+            ? ` − sisa dibawa ${formatIDR(Math.abs(carryAdjustment))}`
+            : "";
+      noteParts.push(
+        `Jatah dasar ${formatIDR(baseAllocation)}${carryText} · ${remainingActiveDays} hari aktif tersisa.`,
+      );
+    } else {
+      noteParts.push("Tidak ada hari aktif tersisa dalam periode ini.");
+    }
+    if (deficit) {
+      noteParts.push("Defisit tidak membuat angka aman negatif.");
+    }
   }
   const noteText = noteParts.join(" ");
 
@@ -94,10 +137,10 @@ export function SafeToSpendHero({ state, canMutate, onRecordExpense, onPreview }
       <Box sx={{ display: "flex", justifyContent: "space-between", gap: 2, alignItems: "flex-start", flexWrap: "wrap" }}>
         <Box>
           <Typography variant="overline" id="hero-title" sx={{ color: heroInk }}>
-            {formatLongDate(state.referenceDate)}
+            {heroKicker}
           </Typography>
           <Typography component="p" sx={{ fontWeight: 800, fontSize: "0.95rem", mt: 0.5, color: heroInk }}>
-            Sisa aman hari ini
+            {heroLabel}
           </Typography>
         </Box>
         <NeoBadge tone={statusTone[state.status]}>
@@ -122,7 +165,7 @@ export function SafeToSpendHero({ state, canMutate, onRecordExpense, onPreview }
           fontVariantNumeric: "tabular-nums",
         }}
       >
-        {formatIDR(state.safeToSpendToday)}
+        {formatIDR(heroValue)}
       </Typography>
 
       <Box
@@ -139,7 +182,11 @@ export function SafeToSpendHero({ state, canMutate, onRecordExpense, onPreview }
       >
         {noteText}
         <Box sx={{ mt: 0.5 }}>
-          <RulebookButton tone="outline" label="Kenapa angka ini?" />
+          <RulebookButton
+            tone="outline"
+            label="Kenapa angka ini?"
+            sx={{ "&:focus-visible": { outline: `3px solid ${heroFocusColor}`, outlineOffset: "2px" } }}
+          />
         </Box>
       </Box>
 

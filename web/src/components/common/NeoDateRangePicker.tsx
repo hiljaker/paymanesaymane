@@ -81,10 +81,11 @@ export function NeoDateRangePicker({
     setHoverDate(null);
     if (isCompact) {
       window.requestAnimationFrame(() => {
-        anchorEl?.querySelector<HTMLButtonElement>("button")?.focus();
+        const triggers = anchorEl?.querySelectorAll<HTMLButtonElement>('button[aria-haspopup="dialog"]');
+        triggers?.[activeField === "end" ? 1 : 0]?.focus();
       });
     }
-  }, [anchorEl, isCompact]);
+  }, [activeField, anchorEl, isCompact]);
 
   useEffect(() => {
     if (!open || !isCompact) {
@@ -214,7 +215,7 @@ export function NeoDateRangePicker({
               tone="outline"
               size="small"
               onClick={() => applyResolvedRange(preset.range)}
-              sx={{ flexShrink: 0, whiteSpace: "nowrap" }}
+              sx={{ flexShrink: 0, whiteSpace: "nowrap", px: { xs: 1.25, sm: 1.75 } }}
             >
               {preset.label}
             </NeoButton>
@@ -224,7 +225,7 @@ export function NeoDateRangePicker({
               tone="outline"
               size="small"
               onClick={handleClear}
-              sx={{ flexShrink: 0, whiteSpace: "nowrap" }}
+              sx={{ flexShrink: 0, whiteSpace: "nowrap", px: { xs: 1.25, sm: 1.75 } }}
             >
               {clearLabel}
             </NeoButton>

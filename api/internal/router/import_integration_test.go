@@ -170,6 +170,25 @@ func TestImportFlowIntegration(t *testing.T) {
 		t.Fatalf("invalid mapping = %d %s", rec.Code, rec.Body.String())
 	}
 
+	// Buang batch yang belum dicatat: hanya pemilik, idempoten 404 setelah dibuang.
+	rec = uploadImport(t, app, owner, budgetItem.ID, "buang.csv", file)
+	if rec.Code != http.StatusCreated {
+		t.Fatalf("upload discard candidate: %d %s", rec.Code, rec.Body.String())
+	}
+	discardID := mustData[testImportUpload](t, rec).ID
+	rec = doJSON(t, app.engine, http.MethodDelete, "/api/v1/imports/"+discardID, nil, authRequest(other))
+	if rec.Code != http.StatusNotFound {
+		t.Fatalf("other discard = %d %s", rec.Code, rec.Body.String())
+	}
+	rec = doJSON(t, app.engine, http.MethodDelete, "/api/v1/imports/"+discardID, nil, authRequest(owner))
+	if rec.Code != http.StatusNoContent {
+		t.Fatalf("discard = %d %s", rec.Code, rec.Body.String())
+	}
+	rec = doJSON(t, app.engine, http.MethodDelete, "/api/v1/imports/"+discardID, nil, authRequest(owner))
+	if rec.Code != http.StatusNotFound {
+		t.Fatalf("discard again = %d %s", rec.Code, rec.Body.String())
+	}
+
 	// Commit dengan Idempotency-Key; double commit key sama tidak menggandakan.
 	commitBody := map[string]any{
 		"mapping": mandiriMapping(), "rowNumbers": []int{1, 2, 3}, "category": "Food",
@@ -205,6 +224,10 @@ func TestImportFlowIntegration(t *testing.T) {
 		t.Fatalf("state after import mismatch: %+v", state)
 	}
 
+	rec = doJSON(t, app.engine, http.MethodDelete, "/api/v1/imports/"+batchID, nil, authRequest(owner))
+	if rec.Code != http.StatusConflict || decodeErrorCode(t, rec) != "IMPORT_NOT_DISCARDABLE" {
+		t.Fatalf("discard committed = %d %s", rec.Code, rec.Body.String())
+	}
 	rec = commitWithKey(commitBody, "import-key-1")
 	if rec.Code != http.StatusOK {
 		t.Fatalf("idempotent commit: %d %s", rec.Code, rec.Body.String())

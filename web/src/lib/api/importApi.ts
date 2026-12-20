@@ -50,6 +50,10 @@ export async function commitImport(
   return response.data.data;
 }
 
+export async function discardImport(batchId: string): Promise<void> {
+  await apiClient.delete(`/api/v1/imports/${batchId}`);
+}
+
 export async function undoImport(batchId: string): Promise<ImportUndoSummary> {
   const response = await apiClient.post<Envelope<ImportUndoSummary>>(`/api/v1/imports/${batchId}/undo`);
   return response.data.data;

@@ -197,7 +197,12 @@ export function GoalsView() {
         </Box>
         <Box sx={{ display: "flex", gap: 1, flexWrap: "wrap", alignItems: "center" }}>
           <RulebookButton />
-          <NeoButton onClick={() => setForm({ open: true, goal: null })}>Tambah Target</NeoButton>
+          <NeoButton
+            tone={goalsQuery.data?.length === 0 ? "outline" : "primary"}
+            onClick={() => setForm({ open: true, goal: null })}
+          >
+            Tambah Target
+          </NeoButton>
         </Box>
       </Box>
 
@@ -265,7 +270,7 @@ export function GoalsView() {
                   <Box sx={{ display: "flex", gap: 1, flexWrap: "wrap" }}>
                     <NeoBadge tone={archived ? "gray" : "mint"}>{GOAL_STATUS_LABELS[goal.status] ?? goal.status}</NeoBadge>
                     {goal.progress.achieved ? <NeoBadge tone="yellow">Tercapai</NeoBadge> : null}
-                    {goal.progress.overdue ? <NeoBadge tone="coral">Lewat Target</NeoBadge> : null}
+                    {goal.progress.overdue ? <NeoBadge tone="coral">Lewat target</NeoBadge> : null}
                   </Box>
                 </Box>
 

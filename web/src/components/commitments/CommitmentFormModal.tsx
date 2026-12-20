@@ -132,6 +132,8 @@ export function CommitmentFormModal({
 
   const direction = watch("direction");
   const frequency = watch("frequency");
+  const intervalUnit =
+    frequency === "WEEKLY" ? "minggu" : frequency === "MONTHLY" ? "bulan" : frequency === "YEARLY" ? "tahun" : "periode";
 
   const submit = handleSubmit(async (values) => {
     setServerError(null);
@@ -292,7 +294,12 @@ export function CommitmentFormModal({
             disabled={frequency === "FIXED"}
             {...register("interval", { valueAsNumber: true })}
             error={Boolean(errors.interval)}
-            helperText={errors.interval?.message ?? (frequency === "FIXED" ? "Sekali selalu interval 1." : "Berapa kali per periode (1-120).")}
+            helperText={
+              errors.interval?.message ??
+              (frequency === "FIXED"
+                ? "Jadwal sekali tidak memakai interval."
+                : `Ulangi setiap berapa ${intervalUnit} (1-120).`)
+            }
           />
         </Box>
         <Controller

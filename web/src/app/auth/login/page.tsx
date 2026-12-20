@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import NextLink from "next/link";
 import { useRouter } from "next/navigation";
@@ -21,7 +21,7 @@ import { NeoButton } from "@/components/common/NeoButton";
 import { NeoPasswordField } from "@/components/common/NeoPasswordField";
 import { loginUser } from "@/lib/api/authApi";
 import { getErrorMessage } from "@/lib/api/client";
-import { meQueryKey } from "@/lib/hooks/useMe";
+import { meQueryKey, useMe } from "@/lib/hooks/useMe";
 import { resolveNextPath } from "@/lib/utils/authRedirect";
 
 const loginSchema = z.object({
@@ -34,6 +34,13 @@ type LoginValues = z.infer<typeof loginSchema>;
 export default function LoginPage() {
   const router = useRouter();
   const queryClient = useQueryClient();
+  const me = useMe();
+
+  useEffect(() => {
+    if (me.data) {
+      router.replace(resolveNextPath(window.location.search));
+    }
+  }, [me.data, router]);
   const [serverError, setServerError] = useState<string | null>(null);
   const {
     register,
@@ -52,6 +59,16 @@ export default function LoginPage() {
     },
     onError: (error) => setServerError(getErrorMessage(error)),
   });
+
+  if (me.data) {
+    return (
+      <AuthShell title="Kamu sudah masuk" description="Sesi aktif ditemukan. Membuka halaman berikutnya...">
+        <NeoButton component={NextLink} href="/dashboard" fullWidth>
+          Buka Beranda
+        </NeoButton>
+      </AuthShell>
+    );
+  }
 
   return (
     <AuthShell title="Masuk ke buku kasmu" description="Lanjutkan mencatat dan meninjau anggaran harian.">

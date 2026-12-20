@@ -230,6 +230,23 @@ func (h *ImportHandler) Undo(c *gin.Context) {
 	httpapi.Data(c, http.StatusOK, summary)
 }
 
+func (h *ImportHandler) Discard(c *gin.Context) {
+	userID, ok := currentUserID(c)
+	if !ok {
+		return
+	}
+	batchID, err := parseUUIDParam(c, "importId")
+	if err != nil {
+		httpapi.Error(c, err)
+		return
+	}
+	if err := h.imports.Discard(c.Request.Context(), userID, batchID); err != nil {
+		httpapi.Error(c, err)
+		return
+	}
+	c.Status(http.StatusNoContent)
+}
+
 func (h *ImportHandler) List(c *gin.Context) {
 	userID, ok := currentUserID(c)
 	if !ok {

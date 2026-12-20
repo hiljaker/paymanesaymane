@@ -23,6 +23,7 @@ import { listBudgets } from "@/lib/api/budgetApi";
 import { getErrorMessage } from "@/lib/api/client";
 import {
   commitImport,
+  discardImport,
   listAllImportBatches,
   previewImport,
   undoImport,
@@ -130,13 +131,14 @@ export function ImportWizardView() {
   const [mapping, setMapping] = useState<ImportMapping | null>(null);
   const [preview, setPreview] = useState<ImportPreviewResponse | null>(null);
   const [selectedRows, setSelectedRows] = useState<Set<number>>(new Set());
-  const [category, setCategory] = useState("Food");
+  const [category, setCategory] = useState("");
   const [commitKey, setCommitKey] = useState("");
   const [summary, setSummary] = useState<ImportCommitSummary | null>(null);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [undoBatch, setUndoBatch] = useState<ImportBatch | null>(null);
+  const [discardBatch, setDiscardBatch] = useState<ImportBatch | null>(null);
   const [dragActive, setDragActive] = useState(false);
   const [liveMessage, setLiveMessage] = useState("");
 
@@ -175,6 +177,7 @@ export function ImportWizardView() {
     setMapping(null);
     setPreview(null);
     setSelectedRows(new Set());
+    setCategory("");
     setCommitKey("");
     setSummary(null);
     setError(null);
@@ -275,6 +278,10 @@ export function ImportWizardView() {
       setError("Pilih minimal satu baris valid untuk dicatat.");
       return;
     }
+    if (!category) {
+      setError("Pilih kategori baris terpilih terlebih dahulu.");
+      return;
+    }
     setPending(true);
     setError(null);
     try {
@@ -301,10 +308,30 @@ export function ImportWizardView() {
       const result = await undoImport(undoBatch.id);
       setLiveMessage(`Impor ${undoBatch.filename} dibatalkan: ${result.deletedCount} pengeluaran dihapus.`);
       await invalidateAfterImport();
+      resetWizard();
       setUndoBatch(null);
     } catch (caught) {
       setActionError(getErrorMessage(caught));
       setUndoBatch(null);
+    } finally {
+      setPending(false);
+    }
+  };
+
+  const handleDiscard = async () => {
+    if (!discardBatch || pending) {
+      return;
+    }
+    setPending(true);
+    setActionError(null);
+    try {
+      await discardImport(discardBatch.id);
+      setLiveMessage(`Impor ${discardBatch.filename} dibuang dari riwayat.`);
+      await invalidateAfterImport();
+      setDiscardBatch(null);
+    } catch (caught) {
+      setActionError(getErrorMessage(caught));
+      setDiscardBatch(null);
     } finally {
       setPending(false);
     }
@@ -382,6 +409,9 @@ export function ImportWizardView() {
             disimpan permanen dan PDF tidak didukung. Butuh contoh? Unduh template di langkah unggah.
           </Typography>
         </Box>
+        <NeoButton component={NextLink} href="/dashboard" tone="outline" size="small" sx={{ display: { md: "none" } }}>
+          Kembali ke Beranda
+        </NeoButton>
       </Box>
 
       {actionError ? (
@@ -444,12 +474,6 @@ export function ImportWizardView() {
               Gagal memuat anggaran: {getErrorMessage(budgetsQuery.error)}
             </Alert>
           ) : null}
-          {!budgetsQuery.isLoading && budgets.length === 0 ? (
-            <Alert severity="info">
-              Belum ada anggaran.{" "}
-              <NextLink href="/dashboard">Buat anggaran dulu di Beranda</NextLink>.
-            </Alert>
-          ) : null}
         </Box>
       </NeoCard>
 
@@ -464,6 +488,30 @@ export function ImportWizardView() {
           <Typography component="h2" variant="h4" sx={{ mb: 1.5 }}>
             Unggah file mutasi
           </Typography>
+          {budgetsQuery.isLoading ? (
+            <Skeleton variant="rounded" height={180} />
+          ) : budgets.length === 0 ? (
+            <Box
+              sx={{
+                border: "2px dashed",
+                borderColor: "text.primary",
+                borderRadius: "12px",
+                p: { xs: 2.5, sm: 3 },
+                textAlign: "center",
+              }}
+            >
+              <Typography variant="body1" sx={{ fontWeight: 800 }}>
+                Belum ada anggaran untuk tujuan impor.
+              </Typography>
+              <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5, mb: 2 }}>
+                Buat anggaran dulu, lalu kembali ke sini untuk mengunggah mutasi.
+              </Typography>
+              <NeoButton component={NextLink} href="/dashboard">
+                Buat Anggaran di Beranda
+              </NeoButton>
+            </Box>
+          ) : (
+          <>
           <Box
             onDragOver={(event) => {
               event.preventDefault();
@@ -539,6 +587,8 @@ export function ImportWizardView() {
               {pending ? "Mengunggah..." : "Unggah dan Lanjut Petakan"}
             </NeoButton>
           </Box>
+          </>
+          )}
         </NeoCard>
       ) : null}
 
@@ -713,7 +763,12 @@ export function ImportWizardView() {
               value={category}
               onChange={(event) => setCategory(event.target.value)}
               sx={{ minWidth: { xs: "100%", sm: 280 } }}
+              slotProps={{ select: { displayEmpty: true } }}
+              helperText={!category ? "Pilih kategori sebelum mencatat baris terpilih." : undefined}
             >
+              <MenuItem value="" disabled>
+                Pilih kategori
+              </MenuItem>
               {EXPENSE_CATEGORIES.map((item) => (
                 <MenuItem key={item} value={item}>{categoryLabel(item)}</MenuItem>
               ))}
@@ -891,7 +946,7 @@ export function ImportWizardView() {
             >
               Kembali ke Pemetaan
             </NeoButton>
-            <NeoButton onClick={() => void handleCommit()} disabled={pending || selectedRows.size === 0}>
+            <NeoButton onClick={() => void handleCommit()} disabled={pending || selectedRows.size === 0 || !category}>
               {pending ? "Mencatat..." : `Catat ${selectedRows.size} Baris Terpilih`}
             </NeoButton>
           </Box>
@@ -904,8 +959,8 @@ export function ImportWizardView() {
             Impor selesai
           </Typography>
           <Typography variant="body1" sx={{ color: "#000000" }}>
-            {summary.createdCount} pengeluaran dibuat, {summary.skippedCount} baris terpilih dilewati. Total baris
-            terpilih: {summary.totalSelected}.
+            {summary.createdCount} pengeluaran dibuat dari {summary.totalSelected} baris terpilih; {summary.skippedCount}{" "}
+            baris dilewati.
           </Typography>
           <Box sx={{ display: "flex", gap: 1.5, flexWrap: "wrap" }}>
             <NeoButton
@@ -1002,6 +1057,16 @@ export function ImportWizardView() {
                   >
                     Batalkan Impor
                   </NeoButton>
+                ) : batch.status === "uploaded" || batch.status === "previewed" ? (
+                  <NeoButton
+                    size="small"
+                    tone="outline"
+                    onClick={() => setDiscardBatch(batch)}
+                    disabled={pending}
+                    aria-label={`Hapus impor ${batch.filename} dari riwayat`}
+                  >
+                    Hapus
+                  </NeoButton>
                 ) : null}
               </Box>
             ))}
@@ -1021,6 +1086,19 @@ export function ImportWizardView() {
         isLoading={pending}
         onCancel={() => setUndoBatch(null)}
         onConfirm={() => void handleUndo()}
+      />
+      <NeoConfirmModal
+        open={Boolean(discardBatch)}
+        title="Hapus impor yang belum dicatat?"
+        message={
+          discardBatch
+            ? `Impor "${discardBatch.filename}" yang belum dicatat akan dihapus dari riwayat. Pengeluaran tidak berubah.`
+            : ""
+        }
+        confirmLabel="Hapus Impor"
+        isLoading={pending}
+        onCancel={() => setDiscardBatch(null)}
+        onConfirm={() => void handleDiscard()}
       />
     </Box>
   );
