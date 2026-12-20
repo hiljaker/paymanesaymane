@@ -12,6 +12,12 @@ import (
 	"time"
 
 	"github.com/gin-gonic/gin"
+
+	"github.com/hiljaker/paymanesaymane/api/internal/config"
+	"github.com/hiljaker/paymanesaymane/api/internal/platform/database"
+	"github.com/hiljaker/paymanesaymane/api/internal/platform/mailer"
+	"github.com/hiljaker/paymanesaymane/api/internal/repository"
+	"github.com/hiljaker/paymanesaymane/api/internal/router"
 )
 
 func main() {
@@ -22,31 +28,57 @@ func main() {
 }
 
 func run() error {
-	port := os.Getenv("PORT")
-	if port == "" {
-		port = "8080"
+	cfg, err := config.Load()
+	if err != nil {
+		return fmt.Errorf("load config: %w", err)
 	}
-	if os.Getenv("ENV") == "production" {
+	logger := slog.New(slog.NewJSONHandler(os.Stdout, &slog.HandlerOptions{Level: cfg.LogLevel}))
+	slog.SetDefault(logger)
+
+	if cfg.AutoMigrate {
+		if err := database.MigrateUp(cfg.MigrationsDatabaseURL); err != nil {
+			return fmt.Errorf("migrasi startup: %w", err)
+		}
+	}
+
+	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
+	defer stop()
+
+	pool, err := database.Open(ctx, cfg.DatabaseURL, cfg.DBMaxConns)
+	if err != nil {
+		return fmt.Errorf("open database: %w", err)
+	}
+	defer pool.Close()
+
+	store := repository.NewStore(pool)
+	var notifier mailer.Sender
+	if cfg.ResendAPIKey != "" {
+		notifier = mailer.NewResend(cfg.ResendAPIKey, cfg.EmailFrom)
+	}
+	if cfg.IsProduction() {
 		gin.SetMode(gin.ReleaseMode)
+	} else {
+		gin.SetMode(gin.TestMode)
+	}
+	engine, err := router.New(cfg, store, notifier, logger)
+	if err != nil {
+		return fmt.Errorf("build router: %w", err)
 	}
 
 	server := &http.Server{
-		Addr:              ":" + port,
-		Handler:           newRouter(),
+		Addr:              ":" + cfg.Port,
+		Handler:           engine,
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       15 * time.Second,
-		WriteTimeout:      15 * time.Second,
+		WriteTimeout:      30 * time.Second,
 		IdleTimeout:       60 * time.Second,
 	}
 
 	errCh := make(chan error, 1)
 	go func() {
-		slog.Info("api listening", "port", port)
+		logger.Info("api listening", "port", cfg.Port, "env", cfg.Env)
 		errCh <- server.ListenAndServe()
 	}()
-
-	sigCh := make(chan os.Signal, 1)
-	signal.Notify(sigCh, syscall.SIGINT, syscall.SIGTERM)
 
 	select {
 	case err := <-errCh:
@@ -54,26 +86,14 @@ func run() error {
 			return nil
 		}
 		return fmt.Errorf("listen: %w", err)
-	case sig := <-sigCh:
-		slog.Info("shutting down", "signal", sig.String())
+	case <-ctx.Done():
+		logger.Info("shutting down")
 	}
 
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	shutdownCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
-	if err := server.Shutdown(ctx); err != nil {
+	if err := server.Shutdown(shutdownCtx); err != nil {
 		return fmt.Errorf("shutdown: %w", err)
 	}
 	return nil
-}
-
-func newRouter() http.Handler {
-	router := gin.New()
-	router.Use(gin.Recovery())
-	router.GET("/healthz", func(c *gin.Context) {
-		c.JSON(http.StatusOK, gin.H{
-			"status":  "ok",
-			"service": "paymanesaymane-api",
-		})
-	})
-	return router
 }

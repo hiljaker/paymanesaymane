@@ -61,14 +61,11 @@ jobs:
         working-directory: web
     steps:
       - uses: actions/checkout@v7
-      - uses: pnpm/action-setup@v4
-        with:
-          version: 10.14.0
       - uses: actions/setup-node@v7
         with:
           node-version: 24
-          cache: pnpm
-          cache-dependency-path: web/pnpm-lock.yaml
+      - name: Install pnpm
+        run: npm install --global pnpm@10.14.0
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
       - name: Lint
@@ -79,6 +76,29 @@ jobs:
         run: pnpm test
       - name: Build
         run: pnpm build
+
+  sqlc:
+    name: SQLC
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: api/go.mod
+          cache-dependency-path: api/go.sum
+      - name: Install sqlc
+        run: go install github.com/sqlc-dev/sqlc/cmd/sqlc@v1.31.1
+      - name: Generate queries
+        working-directory: api
+        run: "$(go env GOPATH)/bin/sqlc generate"
+      - name: Check generated code is committed
+        run: |
+          if [ -n "$(git status --porcelain)" ]; then
+            git status --short
+            git diff
+            exit 1
+          fi
 
   security:
     name: Security
@@ -94,7 +114,7 @@ jobs:
         run: go run github.com/zricethezav/gitleaks/v8@v8.30.1 detect --source . --no-git --redact --config .gitleaks.toml -v
       - name: gosec
         working-directory: api
-        run: go run github.com/securego/gosec/v2/cmd/gosec@v2.29.0 -quiet ./...
+        run: go run github.com/securego/gosec/v2/cmd/gosec@v2.29.0 -quiet -exclude-dir=internal/repository/sqlcgen ./...
       - name: govulncheck
         working-directory: api
         run: go run golang.org/x/vuln/cmd/govulncheck@v1.11.0 ./...

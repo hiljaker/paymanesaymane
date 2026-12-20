@@ -11,9 +11,10 @@ PNPM ?= pnpm
 TEST_DATABASE_URL ?= postgres://paymanesaymane:paymanesaymane@localhost:5432/paymanesaymane_test?sslmode=disable
 
 .PHONY: help hooks db-up db-down db-reset test-db-create api-run api-build api-fmt \
-	api-fmt-check api-vet api-lint api-test api-cover api-test-integration \
+	api-fmt-check api-vet api-lint api-test api-cover api-test-integration api-sqlc \
+	migrate-up migrate-down migrate-status \
 	web-install web-lint web-typecheck web-test web-build web-verify \
-	openapi-lint verify ci security test-integration
+	openapi-lint verify ci security test-integration seed test-e2e
 
 help: ## Tampilkan daftar target
 	@awk 'BEGIN {FS = ":.*## ";} /^[a-zA-Z0-9_-]+:.*## / {printf "  \033[36m%-24s\033[0m %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -40,8 +41,8 @@ test-db-create: db-up ## Buat database test (idempoten)
 		|| $(DOCKER) compose exec -T db createdb -U paymanesaymane paymanesaymane_test
 	@echo "Database test siap: paymanesaymane_test"
 
-api-run: ## Jalankan API lokal
-	cd $(API_DIR) && go run ./cmd/api
+api-run: ## Jalankan API lokal (memuat .env bila ada)
+	@set -a; if [ -f .env ]; then . ./.env; fi; set +a; cd $(API_DIR) && go run ./cmd/api
 
 api-build: ## Kompilasi semua package Go (tanpa artefak di repo)
 	cd $(API_DIR) && go build -o /dev/null ./cmd/api && go build ./...
@@ -67,7 +68,19 @@ api-cover: ## Coverage Go
 	@cd $(API_DIR) && go tool cover -func=coverage.out | tail -1
 
 api-test-integration: ## Integration test Go (butuh TEST_DATABASE_URL)
-	cd $(API_DIR) && TEST_DATABASE_URL="$(TEST_DATABASE_URL)" go test -race -tags=integration ./...
+	cd $(API_DIR) && TEST_DATABASE_URL="$(TEST_DATABASE_URL)" go test -race -tags=integration -p 1 ./...
+
+api-sqlc: ## Generate query sqlc
+	cd $(API_DIR) && sqlc generate
+
+migrate-up: ## Terapkan semua migration (memuat .env)
+	@set -a; if [ -f .env ]; then . ./.env; fi; set +a; cd $(API_DIR) && go run ./cmd/migrate up
+
+migrate-down: ## Rollback satu migration
+	@set -a; if [ -f .env ]; then . ./.env; fi; set +a; cd $(API_DIR) && go run ./cmd/migrate down 1
+
+migrate-status: ## Tampilkan status migration
+	@set -a; if [ -f .env ]; then . ./.env; fi; set +a; cd $(API_DIR) && go run ./cmd/migrate status
 
 web-install: ## Install dependency web sesuai lockfile
 	cd $(WEB_DIR) && $(PNPM) install --frozen-lockfile
@@ -86,9 +99,10 @@ web-build: ## Build produksi Next.js
 
 web-verify: web-lint web-typecheck web-test web-build ## Semua pemeriksaan web
 
-openapi-lint: ## Lint kontrak OpenAPI
+openapi-lint: ## Lint kontrak OpenAPI + cek coverage route
 	@if [ ! -f $(API_DIR)/openapi.yaml ]; then echo "api/openapi.yaml belum ada"; exit 1; fi
 	cd $(API_DIR) && npx --yes @redocly/cli@2.91.0 lint openapi.yaml
+	node scripts/check-openapi-coverage.mjs
 
 verify: api-fmt-check api-vet api-lint api-test api-build web-verify ## Verifikasi lengkap lokal
 
@@ -96,7 +110,13 @@ ci: verify ## Gate CI lokal (sama dengan workflow)
 
 security: ## Secret scan, SAST, dan vulnerability scan
 	gitleaks detect --source . --no-git --redact --config .gitleaks.toml -v
-	cd $(API_DIR) && gosec -quiet ./...
+	cd $(API_DIR) && gosec -quiet -exclude-dir=internal/repository/sqlcgen ./...
 	cd $(API_DIR) && govulncheck ./...
 
 test-integration: test-db-create api-test-integration ## Integration test lengkap dengan DB test
+
+seed: ## Isi data demo sintetis (idempoten; memuat .env)
+	@set -a; if [ -f .env ]; then . ./.env; fi; set +a; cd $(API_DIR) && go run ./cmd/seed
+
+test-e2e: db-up ## E2E API terhadap server hidup (butuh PostgreSQL lokal)
+	./scripts/e2e-api.sh
