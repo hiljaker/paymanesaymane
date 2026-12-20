@@ -43,8 +43,8 @@ test-db-create: db-up ## Buat database test (idempoten)
 api-run: ## Jalankan API lokal
 	cd $(API_DIR) && go run ./cmd/api
 
-api-build: ## Build semua package Go
-	cd $(API_DIR) && go build ./...
+api-build: ## Kompilasi semua package Go (tanpa artefak di repo)
+	cd $(API_DIR) && go build -o /dev/null ./cmd/api && go build ./...
 
 api-fmt: ## Rapikan format Go
 	cd $(API_DIR) && gofmt -w .

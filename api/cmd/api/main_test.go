@@ -13,7 +13,7 @@ func TestHealthz(t *testing.T) {
 	t.Parallel()
 	gin.SetMode(gin.TestMode)
 
-	req := httptest.NewRequest(http.MethodGet, "/healthz", nil)
+	req := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/healthz", nil)
 	rec := httptest.NewRecorder()
 	newRouter().ServeHTTP(rec, req)
 
@@ -34,7 +34,7 @@ func TestNewRouterRejectsUnknownRoute(t *testing.T) {
 	t.Parallel()
 	gin.SetMode(gin.TestMode)
 
-	req := httptest.NewRequest(http.MethodGet, "/does-not-exist", nil)
+	req := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/does-not-exist", nil)
 	rec := httptest.NewRecorder()
 	newRouter().ServeHTTP(rec, req)
 
