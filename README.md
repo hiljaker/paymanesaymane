@@ -1,49 +1,72 @@
 # PayManeSayMane
 
-Aplikasi web budgeting adaptif: satu angka yang jujur untuk dibelanjakan hari ini,
-dihitung ulang dari fakta setiap kali pengeluaran, komitmen, atau setoran berubah.
+Aplikasi web budgeting adaptif: satu angka jujur untuk dibelanjakan hari ini, dihitung ulang deterministik dari anggaran, komitmen berulang, goals, dan pengeluaran aktual.
 
 > Database menyimpan fakta. Budget Engine murni menghitung konsekuensinya.
 
-Status: **Sprint 1 (M0–M1) sedang berjalan** — spesifikasi, scaffold, dan Budget Engine.
-Dokumentasi lengkap akan diisi di `docs/` mengikuti milestone.
+## Fitur
+
+- Auth email + kata sandi (session cookie HttpOnly), reset password via Resend opsional.
+- Budget dengan Carry Forward/Rebalance, hari aktif, timeline, hero safe-to-spend, quick-add + dampak before/after.
+- Tutup Buku harian, ritme mingguan, rapor mingguan, stiker milestone.
+- Komitmen berulang/tagihan & pemasukan terencana, goals/sinking funds + setoran, pratinjau "Boleh Belanja?" + pace indicator.
+- Impor mutasi CSV/XLSX dengan mapping, preview, dedupe fingerprint, commit idempoten, dan undo batch.
+- PWA installable + antrean mutasi offline IndexedDB, Web Push + preferensi notifikasi/quiet hours + worker reminder.
+- Tema terang/gelap The Sticker Ledger, aksesibilitas WCAG 2.1 AA, ekspor CSV/JSON dan hapus akun.
 
 ## Struktur
 
 ```text
-api/    Go API (Gin + pgx/sqlc + PostgreSQL)
-web/    Next.js App Router + TypeScript
-docs/   Spesifikasi produk, domain, arsitektur, dan bukti
+api/        Go 1.27 modular monolith (Gin, pgx/v5, sqlc, PostgreSQL 16, migrations, worker, seed)
+web/        Next.js 16 App Router + TypeScript strict + MUI 9 + TanStack Query + PWA
+docs/       Spesifikasi produk/domain, arsitektur, laporan, ADR, screenshot
+scripts/    E2E API, load test, E2E browser
+observability/  Konfigurasi Prometheus
 ```
 
 ## Prasyarat
 
-- Go 1.27+
-- Node.js 24+ dan pnpm 10+
-- Docker + Docker Compose (PostgreSQL lokal)
-- Tool Go di `$(go env GOPATH)/bin`: `sqlc`, `golang-migrate`, `golangci-lint`, `gitleaks`, `gosec`, `govulncheck`
+- Go 1.27+, Node.js 24+, pnpm 10+, Docker + Docker Compose
+- Tool Go di `$(go env GOPATH)/bin`: `sqlc`, `golangci-lint`, `gitleaks`, `gosec`, `govulncheck`
 
 ## Quick start
 
 ```bash
-cp .env.example .env
+cp .env.example .env       # isi SESSION_SECRET; opsional VAPID/RESEND
 make hooks
-make db-up
-make api-run      # http://localhost:8080/healthz
+make db-up                 # PostgreSQL 16 lokal
+make migrate-up
+make seed                  # demo@paymanesaymane.test / pmsm-demo-12345
+make api-run               # http://localhost:8080
 make web-install
-cd web && pnpm dev  # http://localhost:3000
+cd web && pnpm dev         # http://localhost:3000
 ```
 
-## Perintah
+Jika port Postgres 5432 terpakai, set `POSTGRES_PORT=5433` dan sesuaikan URL di `.env`.
+
+## Perintah utama
 
 ```bash
 make help
-make verify        # format, vet, lint, test -race, build API + web
-make test-integration
-make security
-make openapi-lint
+make verify                # format, vet, lint, test -race, build API + web
+make test-integration      # integration Go dengan PostgreSQL test
+make test-e2e              # E2E API live (4 skenario)
+make test-load             # load test API (butuh server hidup)
+make test-browser          # Playwright E2E + axe (butuh web/API hidup)
+make security              # gitleaks + gosec + govulncheck
+make openapi-lint          # validasi OpenAPI + coverage 54/54
+make obs-up                # opsional: API + Prometheus via compose profile
 ```
 
 ## Dokumentasi
 
-- [docs/](docs/) — indeks dokumen (sedang disusun)
+Mulai dari [docs/README.md](docs/README.md). Dokumen kunci:
+
+- [Arsitektur](docs/11-architecture.md) · [Data model](docs/12-data-model.md) · [API](docs/13-api.md)
+- [Strategi tes](docs/14-test-strategy.md) · [Acceptance](docs/15-acceptance.md) · [Runbook](docs/16-runbook.md)
+- [Case study](docs/17-case-study.md) · [Laporan performa](docs/performance-report.md) · [Security review](docs/security-review.md)
+- [Visual QA & screenshot](docs/visual-qa.md) · [Checklist aksesibilitas](docs/accessibility-checklist.md)
+
+## Status
+
+Sprint 1–7 selesai di `main`; deploy publik (Neon + Render + Vercel) menunggu kredensial akun pengguna (lihat runbook).
