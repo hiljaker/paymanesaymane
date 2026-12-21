@@ -26,9 +26,12 @@ const FILTER_RANGE_PRESETS: readonly DateRangePreset[] = [
   { label: "Bulan ini", resolve: (today) => ({ start: monthStart(today), end: monthEnd(today) }) },
 ];
 
+type ExpensePeriodState = "active" | "not-started" | "read-only";
+
 interface ExpenseListProps {
   expenses: Expense[];
   canMutate: boolean;
+  periodState?: ExpensePeriodState;
   periodStartDate?: string;
   periodEndDate?: string;
   onEdit: (expense: Expense) => void;
@@ -38,6 +41,7 @@ interface ExpenseListProps {
 export function ExpenseList({
   expenses,
   canMutate,
+  periodState = "active",
   periodStartDate,
   periodEndDate,
   onEdit,
@@ -86,6 +90,12 @@ export function ExpenseList({
 
   const visible = filtered.slice(0, visibleLimit);
   const remaining = Math.max(0, filtered.length - visible.length);
+  const emptyCopy =
+    periodState === "read-only"
+      ? "Tidak ada pengeluaran pada periode ini. Ringkasan bersifat baca saja."
+      : periodState === "not-started" && periodStartDate
+        ? `Belum ada pengeluaran. Pengeluaran pertama bisa dicatat untuk tanggal ${formatCompactDate(periodStartDate)}.`
+        : "Belum ada pengeluaran tercatat di anggaran ini. Catat yang pertama untuk melihat dampaknya ke jatah hari ini.";
 
   const resetFilters = () => {
     setQuery("");
@@ -223,8 +233,7 @@ export function ExpenseList({
           }}
         >
           <Typography variant="body2" color="text.secondary">
-            Belum ada pengeluaran tercatat di anggaran ini. Catat yang pertama untuk melihat dampaknya ke jatah
-            hari ini.
+            {emptyCopy}
           </Typography>
         </Box>
       ) : filtered.length === 0 ? (

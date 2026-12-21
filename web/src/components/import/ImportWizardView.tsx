@@ -36,6 +36,7 @@ import {
 from "@/lib/api/importApi";
 import { useIsClient } from "@/lib/hooks/useIsClient";
 import { isUnauthorizedError, useMe } from "@/lib/hooks/useMe";
+import { isBudgetOpenForUse, pickOpenBudget } from "@/lib/utils/budget";
 import {
   addDays,
   downloadBlob,
@@ -183,12 +184,16 @@ export function ImportWizardView() {
   const ready = Boolean(me.data && today);
   const budgetsQuery = useQuery({ queryKey: ["budgets"], queryFn: listBudgets, enabled: ready });
   const budgets = budgetsQuery.data ?? [];
-  const activeBudget: Budget | null = budgets.find((budget) => budget.id === selectedBudgetId) ?? budgets[0] ?? null;
+  const todayDate = today ?? todayLocalDate();
+  const selectableBudgets = budgets.filter((budget) => isBudgetOpenForUse(budget, todayDate));
+  const activeBudget: Budget | null = pickOpenBudget(budgets, todayDate, {
+    preferredId: selectedBudgetId,
+  });
   const activeBudgetId = activeBudget?.id ?? null;
   const historyQuery = useQuery({
     queryKey: ["imports", activeBudgetId],
     queryFn: () => listAllImportBatches(activeBudgetId ?? undefined),
-    enabled: ready,
+    enabled: ready && activeBudgetId !== null,
   });
 
   const invalidateAfterImport = async () => {
@@ -534,15 +539,14 @@ export function ImportWizardView() {
               disabled={budgetsQuery.isLoading || pending}
               slotProps={{ select: { displayEmpty: true }, inputLabel: { shrink: true } }}
             >
-              {budgets.length === 0 ? (
+              {selectableBudgets.length === 0 ? (
                 <MenuItem value="" disabled>
-                  Belum ada anggaran
+                  Belum ada anggaran aktif
                 </MenuItem>
               ) : null}
-              {budgets.map((budget) => (
+              {selectableBudgets.map((budget) => (
                 <MenuItem key={budget.id} value={budget.id}>
                   {budget.name}
-                  {budget.closedAt ? " (ditutup)" : ""}
                 </MenuItem>
               ))}
             </TextField>
@@ -554,6 +558,8 @@ export function ImportWizardView() {
                 gap: 1,
                 flexWrap: "wrap",
                 minHeight: 44,
+                minWidth: 0,
+                maxWidth: "100%",
                 px: 1.5,
                 py: 0.75,
                 border: "2px solid",
@@ -562,15 +568,17 @@ export function ImportWizardView() {
                 backgroundColor: "background.default",
               }}
             >
-              <Typography variant="body2" sx={{ fontWeight: 800 }}>
+              <Typography
+                variant="body2"
+                sx={{ fontWeight: 800, minWidth: 0, maxWidth: "100%", overflowWrap: "anywhere" }}
+              >
                 Tujuan: {activeBudget.name}
-                {activeBudget.closedAt ? " (ditutup)" : ""}
               </Typography>
               <NeoButton
                 tone="outline"
                 size="small"
                 onClick={() => requestResetWizard("budget")}
-                sx={{ ml: "auto" }}
+                sx={{ ml: "auto", flexShrink: 0 }}
               >
                 Ganti anggaran
               </NeoButton>
@@ -612,7 +620,7 @@ export function ImportWizardView() {
           </Typography>
           {budgetsQuery.isLoading ? (
             <Skeleton variant="rounded" height={180} />
-          ) : budgets.length === 0 ? (
+          ) : selectableBudgets.length === 0 ? (
             <Box
               sx={{
                 border: "2px dashed",
@@ -623,10 +631,14 @@ export function ImportWizardView() {
               }}
             >
               <Typography variant="body1" sx={{ fontWeight: 800 }}>
-                Belum ada anggaran untuk tujuan impor.
+                {budgets.length === 0
+                  ? "Belum ada anggaran untuk tujuan impor."
+                  : "Belum ada anggaran aktif untuk tujuan impor."}
               </Typography>
               <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5, mb: 2 }}>
-                Buat anggaran dulu, lalu kembali ke sini untuk mengunggah mutasi.
+                {budgets.length === 0
+                  ? "Buat anggaran dulu, lalu kembali ke sini untuk mengunggah mutasi."
+                  : "Semua anggaran sudah ditutup atau berakhir. Buat anggaran aktif dulu, lalu kembali ke sini untuk mengunggah mutasi."}
               </Typography>
               <NeoButton component={NextLink} href="/dashboard">
                 Buat Anggaran di Beranda

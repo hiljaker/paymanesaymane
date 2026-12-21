@@ -52,7 +52,8 @@ export function SafeToSpendHero({
   const tileBackground = isDark ? tokens.colors.surface.dark : "#FFFFFF";
   const tileInk = isDark ? theme.palette.text.primary : ON_COLOR_INK;
   const tileBorder = isDark ? "#FFFFFF" : "#000000";
-  const deficit = state.deficit > 0 || state.remainingBudget < 0;
+  const deficitAmount = state.deficit > 0 ? state.deficit : Math.max(0, -state.remainingBudget);
+  const deficit = deficitAmount > 0;
   const remainingActiveDays = state.timeline.filter(
     (day) => day.isEligible && day.date >= state.referenceDate,
   ).length;
@@ -65,7 +66,7 @@ export function SafeToSpendHero({
         { label: "Total terpakai", display: formatIDR(state.totalSpent), danger: false },
         {
           label: deficit ? "Defisit" : "Sisa anggaran",
-          display: formatIDR(deficit ? state.deficit : state.remainingBudget),
+          display: formatIDR(deficit ? deficitAmount : state.remainingBudget),
           danger: deficit,
         },
       ]
@@ -82,16 +83,22 @@ export function SafeToSpendHero({
         },
         {
           label: deficit ? "Defisit" : "Sisa anggaran",
-          display: formatIDR(deficit ? state.deficit : state.remainingBudget),
+          display: formatIDR(deficit ? deficitAmount : state.remainingBudget),
           danger: deficit,
         },
       ];
   const heroValue = isNotStarted
     ? firstAllocation
     : isCompleted
-      ? (deficit ? state.deficit : state.remainingBudget)
+      ? (deficit ? deficitAmount : state.remainingBudget)
       : state.safeToSpendToday;
-  const heroLabel = isNotStarted ? "Jatah hari pertama" : isCompleted ? "Sisa anggaran" : "Sisa aman hari ini";
+  const heroLabel = isNotStarted
+    ? "Jatah hari pertama"
+    : isCompleted
+      ? deficit
+        ? "Defisit"
+        : "Sisa anggaran"
+      : "Sisa aman hari ini";
   const firstTimelineDate = state.timeline[0]?.date;
   const lastTimelineDate = state.timeline[state.timeline.length - 1]?.date;
   const completionRange =

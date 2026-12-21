@@ -166,7 +166,7 @@ export function NeoDatePicker({
       />
       <Box sx={{ display: "flex", justifyContent: { xs: "center", sm: "flex-end" }, mt: { xs: 0.5, sm: 1.5 }, px: { xs: 0.75, sm: 0 } }}>
         <Typography variant="body2" color="text.secondary" sx={{ fontWeight: 700, fontSize: "0.78rem" }}>
-          Ketuk atau gunakan keyboard untuk memilih tanggal.
+          {isCompact ? "Ketuk tanggal atau gunakan keyboard." : "Pilih tanggal dengan klik atau keyboard."}
         </Typography>
       </Box>
     </>

@@ -11,7 +11,6 @@ import { ON_COLOR_INK, tokens } from "@/theme/tokens";
 interface RitmeStripProps {
   week: Week;
   referenceDate: string;
-  completed?: boolean;
 }
 
 interface DayVisual {
@@ -61,7 +60,7 @@ function dayState(day: DayState, referenceDate: string, isDark: boolean, ink: st
   };
 }
 
-export function RitmeStrip({ week, referenceDate, completed = false }: RitmeStripProps) {
+export function RitmeStrip({ week, referenceDate }: RitmeStripProps) {
   const theme = useTheme();
   const isDark = theme.palette.mode === "dark";
   const ink = isDark ? theme.palette.text.primary : ON_COLOR_INK;
@@ -178,13 +177,9 @@ export function RitmeStrip({ week, referenceDate, completed = false }: RitmeStri
       </Box>
 
       <Typography variant="body2" color="text.secondary">
-        {completed
-          ? week.achieved
-            ? "Periode ditutup dengan target tinjauan tercapai."
-            : `Periode ditutup dengan ${week.closedCount}/${week.targetDays} hari ditinjau.`
-          : week.achieved
-            ? "Minggu ini rapi. Target tinjauan tercapai."
-            : `${remaining} hari lagi untuk mencapai target minggu rapi.`}
+        {week.achieved
+          ? "Minggu ini rapi. Target tinjauan tercapai."
+          : `${remaining} hari lagi untuk mencapai target minggu rapi.`}
       </Typography>
       <Typography variant="caption" color="text.secondary" component="p" sx={{ mt: "auto" }}>
         Tutup = sudah ditinjau · Ada = ada pengeluaran · Lewat = terlewat · Libur = bukan hari aktif · Hari = hari ini · Nanti = akan datang

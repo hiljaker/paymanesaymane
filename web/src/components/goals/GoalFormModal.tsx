@@ -18,6 +18,7 @@ import { NeoDatePicker } from "@/components/common/NeoDatePicker";
 import { NeoModal } from "@/components/common/NeoModal";
 import { DiscardChangesConfirm } from "@/components/common/DiscardChangesConfirm";
 import { getErrorMessage } from "@/lib/api/client";
+import { budgetOptionLabel, isBudgetOpenForUse } from "@/lib/utils/budget";
 import { addDays, todayLocalDate } from "@/lib/utils/format";
 import type { Budget, Goal, GoalCreateInput } from "@/types/api";
 
@@ -46,6 +47,13 @@ export function GoalFormModal({ open, goal, budgets, onClose, onSubmit }: GoalFo
   const [serverError, setServerError] = useState<string | null>(null);
   const [confirmDiscard, setConfirmDiscard] = useState(false);
   const isEdit = Boolean(goal);
+  const todayDate = todayLocalDate();
+  const selectableBudgets = budgets.filter((budget) => isBudgetOpenForUse(budget, todayDate));
+  const currentBudget = goal?.budgetId ? budgets.find((budget) => budget.id === goal.budgetId) ?? null : null;
+  const budgetOptions =
+    currentBudget && !selectableBudgets.some((budget) => budget.id === currentBudget.id)
+      ? [currentBudget, ...selectableBudgets]
+      : selectableBudgets;
   const {
     control,
     register,
@@ -164,7 +172,7 @@ export function GoalFormModal({ open, goal, budgets, onClose, onSubmit }: GoalFo
             />
           )}
         />
-        <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr" }, gap: 2 }}>
+        <Box sx={{ display: "grid", gap: 2 }}>
           <Controller
             control={control}
             name="targetDate"
@@ -214,9 +222,13 @@ export function GoalFormModal({ open, goal, budgets, onClose, onSubmit }: GoalFo
               }
             >
               <MenuItem value="">Tanpa anggaran</MenuItem>
-              {budgets.map((budget) => (
-                <MenuItem key={budget.id} value={budget.id}>
-                  {budget.name}
+              {budgetOptions.map((budget) => (
+                <MenuItem
+                  key={budget.id}
+                  value={budget.id}
+                  disabled={!isBudgetOpenForUse(budget, todayDate)}
+                >
+                  {budgetOptionLabel(budget, todayDate)}
                 </MenuItem>
               ))}
             </TextField>

@@ -396,6 +396,11 @@ export function DashboardView() {
     selectedBudget !== null && today >= selectedBudget.startDate && today <= selectedBudget.endDate;
   const stateCompleted =
     stateQuery.data?.status === "COMPLETED" || Boolean(selectedBudget?.closedAt) || periodEnded;
+  const expensePeriodState: "active" | "not-started" | "read-only" = stateCompleted
+    ? "read-only"
+    : stateQuery.data?.status === "NOT_STARTED"
+      ? "not-started"
+      : "active";
   const previewReferenceDate =
     selectedBudget && today
       ? today < selectedBudget.startDate
@@ -520,10 +525,11 @@ export function DashboardView() {
                     display: "flex",
                     alignItems: "center",
                     gap: 1.25,
-                    border: "2px solid #000000",
+                    border: "2px solid",
+                    borderColor: "text.primary",
                     borderRadius: "12px",
-                    backgroundColor: "#FFFFFF",
-                    color: "#000000",
+                    backgroundColor: "background.paper",
+                    color: "text.primary",
                     px: 1.5,
                     py: 1,
                     fontWeight: 700,
@@ -621,7 +627,7 @@ export function DashboardView() {
                   onUndoToday={() => closureMutation.mutate("undo")}
                 />
                 {progressQuery.data ? (
-                  <RitmeStrip week={progressQuery.data.week} referenceDate={today} completed={stateCompleted} />
+                  <RitmeStrip week={progressQuery.data.week} referenceDate={today} />
                 ) : (
                   <Skeleton variant="rounded" height={190} />
                 )}
@@ -670,6 +676,7 @@ export function DashboardView() {
                     key={activeBudgetId ?? "expense-list"}
                     expenses={expensesQuery.data ?? []}
                     canMutate={canMutate}
+                    periodState={expensePeriodState}
                     periodStartDate={selectedBudget?.startDate}
                     periodEndDate={selectedBudget?.endDate}
                     onEdit={(expense) => setExpenseForm({ open: true, expense })}

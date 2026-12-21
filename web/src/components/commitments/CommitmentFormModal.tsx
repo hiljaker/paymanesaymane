@@ -18,6 +18,7 @@ import { NeoDatePicker } from "@/components/common/NeoDatePicker";
 import { NeoModal } from "@/components/common/NeoModal";
 import { DiscardChangesConfirm } from "@/components/common/DiscardChangesConfirm";
 import { getErrorMessage } from "@/lib/api/client";
+import { budgetOptionLabel, isBudgetOpenForUse, pickOpenBudget } from "@/lib/utils/budget";
 import { EXPENSE_CATEGORIES, FREQUENCY_LABELS, categoryLabel, todayLocalDate } from "@/lib/utils/format";
 import type { Budget, PlannedItem, PlannedItemCreateInput } from "@/types/api";
 
@@ -73,6 +74,17 @@ export function CommitmentFormModal({
   const [confirmDiscard, setConfirmDiscard] = useState(false);
   const [showOptional, setShowOptional] = useState(false);
   const isEdit = Boolean(item);
+  const todayDate = todayLocalDate();
+  const selectableBudgets = budgets.filter((budget) => isBudgetOpenForUse(budget, todayDate));
+  const currentBudget = item?.budgetId ? budgets.find((budget) => budget.id === item.budgetId) ?? null : null;
+  const budgetOptions =
+    currentBudget && !selectableBudgets.some((budget) => budget.id === currentBudget.id)
+      ? [currentBudget, ...selectableBudgets]
+      : selectableBudgets;
+  const preferredExpenseBudget = pickOpenBudget(budgets, todayDate, {
+    preferredId: defaultBudgetId,
+    preferRunning: true,
+  });
   const {
     control,
     register,
@@ -86,8 +98,8 @@ export function CommitmentFormModal({
     resolver: zodResolver(schema),
     mode: "onTouched",
     defaultValues: {
-      direction: budgets.length === 0 ? "income" : "expense",
-      budgetId: budgets.length === 0 ? "" : (defaultBudgetId ?? budgets[0]?.id ?? ""),
+      direction: preferredExpenseBudget ? "expense" : "income",
+      budgetId: preferredExpenseBudget?.id ?? "",
       name: "",
       amount: undefined,
       category: "Bills",
@@ -120,9 +132,13 @@ export function CommitmentFormModal({
       });
       return;
     }
+    const preferredBudget = pickOpenBudget(budgets, todayDate, {
+      preferredId: defaultBudgetId,
+      preferRunning: true,
+    });
     reset({
-      direction: budgets.length === 0 ? "income" : "expense",
-      budgetId: budgets.length === 0 ? "" : (defaultBudgetId ?? budgets[0]?.id ?? ""),
+      direction: preferredBudget ? "expense" : "income",
+      budgetId: preferredBudget?.id ?? "",
       name: "",
       amount: undefined,
       category: "Bills",
@@ -132,7 +148,7 @@ export function CommitmentFormModal({
       startDate: todayLocalDate(),
       endDate: "",
     });
-  }, [open, item, defaultBudgetId, budgets, reset]);
+  }, [open, item, defaultBudgetId, budgets, reset, todayDate]);
 
   const direction = watch("direction");
   const frequency = watch("frequency");
@@ -216,12 +232,12 @@ export function CommitmentFormModal({
                 error={Boolean(errors.direction)}
                 helperText={
                   errors.direction?.message ??
-                  (budgets.length === 0
-                    ? "Belum ada anggaran; pemasukan tetap bisa dicatat."
+                  (selectableBudgets.length === 0
+                    ? "Belum ada anggaran aktif; pemasukan tetap bisa dicatat."
                     : "Pengeluaran rutin mengurangi anggaran; pemasukan hanya informasi.")
                 }
               >
-                <MenuItem value="expense" disabled={!isEdit && budgets.length === 0}>
+                <MenuItem value="expense" disabled={!isEdit && selectableBudgets.length === 0}>
                   Pengeluaran rutin
                 </MenuItem>
                 <MenuItem value="income">Pemasukan</MenuItem>
@@ -242,12 +258,19 @@ export function CommitmentFormModal({
                 helperText={
                   direction === "income"
                     ? "Pemasukan tidak terikat anggaran."
-                    : (errors.budgetId?.message ?? "Pilih anggaran yang akan dicadangkan.")
+                    : (errors.budgetId?.message ??
+                        (currentBudget && !isBudgetOpenForUse(currentBudget, todayDate)
+                          ? "Anggaran terkait sudah ditutup atau berakhir. Pilih anggaran aktif."
+                          : "Pilih anggaran yang akan dicadangkan."))
                 }
               >
-                {budgets.map((budget) => (
-                  <MenuItem key={budget.id} value={budget.id}>
-                    {budget.name}
+                {budgetOptions.map((budget) => (
+                  <MenuItem
+                    key={budget.id}
+                    value={budget.id}
+                    disabled={!isBudgetOpenForUse(budget, todayDate)}
+                  >
+                    {budgetOptionLabel(budget, todayDate)}
                   </MenuItem>
                 ))}
               </TextField>

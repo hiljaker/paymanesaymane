@@ -326,7 +326,11 @@ export default function SettingsPage() {
         <Typography component="h1" variant="h2">
           Setelan
         </Typography>
-        <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
+        <Typography
+          variant="body2"
+          color="text.secondary"
+          sx={{ mt: 0.5, maxWidth: "100%", overflowWrap: "anywhere" }}
+        >
           Masuk sebagai {me.data.email}
         </Typography>
       </Box>
@@ -459,15 +463,15 @@ export default function SettingsPage() {
                 p: 1.25,
               }}
             >
-              <Box>
-                <Typography variant="body2" sx={{ fontWeight: 800 }}>
+              <Box sx={{ minWidth: 0, flex: "1 1 200px" }}>
+                <Typography variant="body2" sx={{ fontWeight: 800, overflowWrap: "anywhere" }}>
                   {budget.name}
                 </Typography>
-                <Typography variant="body2" color="text.secondary">
+                <Typography variant="body2" color="text.secondary" sx={{ overflowWrap: "anywhere" }}>
                   {formatCompactDate(budget.startDate)}–{formatCompactDate(budget.endDate)} · {formatIDR(budget.amount)}
                 </Typography>
               </Box>
-              <NeoButton tone="outline" size="small" onClick={() => void handleExportCsv(budget.id)}>
+              <NeoButton tone="outline" size="small" sx={{ flexShrink: 0 }} onClick={() => void handleExportCsv(budget.id)}>
                 Unduh CSV
               </NeoButton>
             </Box>
