@@ -2,6 +2,7 @@
 
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
+import { useTheme } from "@mui/material/styles";
 
 import type { DayState, Week } from "@/types/api";
 import { formatShortDate } from "@/lib/utils/format";
@@ -19,10 +20,15 @@ interface DayVisual {
   color: string;
 }
 
-function dayState(day: DayState, referenceDate: string): DayVisual {
+function dayState(day: DayState, referenceDate: string, isDark: boolean, ink: string): DayVisual {
   const isToday = day.date === referenceDate;
   if (day.closed) {
-    return { label: "ditutup", shortLabel: "Tutup", background: tokens.colors.mint.light, color: ON_COLOR_INK };
+    return {
+      label: "ditutup",
+      shortLabel: "Tutup",
+      background: isDark ? tokens.colors.mint.dark : tokens.colors.mint.light,
+      color: ON_COLOR_INK,
+    };
   }
   if (!day.isEligible) {
     return { label: "libur", shortLabel: "Libur", background: "transparent", color: "text.secondary" };
@@ -33,23 +39,31 @@ function dayState(day: DayState, referenceDate: string): DayVisual {
   if (day.hasExpense) {
     return {
       label: isToday ? "hari ini ada pengeluaran" : "ada pengeluaran",
-      shortLabel: "Belanja",
-      background: tokens.colors.yellow.light,
+      shortLabel: "Ada",
+      background: isDark ? tokens.colors.yellow.dark : tokens.colors.yellow.light,
       color: ON_COLOR_INK,
     };
   }
   if (day.date < referenceDate) {
-    return { label: "terlewat", shortLabel: "Lewat", background: tokens.colors.gray.light, color: ON_COLOR_INK };
+    return {
+      label: "terlewat",
+      shortLabel: "Lewat",
+      background: isDark ? tokens.colors.gray.dark : tokens.colors.gray.light,
+      color: ink,
+    };
   }
   return {
     label: isToday ? "hari ini" : "belum ditinjau",
-    shortLabel: isToday ? "Hari ini" : "Belum",
+    shortLabel: isToday ? "Hari" : "Belum",
     background: "transparent",
     color: "text.secondary",
   };
 }
 
 export function RitmeStrip({ week, referenceDate }: RitmeStripProps) {
+  const theme = useTheme();
+  const isDark = theme.palette.mode === "dark";
+  const ink = isDark ? theme.palette.text.primary : ON_COLOR_INK;
   if (!week.applicable) {
     return (
       <Box
@@ -82,7 +96,7 @@ export function RitmeStrip({ week, referenceDate }: RitmeStripProps) {
         borderRadius: "16px",
         boxShadow: tokens.shadows.lg,
         backgroundColor: "background.paper",
-        p: 2.5,
+        p: { xs: 1.5, sm: 2.5 },
         height: "100%",
         display: "flex",
         flexDirection: "column",
@@ -104,10 +118,17 @@ export function RitmeStrip({ week, referenceDate }: RitmeStripProps) {
       <Box
         component="ol"
         aria-label="Tujuh hari minggu ini"
-        sx={{ listStyle: "none", m: 0, p: 0, display: "grid", gridTemplateColumns: "repeat(7, minmax(0, 1fr))", gap: 0.75 }}
+        sx={{
+          listStyle: "none",
+          m: 0,
+          p: 0,
+          display: "grid",
+          gridTemplateColumns: "repeat(7, minmax(0, 1fr))",
+          gap: { xs: 0.25, sm: 0.75 },
+        }}
       >
         {week.days.map((day) => {
-          const state = dayState(day, referenceDate);
+          const state = dayState(day, referenceDate, isDark, ink);
           const isToday = day.date === referenceDate;
           const isTransparent = state.background === "transparent";
           return (
@@ -118,14 +139,15 @@ export function RitmeStrip({ week, referenceDate }: RitmeStripProps) {
               title={state.label}
               className={!day.isEligible ? "hatch" : undefined}
               sx={{
-                border: isToday ? "2.5px solid #000000" : "2px solid",
-                borderColor: isToday ? "#000000" : "text.primary",
+                border: isToday ? "2.5px solid" : "2px solid",
+                borderColor: "text.primary",
                 borderRadius: "10px",
                 backgroundColor: isTransparent ? "transparent" : state.background,
                 color: isTransparent ? "text.primary" : state.color,
                 boxShadow: isToday ? tokens.shadows.sm : "none",
                 minHeight: 64,
-                p: 0.5,
+                px: { xs: 0, sm: 0.5 },
+                py: 0.5,
                 display: "flex",
                 flexDirection: "column",
                 alignItems: "center",
@@ -134,16 +156,19 @@ export function RitmeStrip({ week, referenceDate }: RitmeStripProps) {
                 textAlign: "center",
               }}
             >
-              <Typography component="span" sx={{ fontSize: "0.65rem", fontWeight: 800, lineHeight: 1.1 }}>
+              <Typography component="span" sx={{ fontSize: { xs: "0.69rem", sm: "0.72rem" }, fontWeight: 800, lineHeight: 1.15 }}>
                 {formatShortDate(day.date).split(",")[0]}
               </Typography>
               <Typography
                 component="span"
-                sx={{ fontFamily: tokens.fonts.mono, fontSize: "0.68rem", fontWeight: 700, lineHeight: 1.1, fontVariantNumeric: "tabular-nums" }}
+                sx={{ fontFamily: tokens.fonts.mono, fontSize: { xs: "0.69rem", sm: "0.72rem" }, fontWeight: 700, lineHeight: 1.15, fontVariantNumeric: "tabular-nums" }}
               >
                 {day.date.slice(8)}
               </Typography>
-              <Typography component="span" sx={{ fontSize: "0.5rem", fontWeight: 800, lineHeight: 1.1 }}>
+              <Typography
+                component="span"
+                sx={{ fontSize: { xs: "0.69rem", sm: "0.72rem" }, fontWeight: 800, lineHeight: 1.15, whiteSpace: "nowrap" }}
+              >
                 {state.shortLabel}
               </Typography>
             </Box>
@@ -153,11 +178,11 @@ export function RitmeStrip({ week, referenceDate }: RitmeStripProps) {
 
       <Typography variant="body2" color="text.secondary">
         {week.achieved
-          ? "Minggu ini rapi. Target review tercapai."
+          ? "Minggu ini rapi. Target tinjauan tercapai."
           : `${remaining} hari lagi untuk mencapai target minggu rapi.`}
       </Typography>
       <Typography variant="caption" color="text.secondary" component="p" sx={{ mt: "auto" }}>
-        Tutup = sudah ditinjau · Belanja = ada pengeluaran · Lewat = terlewat · Libur = bukan hari aktif
+        Tutup = sudah ditinjau · Ada = ada pengeluaran · Lewat = terlewat · Libur = bukan hari aktif · Hari = hari ini · Nanti = akan datang
       </Typography>
     </Box>
   );

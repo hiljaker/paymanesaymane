@@ -193,6 +193,32 @@ paths:
         "429":
           $ref: "#/components/responses/RateLimited"
 
+  /api/v1/auth/session:
+    get:
+      tags: [Auth]
+      operationId: getAuthSession
+      summary: Cek sesi tanpa memicu 401 untuk tamu
+      security: []
+      responses:
+        "200":
+          description: Status sesi saat ini; user null bila belum masuk
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: object
+                    required: [authenticated, user]
+                    properties:
+                      authenticated:
+                        type: boolean
+                      user:
+                        anyOf:
+                          - $ref: "#/components/schemas/User"
+                          - type: "null"
+
   /api/v1/auth/logout:
     post:
       tags: [Auth]
@@ -1278,6 +1304,52 @@ paths:
         "413":
           $ref: "#/components/responses/TooLarge"
 
+  /api/v1/imports/{importId}:
+    parameters:
+      - $ref: "#/components/parameters/ImportId"
+    get:
+      tags: [Imports]
+      operationId: resumeImport
+      summary: Ambil kembali batch impor yang belum dicatat untuk dilanjutkan
+      responses:
+        "200":
+          description: Batch impor siap dilanjutkan
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: "#/components/schemas/ImportUploadResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/ForbiddenOrigin"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+    delete:
+      tags: [Imports]
+      operationId: discardImport
+      summary: Buang batch impor yang belum dicatat dari riwayat
+      responses:
+        "204":
+          description: Batch impor dibuang
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/ForbiddenOrigin"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+
   /api/v1/imports/{importId}/preview:
     parameters:
       - $ref: "#/components/parameters/ImportId"
@@ -1711,7 +1783,17 @@ components:
 
     ExportData:
       type: object
-      required: [exportedAt, user, budgets, expenses, dayClosures]
+      required:
+        - exportedAt
+        - user
+        - budgets
+        - expenses
+        - dayClosures
+        - plannedItems
+        - goals
+        - goalContributions
+        - importBatches
+        - notificationPreferences
       properties:
         exportedAt:
           type: string
@@ -1730,6 +1812,56 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/ExportClosure"
+        plannedItems:
+          type: array
+          items:
+            $ref: "#/components/schemas/PlannedItem"
+        goals:
+          type: array
+          items:
+            $ref: "#/components/schemas/ExportGoal"
+        goalContributions:
+          type: array
+          items:
+            $ref: "#/components/schemas/Contribution"
+        importBatches:
+          type: array
+          items:
+            $ref: "#/components/schemas/ImportBatch"
+        notificationPreferences:
+          type: array
+          items:
+            $ref: "#/components/schemas/NotificationPreferences"
+
+    ExportGoal:
+      type: object
+      required: [id, name, targetAmount, targetDate, contributionPerPeriod, status, createdAt, updatedAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        targetAmount:
+          type: integer
+          format: int64
+        targetDate:
+          type: string
+          format: date
+        contributionPerPeriod:
+          type: integer
+          format: int64
+        budgetId:
+          type: [string, "null"]
+          format: uuid
+        status:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
 
     RegisterRequest:
       type: object

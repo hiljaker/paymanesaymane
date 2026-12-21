@@ -21,10 +21,10 @@ export function NeoCard({ tone = "paper", sx, children, ...props }: NeoCardProps
   const backgroundByTone: Record<CardTone, string> = {
     paper: mode === "dark" ? tokens.colors.surface.dark : tokens.colors.surface.light,
     warm: mode === "dark" ? tokens.colors.warm.dark : tokens.colors.warm.light,
-    yellow: tokens.colors.yellow.light,
-    mint: tokens.colors.mint.light,
-    coral: tokens.colors.coral.light,
-    blue: tokens.colors.blue.light,
+    yellow: mode === "dark" ? tokens.colors.yellow.dark : tokens.colors.yellow.light,
+    mint: mode === "dark" ? tokens.colors.mint.dark : tokens.colors.mint.light,
+    coral: mode === "dark" ? tokens.colors.coral.dark : tokens.colors.coral.light,
+    blue: mode === "dark" ? tokens.colors.blue.dark : tokens.colors.blue.light,
     subtle: mode === "dark" ? tokens.colors.subtle.dark : tokens.colors.subtle.light,
   };
   const colored = tone === "yellow" || tone === "mint" || tone === "coral" || tone === "blue";

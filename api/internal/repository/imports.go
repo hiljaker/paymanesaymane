@@ -193,6 +193,16 @@ func (s *Store) CreateImportRow(ctx context.Context, row ImportRow) error {
 	})
 }
 
+func (s *Store) DeleteUncommittedImportBatch(ctx context.Context, id, userID uuid.UUID) (int64, error) {
+	deleted, err := s.q.DeleteUncommittedImportBatch(ctx, sqlcgen.DeleteUncommittedImportBatchParams{
+		ID: id, UserID: userID,
+	})
+	if err != nil {
+		return 0, fmt.Errorf("delete uncommitted import batch: %w", err)
+	}
+	return deleted, nil
+}
+
 func (s *Store) ListImportRowsByBatch(ctx context.Context, batchID uuid.UUID) ([]ImportRow, error) {
 	rows, err := s.q.ListImportRowsByBatch(ctx, batchID)
 	if err != nil {

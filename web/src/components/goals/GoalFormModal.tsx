@@ -16,12 +16,14 @@ import { NeoButton } from "@/components/common/NeoButton";
 import { NeoCurrencyInput } from "@/components/common/NeoCurrencyInput";
 import { NeoDatePicker } from "@/components/common/NeoDatePicker";
 import { NeoModal } from "@/components/common/NeoModal";
+import { DiscardChangesConfirm } from "@/components/common/DiscardChangesConfirm";
 import { getErrorMessage } from "@/lib/api/client";
+import { budgetOptionLabel, isBudgetOpenForUse } from "@/lib/utils/budget";
 import { addDays, todayLocalDate } from "@/lib/utils/format";
 import type { Budget, Goal, GoalCreateInput } from "@/types/api";
 
 const schema = z.object({
-  name: z.string().trim().min(1, "Nama goal wajib diisi.").max(100, "Nama maksimal 100 karakter."),
+  name: z.string().trim().min(1, "Nama target wajib diisi.").max(100, "Nama maksimal 100 karakter."),
   targetAmount: z.custom<number>(
     (value) => typeof value === "number" && Number.isFinite(value) && value > 0,
     "Target nominal harus lebih dari 0.",
@@ -43,16 +45,25 @@ interface GoalFormModalProps {
 
 export function GoalFormModal({ open, goal, budgets, onClose, onSubmit }: GoalFormModalProps) {
   const [serverError, setServerError] = useState<string | null>(null);
+  const [confirmDiscard, setConfirmDiscard] = useState(false);
   const isEdit = Boolean(goal);
+  const todayDate = todayLocalDate();
+  const selectableBudgets = budgets.filter((budget) => isBudgetOpenForUse(budget, todayDate));
+  const currentBudget = goal?.budgetId ? budgets.find((budget) => budget.id === goal.budgetId) ?? null : null;
+  const budgetOptions =
+    currentBudget && !selectableBudgets.some((budget) => budget.id === currentBudget.id)
+      ? [currentBudget, ...selectableBudgets]
+      : selectableBudgets;
   const {
     control,
     register,
     handleSubmit,
     reset,
     watch,
-    formState: { errors, isSubmitting },
+    formState: { errors, isDirty, isSubmitting },
   } = useForm<FormValues>({
     resolver: zodResolver(schema),
+    mode: "onTouched",
     defaultValues: {
       name: "",
       targetAmount: undefined,
@@ -103,19 +114,30 @@ export function GoalFormModal({ open, goal, budgets, onClose, onSubmit }: GoalFo
     }
   });
 
+  const closeGuarded = () => {
+    if (isDirty) {
+      setConfirmDiscard(true);
+      return;
+    }
+    onClose();
+  };
+
   return (
+    <>
     <NeoModal
       open={open}
-      title={isEdit ? "Ubah Goal" : "Buat Goal"}
-      onClose={onClose}
+      title={isEdit ? "Ubah Target" : "Buat Target"}
+      onClose={closeGuarded}
       maxWidth="sm"
+      fullScreenOnMobile
+      preventAccidentalClose={isDirty}
       actions={
         <>
-          <NeoButton tone="outline" onClick={onClose} disabled={isSubmitting}>
+          <NeoButton tone="outline" onClick={closeGuarded} disabled={isSubmitting}>
             Batal
           </NeoButton>
           <NeoButton onClick={() => void submit()} disabled={isSubmitting}>
-            {isSubmitting ? "Menyimpan..." : isEdit ? "Simpan Perubahan" : "Simpan Goal"}
+            {isSubmitting ? "Menyimpan..." : isEdit ? "Simpan Perubahan" : "Simpan Target"}
           </NeoButton>
         </>
       }
@@ -127,10 +149,11 @@ export function GoalFormModal({ open, goal, budgets, onClose, onSubmit }: GoalFo
           </Alert>
         ) : null}
         <TextField
-          label="Nama goal"
+          label="Nama target"
           {...register("name")}
           error={Boolean(errors.name)}
           helperText={errors.name?.message ?? "Misalnya: Dana Darurat, Liburan akhir tahun."}
+          slotProps={{ formHelperText: { role: errors.name ? "alert" : undefined } }}
           required
         />
         <Controller
@@ -140,6 +163,7 @@ export function GoalFormModal({ open, goal, budgets, onClose, onSubmit }: GoalFo
             <NeoCurrencyInput
               label="Target nominal"
               name="targetAmount"
+              inputRef={field.ref}
               value={field.value}
               onValueChange={field.onChange}
               error={Boolean(errors.targetAmount)}
@@ -148,7 +172,7 @@ export function GoalFormModal({ open, goal, budgets, onClose, onSubmit }: GoalFo
             />
           )}
         />
-        <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr" }, gap: 2 }}>
+        <Box sx={{ display: "grid", gap: 2 }}>
           <Controller
             control={control}
             name="targetDate"
@@ -171,10 +195,11 @@ export function GoalFormModal({ open, goal, budgets, onClose, onSubmit }: GoalFo
               <NeoCurrencyInput
                 label="Setoran per periode (opsional)"
                 name="contributionPerPeriod"
+                inputRef={field.ref}
                 value={field.value}
                 onValueChange={field.onChange}
                 error={Boolean(errors.contributionPerPeriod)}
-                helperText={errors.contributionPerPeriod?.message ?? "Kosongkan bila tanpa reserve otomatis."}
+                helperText={errors.contributionPerPeriod?.message ?? "Kosongkan bila tidak ingin menyisihkan setoran rutin."}
               />
             )}
           />
@@ -185,30 +210,44 @@ export function GoalFormModal({ open, goal, budgets, onClose, onSubmit }: GoalFo
           render={({ field }) => (
             <TextField
               select
-              label="Budget terkait (opsional)"
+              label="Anggaran terkait (opsional)"
               {...field}
+              slotProps={{ select: { displayEmpty: true }, inputLabel: { shrink: true } }}
               error={Boolean(errors.budgetId)}
               helperText={
                 errors.budgetId?.message ??
                 (selectedBudgetId
-                  ? "Setoran per periode akan mengurangi dana yang bisa dibelanjakan pada budget ini."
-                  : "Goal tanpa budget tidak mengubah reserve anggaran.")
+                  ? "Setoran per periode akan mengurangi dana yang bisa dibelanjakan pada anggaran ini."
+                  : "Target tanpa anggaran tidak mengubah cadangan anggaran.")
               }
             >
-              <MenuItem value="">Tanpa budget</MenuItem>
-              {budgets.map((budget) => (
-                <MenuItem key={budget.id} value={budget.id}>
-                  {budget.name}
+              <MenuItem value="">Tanpa anggaran</MenuItem>
+              {budgetOptions.map((budget) => (
+                <MenuItem
+                  key={budget.id}
+                  value={budget.id}
+                  disabled={!isBudgetOpenForUse(budget, todayDate)}
+                >
+                  {budgetOptionLabel(budget, todayDate)}
                 </MenuItem>
               ))}
             </TextField>
           )}
         />
         <Typography variant="body2" color="text.secondary">
-          Goal tidak membuat expense. Uang yang disisihkan hanya dicatat sebagai setoran dan tidak muncul di daftar
+          Target tidak membuat pengeluaran. Uang yang disisihkan hanya dicatat sebagai setoran dan tidak muncul di daftar
           pengeluaran.
         </Typography>
       </Box>
     </NeoModal>
+    <DiscardChangesConfirm
+      open={confirmDiscard}
+      onCancel={() => setConfirmDiscard(false)}
+      onConfirm={() => {
+        setConfirmDiscard(false);
+        onClose();
+      }}
+    />
+    </>
   );
 }

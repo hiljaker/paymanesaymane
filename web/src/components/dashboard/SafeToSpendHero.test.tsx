@@ -11,7 +11,7 @@ describe("SafeToSpendHero", () => {
     render(<SafeToSpendHero state={budgetStateFixture} canMutate onRecordExpense={() => undefined} />);
 
     expect(screen.getByTestId("safe-to-spend")).toHaveTextContent("3.334");
-    expect(screen.getByText("Aman Berbelanja")).toBeInTheDocument();
+    expect(screen.getByText("Aman")).toBeInTheDocument();
     expect(screen.getByText("Jatah hari ini")).toBeInTheDocument();
     expect(screen.getByText("Terpakai hari ini")).toBeInTheDocument();
     expect(screen.getByText("Sisa anggaran")).toBeInTheDocument();
@@ -30,7 +30,7 @@ describe("SafeToSpendHero", () => {
     render(<SafeToSpendHero state={budgetStateFixture} canMutate={false} onRecordExpense={() => undefined} />);
 
     expect(screen.getByRole("button", { name: "Catat Pengeluaran" })).toBeDisabled();
-    expect(screen.getByText(/Periode sudah ditutup/)).toBeInTheDocument();
+    expect(screen.getByText(/Periode sudah berakhir atau ditutup/)).toBeInTheDocument();
   });
 
   it("shows deficit tile when deficit is positive", () => {
@@ -42,7 +42,6 @@ describe("SafeToSpendHero", () => {
       />,
     );
 
-    expect(screen.getByText("Perhatian: Defisit")).toBeInTheDocument();
-    expect(screen.getByText("Defisit")).toBeInTheDocument();
+    expect(screen.getAllByText("Defisit").length).toBeGreaterThanOrEqual(2);
   });
 });

@@ -7,11 +7,12 @@ import Typography from "@mui/material/Typography";
 
 import { NeoButton } from "@/components/common/NeoButton";
 import { NeoCard } from "@/components/common/NeoCard";
+import { useMe } from "@/lib/hooks/useMe";
 
 const sections = [
   {
     title: "Data yang disimpan",
-    body: "Email, hash kata sandi Argon2id, sesi login, serta fakta keuangan yang kamu masukkan: anggaran, pengeluaran, tutup buku, dan setelan terkait. Kami tidak meminta nomor rekening, kredensial bank, atau data kartu pembayaran.",
+    body: "Email, kata sandi yang disimpan sebagai hash satu arah sehingga tidak bisa dibaca siapa pun, sesi login, serta catatan keuangan yang kamu masukkan: anggaran, pengeluaran, tutup buku, dan pengaturan terkait. Kami tidak meminta nomor rekening, kredensial bank, atau data kartu pembayaran.",
   },
   {
     title: "Cara data dipakai",
@@ -19,11 +20,11 @@ const sections = [
   },
   {
     title: "Cookie dan penyimpanan browser",
-    body: "Sesi login memakai cookie HttpOnly yang tidak dapat dibaca JavaScript. Browser lokal menyimpan preferensi tema, draft pengeluaran, dan preferensi tampilan lain yang tidak berisi token sesi.",
+    body: "Sesi login memakai cookie khusus yang tidak dapat dibaca skrip di halaman. Browser lokal menyimpan preferensi tema, draf pengeluaran, dan pengaturan tampilan lain tanpa berisi kunci login.",
   },
   {
     title: "Kontrol dan penghapusan",
-    body: "Di halaman Pengaturan kamu dapat mengekspor seluruh data sebagai cadangan JSON dan ekspor CSV per anggaran, atau menghapus akun secara permanen. Penghapusan akun mencabut sesi dan menghapus seluruh data terkait.",
+    body: "Di halaman Setelan kamu dapat mengekspor data keuanganmu (anggaran, pengeluaran, tutup buku, komitmen, target, setoran, riwayat impor, dan preferensi notifikasi) sebagai cadangan JSON dan ekspor CSV per anggaran, atau menghapus akun secara permanen. Penghapusan akun mencabut sesi dan menghapus seluruh data terkait.",
   },
   {
     title: "Batas layanan",
@@ -32,6 +33,7 @@ const sections = [
 ];
 
 export default function PrivacyPage() {
+  const { data: user } = useMe();
   return (
     <Box
       component="main"
@@ -44,7 +46,7 @@ export default function PrivacyPage() {
       <Typography component="h1" variant="h2" sx={{ mt: 0.5 }}>
         Data uangmu tetap milikmu.
       </Typography>
-      <Typography variant="body1" color="text.secondary" sx={{ mt: 1.5 }}>
+      <Typography variant="body1" color="text.secondary" sx={{ mt: 1.5, maxWidth: "52ch" }}>
         Ringkasan singkat tentang data apa yang disimpan PayManeSayMane, untuk apa, dan bagaimana kamu mengendalikannya.
       </Typography>
 
@@ -54,7 +56,7 @@ export default function PrivacyPage() {
             <Typography component="h2" variant="h4">
               {section.title}
             </Typography>
-            <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
+            <Typography variant="body2" color="text.secondary" sx={{ mt: 1, maxWidth: "52ch" }}>
               {section.body}
             </Typography>
           </NeoCard>
@@ -62,11 +64,11 @@ export default function PrivacyPage() {
       </Box>
 
       <Box sx={{ mt: 3, display: "flex", gap: 1.5, flexWrap: "wrap" }}>
-        <NeoButton component={NextLink} href="/settings" tone="outline">
-          Kelola Data di Pengaturan
-        </NeoButton>
         <NeoButton component={NextLink} href="/" tone="outline">
-          Kembali ke Beranda
+          Kembali ke Halaman Utama
+        </NeoButton>
+        <NeoButton component={NextLink} href={user ? "/settings" : "/auth/login"} tone="outline">
+          {user ? "Kelola Data di Setelan" : "Masuk untuk Mengelola Data"}
         </NeoButton>
       </Box>
     </Box>

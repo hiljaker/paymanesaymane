@@ -21,6 +21,11 @@ export async function uploadImport(budgetId: string, file: File): Promise<Import
   return response.data.data;
 }
 
+export async function resumeImport(batchId: string): Promise<ImportUploadResponse> {
+  const response = await apiClient.get<Envelope<ImportUploadResponse>>(`/api/v1/imports/${batchId}`);
+  return response.data.data;
+}
+
 export async function previewImport(batchId: string, mapping: ImportMapping): Promise<ImportPreviewResponse> {
   const response = await apiClient.post<Envelope<ImportPreviewResponse>>(
     `/api/v1/imports/${batchId}/preview`,
@@ -48,6 +53,10 @@ export async function commitImport(
     { headers: { "Idempotency-Key": idempotencyKey } },
   );
   return response.data.data;
+}
+
+export async function discardImport(batchId: string): Promise<void> {
+  await apiClient.delete(`/api/v1/imports/${batchId}`);
 }
 
 export async function undoImport(batchId: string): Promise<ImportUndoSummary> {

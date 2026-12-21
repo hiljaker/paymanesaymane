@@ -13,11 +13,11 @@ import { z } from "zod";
 import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
 import MuiButton from "@mui/material/Button";
-import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
 
 import { AuthShell } from "@/components/auth/AuthShell";
 import { NeoButton } from "@/components/common/NeoButton";
+import { NeoPasswordField } from "@/components/common/NeoPasswordField";
 import { confirmPasswordReset } from "@/lib/api/authApi";
 import { getErrorMessage } from "@/lib/api/client";
 
@@ -89,18 +89,16 @@ function ResetPasswordForm() {
           {serverError}
         </Alert>
       ) : null}
-      <TextField
+      <NeoPasswordField
         label="Kata sandi baru"
-        type="password"
         autoComplete="new-password"
         fullWidth
         {...register("password")}
         error={Boolean(errors.password)}
         helperText={errors.password?.message}
       />
-      <TextField
+      <NeoPasswordField
         label="Ulangi kata sandi baru"
-        type="password"
         autoComplete="new-password"
         fullWidth
         {...register("confirmPassword")}

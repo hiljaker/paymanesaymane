@@ -97,23 +97,23 @@ export const ACTIVE_DAYS_LABELS: Record<string, string> = {
 };
 
 export const ALLOCATION_MODE_LABELS: Record<string, string> = {
-  CARRY_FORWARD: "Carry Forward",
-  REBALANCE: "Rebalance",
+  CARRY_FORWARD: "Bawa sisa",
+  REBALANCE: "Bagi ulang",
 };
 
 export const STATUS_LABELS: Record<string, string> = {
-  NOT_STARTED: "Belum Mulai",
-  ACTIVE: "Aman Berbelanja",
-  ATTENTION: "Perhatian: Defisit",
-  COMPLETED: "Periode Ditutup",
+  NOT_STARTED: "Belum mulai",
+  ACTIVE: "Aman",
+  ATTENTION: "Defisit",
+  COMPLETED: "Periode ditutup",
 };
 
 export const BADGE_LABELS: Record<string, string> = {
-  first_closure: "Langkah Pertama",
-  rhythm_week: "Minggu Rapi",
-  streak_3: "3 Minggu Beruntun",
-  streak_8: "8 Minggu Beruntun",
-  closed_50: "50 Hari Ditinjau",
+  first_closure: "Langkah pertama",
+  rhythm_week: "Minggu rapi",
+  streak_3: "3 minggu beruntun",
+  streak_8: "8 minggu beruntun",
+  closed_50: "50 hari ditinjau",
 };
 
 export function badgeLabel(code: string): string {
@@ -160,9 +160,9 @@ export const GOAL_STATUS_LABELS: Record<string, string> = {
 };
 
 export const PACE_LABELS: Record<string, string> = {
-  ON_TRACK: "Sesuai Laju",
-  AT_RISK: "Laju Waspada",
-  OVER: "Melebihi Pool",
+  ON_TRACK: "Sesuai laju",
+  AT_RISK: "Laju waspada",
+  OVER: "Melebihi jatah",
 };
 
 export function scheduleSummary(frequency: string, interval: number): string {

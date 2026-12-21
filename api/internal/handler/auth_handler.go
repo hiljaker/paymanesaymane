@@ -108,6 +108,21 @@ func (h *AuthHandler) Me(c *gin.Context) {
 	httpapi.Data(c, http.StatusOK, gin.H{"user": mapUser(principal.User)})
 }
 
+// Session reports whether the request carries a valid session without returning 401 for guests.
+func (h *AuthHandler) Session(c *gin.Context) {
+	token, err := c.Cookie(middleware.SessionCookieName)
+	if err != nil || token == "" {
+		httpapi.Data(c, http.StatusOK, gin.H{"authenticated": false, "user": nil})
+		return
+	}
+	principal, err := h.auth.Authenticate(c.Request.Context(), token)
+	if err != nil {
+		httpapi.Data(c, http.StatusOK, gin.H{"authenticated": false, "user": nil})
+		return
+	}
+	httpapi.Data(c, http.StatusOK, gin.H{"authenticated": true, "user": mapUser(principal.User)})
+}
+
 func (h *AuthHandler) ChangePassword(c *gin.Context) {
 	principal, ok := middleware.CurrentPrincipal(c)
 	if !ok {

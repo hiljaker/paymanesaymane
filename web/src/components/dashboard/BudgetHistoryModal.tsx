@@ -14,6 +14,7 @@ import {
   todayLocalDate,
 } from "@/lib/utils/format";
 import type { Budget } from "@/types/api";
+import { tokens } from "@/theme/tokens";
 
 interface BudgetHistoryModalProps {
   open: boolean;
@@ -25,14 +26,14 @@ interface BudgetHistoryModalProps {
 
 function budgetStateLabel(budget: Budget): string {
   if (budget.closedAt) {
-    return "Ditutup";
+    return "Periode ditutup";
   }
   const today = todayLocalDate();
   if (today < budget.startDate) {
     return "Belum mulai";
   }
   if (today > budget.endDate) {
-    return "Selesai";
+    return "Periode berakhir";
   }
   return "Berjalan";
 }
@@ -66,8 +67,9 @@ export function BudgetHistoryModal({ open, budgets, currentBudgetId, onSelect, o
                 sx={{
                   border: "2px solid",
                   borderColor: "text.primary",
+                  borderLeft: isCurrent ? `8px solid ${tokens.colors.yellow.dark}` : undefined,
                   borderRadius: "12px",
-                  backgroundColor: isCurrent ? "rgba(255, 225, 93, 0.25)" : "background.default",
+                  backgroundColor: "background.default",
                   p: 1.5,
                   display: "flex",
                   flexWrap: "wrap",
@@ -78,7 +80,7 @@ export function BudgetHistoryModal({ open, budgets, currentBudgetId, onSelect, o
               >
                 <Box sx={{ minWidth: 0 }}>
                   <Box sx={{ display: "flex", gap: 1, alignItems: "center", flexWrap: "wrap" }}>
-                    <Typography variant="body1" sx={{ fontWeight: 800 }}>
+                    <Typography variant="body1" sx={{ fontWeight: 800, overflowWrap: "anywhere" }}>
                       {budget.name}
                     </Typography>
                     <NeoBadge tone={budget.closedAt ? "gray" : stateLabel === "Berjalan" ? "mint" : "blue"}>

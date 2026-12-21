@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
@@ -12,7 +12,7 @@ import { NeoCurrencyInput } from "@/components/common/NeoCurrencyInput";
 import { NeoModal } from "@/components/common/NeoModal";
 import { previewExpense } from "@/lib/api/budgetApi";
 import { getErrorMessage } from "@/lib/api/client";
-import { PACE_LABELS, formatIDR } from "@/lib/utils/format";
+import { PACE_LABELS, formatIDR, formatLongDate, formatShortDate, todayLocalDate } from "@/lib/utils/format";
 import { tokens } from "@/theme/tokens";
 import type { PreviewPace, PreviewResult } from "@/types/api";
 
@@ -41,7 +41,9 @@ function PreviewContent({
   const [amount, setAmount] = useState<number | undefined>(initialAmount);
   const [preview, setPreview] = useState<{ amount: number; result: PreviewResult } | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [amountError, setAmountError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const inputRef = useRef<HTMLInputElement | null>(null);
 
   const hasValidAmount = typeof amount === "number" && Number.isFinite(amount) && amount > 0;
 
@@ -52,9 +54,11 @@ function PreviewContent({
     }
     if (!hasValidAmount) {
       setPreview(null);
-      setError("Nominal pratinjau harus lebih dari 0.");
+      setAmountError("Nominal pratinjau harus lebih dari 0.");
+      inputRef.current?.focus();
       return;
     }
+    setAmountError(null);
     setLoading(true);
     setError(null);
     try {
@@ -76,27 +80,30 @@ function PreviewContent({
       title="Boleh Belanja?"
       onClose={onClose}
       maxWidth="sm"
+      fullScreenOnMobile
       actions={
         <>
           <NeoButton tone="outline" onClick={onClose} disabled={loading}>
             Tutup
           </NeoButton>
-          <NeoButton
-            onClick={() => {
-              if (canRecord && typeof amount === "number") {
-                onRecord(amount);
-              }
-            }}
-            disabled={!canRecord || loading}
-          >
-            Catat sebagai Pengeluaran
-          </NeoButton>
+          {canRecord && typeof amount === "number" ? (
+            <NeoButton onClick={() => onRecord(amount)} disabled={loading}>
+              Lanjut Catat Pengeluaran
+            </NeoButton>
+          ) : (
+            <NeoButton onClick={() => void handlePreview()} disabled={loading}>
+              {loading ? "Menghitung..." : "Lihat Dampak"}
+            </NeoButton>
+          )}
         </>
       }
     >
       <Box sx={{ display: "grid", gap: 2 }}>
         <Typography variant="body2" color="text.secondary">
-          Masukkan nominal yang ingin dibelanjakan. Pratinjau memakai aturan engine yang sama tanpa menyimpan data.
+          {referenceDate !== todayLocalDate()
+            ? `Pratinjau untuk ${formatLongDate(referenceDate)}. `
+            : ""}
+          Masukkan nominal yang ingin dibelanjakan. Pratinjau memakai cara hitung yang sama tanpa menyimpan data.
         </Typography>
         {error ? (
           <Alert severity="error" role="alert">
@@ -107,22 +114,28 @@ function PreviewContent({
           label="Nominal yang ingin dicek"
           name="previewAmount"
           value={amount}
+          inputRef={inputRef}
           onValueChange={(value) => {
             setAmount(value);
+            setAmountError(null);
             setPreview(null);
             setError(null);
           }}
-          helperText="Nominal Rupiah utuh."
+          onBlur={() => {
+            setAmountError(hasValidAmount ? null : "Nominal pratinjau harus lebih dari 0.");
+          }}
+          error={Boolean(amountError)}
+          helperText={amountError ?? "Nominal Rupiah utuh."}
           required
           autoFocus
         />
-        <Box>
-          <NeoButton tone="secondary" onClick={() => void handlePreview()} disabled={loading || !budgetId}>
-            {loading ? "Menghitung..." : "Lihat Dampak"}
-          </NeoButton>
-        </Box>
         <Box aria-live="polite" role="status" sx={{ minHeight: 24 }}>
           {preview ? <PreviewResultPanel result={preview.result} /> : null}
+          {preview && canRecord ? (
+            <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
+              Pengeluaran belum tersimpan. Lengkapi tanggal dan kategori di formulir berikutnya.
+            </Typography>
+          ) : null}
         </Box>
       </Box>
     </NeoModal>
@@ -130,6 +143,7 @@ function PreviewContent({
 }
 
 function PreviewResultPanel({ result }: { result: PreviewResult }) {
+  const isToday = result.referenceDate === todayLocalDate();
   return (
     <Box
       sx={{
@@ -145,21 +159,23 @@ function PreviewResultPanel({ result }: { result: PreviewResult }) {
     >
       <Box sx={{ display: "flex", justifyContent: "space-between", gap: 1, alignItems: "center", flexWrap: "wrap" }}>
         <Typography variant="h4" component="h3">
-          Dampak pratinjau
+          Dampak pratinjau{isToday ? "" : ` ${formatLongDate(result.referenceDate)}`}
         </Typography>
         <NeoBadge tone={paceTone[result.pace]}>{PACE_LABELS[result.pace] ?? result.pace}</NeoBadge>
       </Box>
       <Typography variant="body2">
-        Aman dibelanjakan hari ini: {formatIDR(result.before.safeToSpendToday)} →{" "}
+        {isToday ? "Sisa aman hari ini" : `Sisa aman ${formatLongDate(result.referenceDate)}`}:{" "}
+        {formatIDR(result.before.safeToSpendToday)} →{" "}
         <strong>{formatIDR(result.after.safeToSpendToday)}</strong>
       </Typography>
       <Typography variant="body2">
         Sisa anggaran: {formatIDR(result.before.remainingBudget)} →{" "}
         <strong>{formatIDR(result.after.remainingBudget)}</strong>
       </Typography>
-      {result.nextActiveDay ? (
+      {result.nextActiveDay &&
+      result.nextActiveDay.allocationBefore !== result.nextActiveDay.allocationAfter ? (
         <Typography variant="body2">
-          Jatah hari aktif berikutnya ({result.nextActiveDay.date}):{" "}
+          Jatah hari aktif berikutnya ({formatShortDate(result.nextActiveDay.date)}):{" "}
           {formatIDR(result.nextActiveDay.allocationBefore)} →{" "}
           <strong>{formatIDR(result.nextActiveDay.allocationAfter)}</strong>
         </Typography>

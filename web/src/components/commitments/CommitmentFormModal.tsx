@@ -16,7 +16,9 @@ import { NeoButton } from "@/components/common/NeoButton";
 import { NeoCurrencyInput } from "@/components/common/NeoCurrencyInput";
 import { NeoDatePicker } from "@/components/common/NeoDatePicker";
 import { NeoModal } from "@/components/common/NeoModal";
+import { DiscardChangesConfirm } from "@/components/common/DiscardChangesConfirm";
 import { getErrorMessage } from "@/lib/api/client";
+import { budgetOptionLabel, isBudgetOpenForUse, pickOpenBudget } from "@/lib/utils/budget";
 import { EXPENSE_CATEGORIES, FREQUENCY_LABELS, categoryLabel, todayLocalDate } from "@/lib/utils/format";
 import type { Budget, PlannedItem, PlannedItemCreateInput } from "@/types/api";
 
@@ -38,7 +40,7 @@ const schema = z
   })
   .superRefine((values, ctx) => {
     if (values.direction === "expense" && values.budgetId.trim() === "") {
-      ctx.addIssue({ code: "custom", path: ["budgetId"], message: "Budget wajib dipilih untuk tagihan." });
+      ctx.addIssue({ code: "custom", path: ["budgetId"], message: "Anggaran wajib dipilih untuk tagihan." });
     }
     if (values.endDate.trim() !== "") {
       if (!/^\d{4}-\d{2}-\d{2}$/.test(values.endDate)) {
@@ -69,19 +71,35 @@ export function CommitmentFormModal({
   onSubmit,
 }: CommitmentFormModalProps) {
   const [serverError, setServerError] = useState<string | null>(null);
+  const [confirmDiscard, setConfirmDiscard] = useState(false);
+  const [showOptional, setShowOptional] = useState(false);
   const isEdit = Boolean(item);
+  const todayDate = todayLocalDate();
+  const selectableBudgets = budgets.filter((budget) => isBudgetOpenForUse(budget, todayDate));
+  const currentBudget = item?.budgetId ? budgets.find((budget) => budget.id === item.budgetId) ?? null : null;
+  const budgetOptions =
+    currentBudget && !selectableBudgets.some((budget) => budget.id === currentBudget.id)
+      ? [currentBudget, ...selectableBudgets]
+      : selectableBudgets;
+  const preferredExpenseBudget = pickOpenBudget(budgets, todayDate, {
+    preferredId: defaultBudgetId,
+    preferRunning: true,
+  });
   const {
     control,
     register,
     handleSubmit,
+    getValues,
     reset,
+    setValue,
     watch,
-    formState: { errors, isSubmitting },
+    formState: { errors, isDirty, isSubmitting },
   } = useForm<FormValues>({
     resolver: zodResolver(schema),
+    mode: "onTouched",
     defaultValues: {
-      direction: "expense",
-      budgetId: defaultBudgetId ?? "",
+      direction: preferredExpenseBudget ? "expense" : "income",
+      budgetId: preferredExpenseBudget?.id ?? "",
       name: "",
       amount: undefined,
       category: "Bills",
@@ -98,6 +116,7 @@ export function CommitmentFormModal({
       return;
     }
     setServerError(null);
+    setShowOptional(Boolean(item?.note || item?.endDate));
     if (item) {
       reset({
         direction: item.direction,
@@ -113,9 +132,13 @@ export function CommitmentFormModal({
       });
       return;
     }
+    const preferredBudget = pickOpenBudget(budgets, todayDate, {
+      preferredId: defaultBudgetId,
+      preferRunning: true,
+    });
     reset({
-      direction: "expense",
-      budgetId: defaultBudgetId ?? budgets[0]?.id ?? "",
+      direction: preferredBudget ? "expense" : "income",
+      budgetId: preferredBudget?.id ?? "",
       name: "",
       amount: undefined,
       category: "Bills",
@@ -125,10 +148,20 @@ export function CommitmentFormModal({
       startDate: todayLocalDate(),
       endDate: "",
     });
-  }, [open, item, defaultBudgetId, budgets, reset]);
+  }, [open, item, defaultBudgetId, budgets, reset, todayDate]);
 
   const direction = watch("direction");
   const frequency = watch("frequency");
+  const startDate = watch("startDate");
+  const intervalUnit =
+    frequency === "WEEKLY" ? "minggu" : frequency === "MONTHLY" ? "bulan" : frequency === "YEARLY" ? "tahun" : "periode";
+
+  useEffect(() => {
+    const endDate = getValues("endDate");
+    if (endDate && startDate && endDate < startDate) {
+      setValue("endDate", startDate, { shouldValidate: true, shouldDirty: true });
+    }
+  }, [startDate, getValues, setValue]);
 
   const submit = handleSubmit(async (values) => {
     setServerError(null);
@@ -150,15 +183,26 @@ export function CommitmentFormModal({
     }
   });
 
+  const closeGuarded = () => {
+    if (isDirty) {
+      setConfirmDiscard(true);
+      return;
+    }
+    onClose();
+  };
+
   return (
+    <>
     <NeoModal
       open={open}
       title={isEdit ? "Ubah Komitmen" : "Tambah Komitmen"}
-      onClose={onClose}
+      onClose={closeGuarded}
       maxWidth="sm"
+      fullScreenOnMobile
+      preventAccidentalClose={isDirty}
       actions={
         <>
-          <NeoButton tone="outline" onClick={onClose} disabled={isSubmitting}>
+          <NeoButton tone="outline" onClick={closeGuarded} disabled={isSubmitting}>
             Batal
           </NeoButton>
           <NeoButton onClick={() => void submit()} disabled={isSubmitting}>
@@ -173,6 +217,9 @@ export function CommitmentFormModal({
             {serverError}
           </Alert>
         ) : null}
+        <Typography variant="overline" color="text.secondary" component="p">
+          Jenis & nominal
+        </Typography>
         <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr" }, gap: 2 }}>
           <Controller
             control={control}
@@ -180,13 +227,20 @@ export function CommitmentFormModal({
             render={({ field }) => (
               <TextField
                 select
-                label="Arah"
+                label="Jenis"
                 {...field}
                 error={Boolean(errors.direction)}
-                helperText={errors.direction?.message ?? "Tagihan mengurangi budget; pemasukan hanya informasi."}
+                helperText={
+                  errors.direction?.message ??
+                  (selectableBudgets.length === 0
+                    ? "Belum ada anggaran aktif; pemasukan tetap bisa dicatat."
+                    : "Pengeluaran rutin mengurangi anggaran; pemasukan hanya informasi.")
+                }
               >
-                <MenuItem value="expense">Tagihan (expense)</MenuItem>
-                <MenuItem value="income">Pemasukan (income)</MenuItem>
+                <MenuItem value="expense" disabled={!isEdit && selectableBudgets.length === 0}>
+                  Pengeluaran rutin
+                </MenuItem>
+                <MenuItem value="income">Pemasukan</MenuItem>
               </TextField>
             )}
           />
@@ -196,20 +250,27 @@ export function CommitmentFormModal({
             render={({ field }) => (
               <TextField
                 select
-                label="Budget terkait"
+                label="Anggaran terkait"
                 {...field}
                 value={direction === "income" ? "" : field.value}
                 disabled={direction === "income"}
                 error={Boolean(errors.budgetId)}
                 helperText={
                   direction === "income"
-                    ? "Pemasukan tidak terikat budget."
-                    : (errors.budgetId?.message ?? "Pilih anggaran yang akan di-reserve.")
+                    ? "Pemasukan tidak terikat anggaran."
+                    : (errors.budgetId?.message ??
+                        (currentBudget && !isBudgetOpenForUse(currentBudget, todayDate)
+                          ? "Anggaran terkait sudah ditutup atau berakhir. Pilih anggaran aktif."
+                          : "Pilih anggaran yang akan dicadangkan."))
                 }
               >
-                {budgets.map((budget) => (
-                  <MenuItem key={budget.id} value={budget.id}>
-                    {budget.name}
+                {budgetOptions.map((budget) => (
+                  <MenuItem
+                    key={budget.id}
+                    value={budget.id}
+                    disabled={!isBudgetOpenForUse(budget, todayDate)}
+                  >
+                    {budgetOptionLabel(budget, todayDate)}
                   </MenuItem>
                 ))}
               </TextField>
@@ -223,22 +284,23 @@ export function CommitmentFormModal({
           helperText={errors.name?.message ?? "Misalnya: Internet rumah, Gaji freelance."}
           required
         />
-        <Controller
-          control={control}
-          name="amount"
-          render={({ field }) => (
-            <NeoCurrencyInput
-              label="Nominal"
-              name="amount"
-              value={field.value}
-              onValueChange={field.onChange}
-              error={Boolean(errors.amount)}
-              helperText={errors.amount?.message}
-              required
-            />
-          )}
-        />
         <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr" }, gap: 2 }}>
+          <Controller
+            control={control}
+            name="amount"
+            render={({ field }) => (
+              <NeoCurrencyInput
+                label="Nominal"
+                name="amount"
+                inputRef={field.ref}
+                value={field.value}
+                onValueChange={field.onChange}
+                error={Boolean(errors.amount)}
+                helperText={errors.amount?.message}
+                required
+              />
+            )}
+          />
           <Controller
             control={control}
             name="category"
@@ -259,13 +321,10 @@ export function CommitmentFormModal({
               </TextField>
             )}
           />
-          <TextField
-            label="Catatan (opsional)"
-            {...register("note")}
-            error={Boolean(errors.note)}
-            helperText={errors.note?.message ?? "Maksimal 200 karakter."}
-          />
         </Box>
+        <Typography variant="overline" color="text.secondary" component="p">
+          Jadwal
+        </Typography>
         <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr" }, gap: 2 }}>
           <Controller
             control={control}
@@ -286,44 +345,79 @@ export function CommitmentFormModal({
             disabled={frequency === "FIXED"}
             {...register("interval", { valueAsNumber: true })}
             error={Boolean(errors.interval)}
-            helperText={errors.interval?.message ?? (frequency === "FIXED" ? "Sekali selalu interval 1." : "1-120.")}
+            helperText={
+              errors.interval?.message ??
+              (frequency === "FIXED"
+                ? "Jadwal sekali tidak memakai interval."
+                : `Ulangi setiap berapa ${intervalUnit} (1-120).`)
+            }
           />
         </Box>
-        <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr" }, gap: 2 }}>
-          <Controller
-            control={control}
-            name="startDate"
-            render={({ field }) => (
-              <NeoDatePicker
-                label="Tanggal mulai"
-                name="startDate"
-                value={field.value}
-                onValueChange={field.onChange}
-                error={Boolean(errors.startDate)}
-                helperText={errors.startDate?.message}
-                required
-              />
-            )}
-          />
-          <Controller
-            control={control}
-            name="endDate"
-            render={({ field }) => (
-              <NeoDatePicker
-                label="Tanggal selesai (opsional)"
-                name="endDate"
-                value={field.value}
-                onValueChange={field.onChange}
-                error={Boolean(errors.endDate)}
-                helperText={errors.endDate?.message ?? "Kosongkan bila tanpa batas akhir."}
-              />
-            )}
-          />
+        <Controller
+          control={control}
+          name="startDate"
+          render={({ field }) => (
+            <NeoDatePicker
+              label="Tanggal mulai"
+              name="startDate"
+              value={field.value}
+              onValueChange={field.onChange}
+              error={Boolean(errors.startDate)}
+              helperText={errors.startDate?.message}
+              required
+            />
+          )}
+        />
+        <Box>
+          <NeoButton
+            type="button"
+            tone="outline"
+            size="small"
+            aria-expanded={showOptional}
+            aria-controls="commitment-optional"
+            onClick={() => setShowOptional((value) => !value)}
+          >
+            {showOptional ? "Sembunyikan opsi lanjutan" : "Opsi lanjutan (catatan, tanggal selesai)"}
+          </NeoButton>
         </Box>
+        {showOptional ? (
+          <Box id="commitment-optional" sx={{ display: "grid", gap: 2 }}>
+            <TextField
+              label="Catatan (opsional)"
+              {...register("note")}
+              error={Boolean(errors.note)}
+              helperText={errors.note?.message ?? "Maksimal 200 karakter."}
+            />
+            <Controller
+              control={control}
+              name="endDate"
+              render={({ field }) => (
+                <NeoDatePicker
+                  label="Tanggal selesai (opsional)"
+                  name="endDate"
+                  value={field.value}
+                  onValueChange={field.onChange}
+                  min={startDate || undefined}
+                  error={Boolean(errors.endDate)}
+                  helperText={errors.endDate?.message ?? "Kosongkan bila tanpa batas akhir."}
+                />
+              )}
+            />
+          </Box>
+        ) : null}
         <Typography variant="body2" color="text.secondary">
-          Occurrence diturunkan otomatis dari jadwal. Tanggal 31 di bulan pendek mengikuti hari terakhir bulan.
+          Jadwal tagihan atau pemasukan diturunkan otomatis dari tanggal mulai. Tanggal 31 di bulan pendek mengikuti hari terakhir bulan.
         </Typography>
       </Box>
     </NeoModal>
+    <DiscardChangesConfirm
+      open={confirmDiscard}
+      onCancel={() => setConfirmDiscard(false)}
+      onConfirm={() => {
+        setConfirmDiscard(false);
+        onClose();
+      }}
+    />
+    </>
   );
 }

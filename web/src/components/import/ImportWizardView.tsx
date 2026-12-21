@@ -9,10 +9,13 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 
 import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
+import Checkbox from "@mui/material/Checkbox";
 import MenuItem from "@mui/material/MenuItem";
 import Skeleton from "@mui/material/Skeleton";
 import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
+import { useTheme } from "@mui/material/styles";
+import useMediaQuery from "@mui/material/useMediaQuery";
 
 import { NeoBadge, type BadgeTone } from "@/components/common/NeoBadge";
 import { NeoButton } from "@/components/common/NeoButton";
@@ -22,8 +25,10 @@ import { listBudgets } from "@/lib/api/budgetApi";
 import { getErrorMessage } from "@/lib/api/client";
 import {
   commitImport,
+  discardImport,
   listAllImportBatches,
   previewImport,
+  resumeImport,
   undoImport,
   uploadImport,
 }
@@ -31,7 +36,10 @@ import {
 from "@/lib/api/importApi";
 import { useIsClient } from "@/lib/hooks/useIsClient";
 import { isUnauthorizedError, useMe } from "@/lib/hooks/useMe";
+import { isBudgetOpenForUse, pickOpenBudget } from "@/lib/utils/budget";
 import {
+  addDays,
+  downloadBlob,
   EXPENSE_CATEGORIES,
   categoryLabel,
   formatCompactDate,
@@ -51,8 +59,10 @@ import type {
   ImportPreviewRow,
   ImportUploadResponse,
 } from "@/types/api";
+import { currentLoginPath } from "@/lib/utils/authRedirect";
 
 type Step = 1 | 2 | 3 | 4;
+const PREVIEW_PAGE_SIZE = 25;
 
 const statusTone: Record<ImportBatchStatus, BadgeTone> = {
   uploaded: "blue",
@@ -64,13 +74,13 @@ const statusTone: Record<ImportBatchStatus, BadgeTone> = {
 const statusLabel: Record<ImportBatchStatus, string> = {
   uploaded: "Terunggah",
   previewed: "Dipratinjau",
-  committed: "Ter-commit",
-  undone: "Di-undo",
+  committed: "Tercatat",
+  undone: "Dibatalkan",
 };
 
 const rowStatusLabel: Record<ImportPreviewRow["status"], string> = {
   valid: "Valid",
-  error: "Error",
+  error: "Tidak valid",
   duplicate: "Duplikat",
   ignored: "Diabaikan",
 };
@@ -112,6 +122,8 @@ export function ImportWizardView() {
   const router = useRouter();
   const queryClient = useQueryClient();
   const isClient = useIsClient();
+  const theme = useTheme();
+  const isCompact = useMediaQuery(theme.breakpoints.down("sm"));
   const today = isClient ? todayLocalDate() : null;
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -126,33 +138,62 @@ export function ImportWizardView() {
   const [upload, setUpload] = useState<ImportUploadResponse | null>(null);
   const [mapping, setMapping] = useState<ImportMapping | null>(null);
   const [preview, setPreview] = useState<ImportPreviewResponse | null>(null);
+  const [previewPage, setPreviewPage] = useState(0);
   const [selectedRows, setSelectedRows] = useState<Set<number>>(new Set());
-  const [category, setCategory] = useState("Food");
+  const [category, setCategory] = useState("");
   const [commitKey, setCommitKey] = useState("");
   const [summary, setSummary] = useState<ImportCommitSummary | null>(null);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [undoBatch, setUndoBatch] = useState<ImportBatch | null>(null);
+  const [discardBatch, setDiscardBatch] = useState<ImportBatch | null>(null);
+  const [pendingReset, setPendingReset] = useState<"file" | "budget" | null>(null);
+  const [historyLimit, setHistoryLimit] = useState(5);
   const [dragActive, setDragActive] = useState(false);
   const [liveMessage, setLiveMessage] = useState("");
+  const stepHeadingRef = useRef<HTMLHeadingElement | null>(null);
+  const previousStepRef = useRef<Step>(step);
 
   const me = useMe();
   useEffect(() => {
     if (me.isError && isUnauthorizedError(me.error)) {
-      router.replace("/auth/login");
+      router.replace(currentLoginPath());
     }
   }, [me.isError, me.error, router]);
+
+  useEffect(() => {
+    if (previousStepRef.current === step) {
+      return;
+    }
+    previousStepRef.current = step;
+    const frame = window.requestAnimationFrame(() => {
+      const heading = stepHeadingRef.current;
+      if (!heading) {
+        return;
+      }
+      heading.focus({ preventScroll: true });
+      const card = heading.closest("[data-import-step]");
+      const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      const target = card instanceof HTMLElement ? card : heading;
+      target.scrollIntoView({ behavior: prefersReducedMotion ? "auto" : "smooth", block: "start" });
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [step]);
 
   const ready = Boolean(me.data && today);
   const budgetsQuery = useQuery({ queryKey: ["budgets"], queryFn: listBudgets, enabled: ready });
   const budgets = budgetsQuery.data ?? [];
-  const activeBudget: Budget | null = budgets.find((budget) => budget.id === selectedBudgetId) ?? budgets[0] ?? null;
+  const todayDate = today ?? todayLocalDate();
+  const selectableBudgets = budgets.filter((budget) => isBudgetOpenForUse(budget, todayDate));
+  const activeBudget: Budget | null = pickOpenBudget(budgets, todayDate, {
+    preferredId: selectedBudgetId,
+  });
   const activeBudgetId = activeBudget?.id ?? null;
   const historyQuery = useQuery({
     queryKey: ["imports", activeBudgetId],
     queryFn: () => listAllImportBatches(activeBudgetId ?? undefined),
-    enabled: ready,
+    enabled: ready && activeBudgetId !== null,
   });
 
   const invalidateAfterImport = async () => {
@@ -171,7 +212,9 @@ export function ImportWizardView() {
     setUpload(null);
     setMapping(null);
     setPreview(null);
+    setPreviewPage(0);
     setSelectedRows(new Set());
+    setCategory("");
     setCommitKey("");
     setSummary(null);
     setError(null);
@@ -224,6 +267,7 @@ export function ImportWizardView() {
       setSummary(null);
       setStep(2);
       setLiveMessage(`File ${result.filename} terunggah dengan ${result.rowCount} baris.`);
+      await queryClient.invalidateQueries({ queryKey: ["imports"] });
     } catch (caught) {
       setError(getErrorMessage(caught));
     } finally {
@@ -252,10 +296,12 @@ export function ImportWizardView() {
     try {
       const result = await previewImport(upload.id, mapping);
       setPreview(result);
+      setPreviewPage(0);
       setSelectedRows(new Set(validRowNumbers(result.rows)));
       setCommitKey(newIdempotencyKey());
       setStep(3);
       setLiveMessage(`Pratinjau siap: ${result.validCount} baris valid, ${result.duplicateCount} duplikat, ${result.errorCount} error.`);
+      await queryClient.invalidateQueries({ queryKey: ["imports"] });
     } catch (caught) {
       setError(getErrorMessage(caught));
     } finally {
@@ -269,7 +315,11 @@ export function ImportWizardView() {
     }
     const rowNumbers = [...selectedRows].sort((a, b) => a - b);
     if (rowNumbers.length === 0) {
-      setError("Pilih minimal satu baris valid untuk di-commit.");
+      setError("Pilih minimal satu baris valid untuk dicatat.");
+      return;
+    }
+    if (!category) {
+      setError("Pilih kategori baris terpilih terlebih dahulu.");
       return;
     }
     setPending(true);
@@ -296,12 +346,68 @@ export function ImportWizardView() {
     setActionError(null);
     try {
       const result = await undoImport(undoBatch.id);
-      setLiveMessage(`Undo batch ${undoBatch.filename}: ${result.deletedCount} pengeluaran dihapus.`);
+      setLiveMessage(`Impor ${undoBatch.filename} dibatalkan: ${result.deletedCount} pengeluaran dihapus.`);
       await invalidateAfterImport();
+      resetWizard();
       setUndoBatch(null);
     } catch (caught) {
       setActionError(getErrorMessage(caught));
       setUndoBatch(null);
+    } finally {
+      setPending(false);
+    }
+  };
+
+  const handleDiscard = async () => {
+    if (!discardBatch || pending) {
+      return;
+    }
+    setPending(true);
+    setActionError(null);
+    try {
+      await discardImport(discardBatch.id);
+      setLiveMessage(`Impor ${discardBatch.filename} dibuang dari riwayat.`);
+      await invalidateAfterImport();
+      setDiscardBatch(null);
+    } catch (caught) {
+      setActionError(getErrorMessage(caught));
+      setDiscardBatch(null);
+    } finally {
+      setPending(false);
+    }
+  };
+
+  const requestResetWizard = (reason: "file" | "budget") => {
+    if (file || upload || preview || step > 1) {
+      setPendingReset(reason);
+      return;
+    }
+    resetWizard();
+  };
+
+  const handleResume = async (batch: ImportBatch) => {
+    if (pending) {
+      return;
+    }
+    setPending(true);
+    setError(null);
+    try {
+      const resumed = await resumeImport(batch.id);
+      setSelectedBudgetId(resumed.budgetId);
+      window.localStorage.setItem("pmsm_selected_budget", resumed.budgetId);
+      setFile(null);
+      setUpload(resumed);
+      setMapping(guessMapping(resumed.columns));
+      setPreview(null);
+      setPreviewPage(0);
+      setSelectedRows(new Set());
+      setCategory("");
+      setCommitKey("");
+      setSummary(null);
+      setStep(2);
+      setLiveMessage(`Melanjutkan impor ${resumed.filename} dari langkah pemetaan.`);
+    } catch (caught) {
+      setError(getErrorMessage(caught));
     } finally {
       setPending(false);
     }
@@ -322,8 +428,14 @@ export function ImportWizardView() {
     });
   };
 
+  const historyItems = historyQuery.data ?? [];
+  const visibleHistory = historyItems.slice(0, historyLimit);
   const allValidRows = preview ? validRowNumbers(preview.rows) : [];
   const allValidSelected = allValidRows.length > 0 && allValidRows.every((row) => selectedRows.has(row));
+  const previewRows = preview
+    ? preview.rows.slice(previewPage * PREVIEW_PAGE_SIZE, (previewPage + 1) * PREVIEW_PAGE_SIZE)
+    : [];
+  const previewPageCount = preview ? Math.max(1, Math.ceil(preview.rows.length / PREVIEW_PAGE_SIZE)) : 1;
 
   if (!today || me.isLoading) {
     return (
@@ -353,9 +465,11 @@ export function ImportWizardView() {
   }
 
   const stepLabel = (n: Step, label: string) => (
-    <NeoBadge tone={step === n ? "yellow" : step > n ? "mint" : "gray"}>
-      {n}. {label}
-    </NeoBadge>
+    <Box component="li" aria-current={step === n ? "step" : undefined}>
+      <NeoBadge tone={step === n ? "yellow" : step > n ? "mint" : "gray"}>
+        {n}. {label}
+      </NeoBadge>
+    </Box>
   );
 
   return (
@@ -370,14 +484,16 @@ export function ImportWizardView() {
             IMPOR MUTASI
           </Typography>
           <Typography component="h1" variant="h2">
-            Impor Mutasi CSV/XLS
+            Impor Mutasi CSV/XLSX
           </Typography>
-          <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5, maxWidth: 650 }}>
-            Unggah mutasi rekening, petakan kolom, pilih baris pengeluaran, lalu commit menjadi pengeluaran. File tidak
-            disimpan permanen dan PDF tidak didukung.
+          <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5, maxWidth: 520 }}>
+            Unggah mutasi rekening, petakan kolom, pilih baris pengeluaran, lalu catat menjadi pengeluaran. File tidak
+            disimpan permanen dan PDF tidak didukung. Butuh contoh? Unduh template di langkah unggah.
           </Typography>
         </Box>
-        <NeoBadge tone="blue">Langkah {step}/4</NeoBadge>
+        <NeoButton component={NextLink} href="/dashboard" tone="outline" size="small" sx={{ display: { md: "none" } }}>
+          Kembali ke Beranda
+        </NeoButton>
       </Box>
 
       {actionError ? (
@@ -390,43 +506,96 @@ export function ImportWizardView() {
       </Box>
 
       <NeoCard sx={{ p: 2 }}>
-        <Box sx={{ display: "flex", gap: 1, flexWrap: "wrap", alignItems: "center" }}>
+        <Box component="ol" aria-label="Tahapan impor" sx={{ listStyle: "none", m: 0, p: 0, display: "flex", gap: 1, flexWrap: "wrap", alignItems: "center" }}>
           {stepLabel(1, "Unggah")}
-          {stepLabel(2, "Petakan")}
+          {stepLabel(2, "Pemetaan")}
           {stepLabel(3, "Pratinjau")}
           {stepLabel(4, "Selesai")}
         </Box>
-        <Box sx={{ display: "flex", gap: 1.5, alignItems: "center", flexWrap: "wrap", mt: 1.75 }}>
-          <TextField
-            select
-            size="small"
-            label="Anggaran tujuan impor"
-            value={activeBudgetId ?? ""}
-            onChange={(event) => {
-              setSelectedBudgetId(event.target.value);
-              window.localStorage.setItem("pmsm_selected_budget", event.target.value);
-              resetWizard();
-            }}
-            sx={{ minWidth: { xs: "100%", sm: 300 } }}
-            disabled={budgetsQuery.isLoading || pending}
-          >
-            {budgets.map((budget) => (
-              <MenuItem key={budget.id} value={budget.id}>
-                {budget.name}
-                {budget.closedAt ? " (ditutup)" : ""}
-              </MenuItem>
-            ))}
-          </TextField>
+        <Box
+          sx={{
+            display: "flex",
+            gap: 1.5,
+            alignItems: "center",
+            flexWrap: "wrap",
+            mt: { xs: 2.5, sm: 1.75 },
+            pt: { xs: 1.5, sm: 0 },
+            borderTop: { xs: "1.5px dashed", sm: "none" },
+            borderColor: "divider",
+          }}
+        >
+          {step === 1 ? (
+            <TextField
+              select
+              size="small"
+              label="Anggaran tujuan impor"
+              value={activeBudgetId ?? ""}
+              onChange={(event) => {
+                setSelectedBudgetId(event.target.value);
+                window.localStorage.setItem("pmsm_selected_budget", event.target.value);
+                resetWizard();
+              }}
+              sx={{ minWidth: { xs: "100%", sm: 300 } }}
+              disabled={budgetsQuery.isLoading || pending}
+              slotProps={{ select: { displayEmpty: true }, inputLabel: { shrink: true } }}
+            >
+              {selectableBudgets.length === 0 ? (
+                <MenuItem value="" disabled>
+                  Belum ada anggaran aktif
+                </MenuItem>
+              ) : null}
+              {selectableBudgets.map((budget) => (
+                <MenuItem key={budget.id} value={budget.id}>
+                  {budget.name}
+                </MenuItem>
+              ))}
+            </TextField>
+          ) : activeBudget ? (
+            <Box
+              sx={{
+                display: "flex",
+                alignItems: "center",
+                gap: 1,
+                flexWrap: "wrap",
+                minHeight: 44,
+                minWidth: 0,
+                maxWidth: "100%",
+                px: 1.5,
+                py: 0.75,
+                border: "2px solid",
+                borderColor: "text.primary",
+                borderRadius: "12px",
+                backgroundColor: "background.default",
+              }}
+            >
+              <Typography
+                variant="body2"
+                sx={{ fontWeight: 800, minWidth: 0, maxWidth: "100%", overflowWrap: "anywhere" }}
+              >
+                Tujuan: {activeBudget.name}
+              </Typography>
+              <NeoButton
+                tone="outline"
+                size="small"
+                onClick={() => requestResetWizard("budget")}
+                sx={{ ml: "auto", flexShrink: 0 }}
+              >
+                Ganti anggaran
+              </NeoButton>
+            </Box>
+          ) : null}
           {budgetsQuery.isLoading ? <Skeleton variant="rounded" width={180} height={44} /> : null}
           {budgetsQuery.isError ? (
-            <Alert severity="error" role="alert">
+            <Alert
+              severity="error"
+              role="alert"
+              action={
+                <NeoButton tone="outline" size="small" onClick={() => void budgetsQuery.refetch()}>
+                  Coba lagi
+                </NeoButton>
+              }
+            >
               Gagal memuat anggaran: {getErrorMessage(budgetsQuery.error)}
-            </Alert>
-          ) : null}
-          {!budgetsQuery.isLoading && budgets.length === 0 ? (
-            <Alert severity="info">
-              Belum ada anggaran.{" "}
-              <NextLink href="/dashboard">Buat anggaran dulu di Dashboard</NextLink>.
             </Alert>
           ) : null}
         </Box>
@@ -439,10 +608,44 @@ export function ImportWizardView() {
       ) : null}
 
       {step === 1 ? (
-        <NeoCard sx={{ p: 2.5 }}>
-          <Typography component="h2" variant="h4" sx={{ mb: 1.5 }}>
+        <NeoCard data-import-step sx={{ p: 2.5, scrollMarginTop: { xs: 76, sm: 80 } }}>
+          <Typography
+            ref={stepHeadingRef}
+            tabIndex={-1}
+            component="h2"
+            variant="h4"
+            sx={{ mb: 1.5, outline: "none", scrollMarginTop: { xs: 76, sm: 80 } }}
+          >
             Unggah file mutasi
           </Typography>
+          {budgetsQuery.isLoading ? (
+            <Skeleton variant="rounded" height={180} />
+          ) : selectableBudgets.length === 0 ? (
+            <Box
+              sx={{
+                border: "2px dashed",
+                borderColor: "text.primary",
+                borderRadius: "12px",
+                p: { xs: 2.5, sm: 3 },
+                textAlign: "center",
+              }}
+            >
+              <Typography variant="body1" sx={{ fontWeight: 800 }}>
+                {budgets.length === 0
+                  ? "Belum ada anggaran untuk tujuan impor."
+                  : "Belum ada anggaran aktif untuk tujuan impor."}
+              </Typography>
+              <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5, mb: 2 }}>
+                {budgets.length === 0
+                  ? "Buat anggaran dulu, lalu kembali ke sini untuk mengunggah mutasi."
+                  : "Semua anggaran sudah ditutup atau berakhir. Buat anggaran aktif dulu, lalu kembali ke sini untuk mengunggah mutasi."}
+              </Typography>
+              <NeoButton component={NextLink} href="/dashboard">
+                Buat Anggaran di Beranda
+              </NeoButton>
+            </Box>
+          ) : (
+          <>
           <Box
             onDragOver={(event) => {
               event.preventDefault();
@@ -456,28 +659,59 @@ export function ImportWizardView() {
               borderRadius: "12px",
               p: 3,
               textAlign: "center",
-              backgroundColor: dragActive ? tokens.colors.warm.light : "background.default",
+              backgroundColor: dragActive ? "action.hover" : "background.default",
             }}
           >
             <Typography variant="body1" sx={{ fontWeight: 700 }}>
               Seret file ke sini atau pilih dari perangkat
             </Typography>
-            <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5, mb: 2 }}>
-              CSV (pemisah koma, titik koma, atau tab; UTF-8/Windows-1252) atau XLSX sheet pertama. Maksimal 5 MB dan
-              5.000 baris.
+            <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5, mb: 1.5 }}>
+              File CSV atau XLSX, maksimal 5 MB dan 5.000 baris.
             </Typography>
+            <Box component="details" sx={{ mb: 2, textAlign: "left", maxWidth: 520, mx: "auto" }}>
+              <Typography
+                component="summary"
+                variant="body2"
+                sx={{ cursor: "pointer", fontWeight: 700, py: 1.5, minHeight: 44 }}
+              >
+                Detail format file
+              </Typography>
+              <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
+                CSV dengan pemisah koma, titik koma, atau tab; encoding UTF-8 atau Windows-1252. Untuk XLSX, hanya
+                lembar pertama yang dibaca.
+              </Typography>
+            </Box>
             <input
               ref={fileInputRef}
               id="import-file"
               type="file"
               accept=".csv,.xlsx"
               onChange={handleFileChange}
-              aria-label="Pilih file mutasi CSV atau XLSX"
+              tabIndex={-1}
+              aria-hidden="true"
               style={{ position: "absolute", width: 1, height: 1, overflow: "hidden", clip: "rect(0 0 0 0)" }}
             />
-            <NeoButton type="button" tone="outline" onClick={() => fileInputRef.current?.click()} disabled={pending}>
-              Pilih File
-            </NeoButton>
+            <Box sx={{ display: "flex", gap: 1, justifyContent: "center", flexWrap: "wrap" }}>
+              <NeoButton type="button" tone="outline" onClick={() => fileInputRef.current?.click()} disabled={pending}>
+                Pilih File
+              </NeoButton>
+              <NeoButton
+                type="button"
+                tone="ghost"
+                onClick={() => {
+                  const sampleStart = today ?? todayLocalDate();
+                  const sampleNext = addDays(sampleStart, 1);
+                  const dmy = (iso: string) => {
+                    const [year, month, day] = iso.split("-");
+                    return `${day}/${month}/${year}`;
+                  };
+                  const csv = `Tanggal;Keterangan;Nominal\n${dmy(sampleStart)};Makan siang;-25000\n${dmy(sampleNext)};Transport;-15000\n`;
+                  downloadBlob(new Blob([csv], { type: "text/csv;charset=utf-8" }), "contoh-mutasi.csv");
+                }}
+              >
+                Unduh contoh CSV
+              </NeoButton>
+            </Box>
             {file ? (
               <Typography variant="body2" sx={{ mt: 1.5, fontWeight: 700 }}>
                 File dipilih: {file.name} ({formatNumber(Math.ceil(file.size / 1024))} KB)
@@ -489,12 +723,20 @@ export function ImportWizardView() {
               {pending ? "Mengunggah..." : "Unggah dan Lanjut Petakan"}
             </NeoButton>
           </Box>
+          </>
+          )}
         </NeoCard>
       ) : null}
 
       {step === 2 && upload && mapping ? (
-        <NeoCard sx={{ p: 2.5, display: "grid", gap: 2 }}>
-          <Typography component="h2" variant="h4">
+        <NeoCard data-import-step sx={{ p: 2.5, display: "grid", gap: 2, scrollMarginTop: { xs: 76, sm: 80 } }}>
+          <Typography
+            ref={stepHeadingRef}
+            tabIndex={-1}
+            component="h2"
+            variant="h4"
+            sx={{ outline: "none", scrollMarginTop: { xs: 76, sm: 80 } }}
+          >
             Petakan kolom — {upload.filename}
           </Typography>
           <Typography variant="body2" color="text.secondary">
@@ -523,14 +765,15 @@ export function ImportWizardView() {
             </TextField>
             <TextField
               select
-              label="Mode nominal"
+              label="Cara mencatat nominal"
+              helperText={mapping.amountMode === "SINGLE_AMOUNT" ? "Nilai negatif dianggap pengeluaran." : "Debit dianggap pengeluaran; kredit diabaikan."}
               value={mapping.amountMode}
               onChange={(event) =>
                 setMapping({ ...mapping, amountMode: event.target.value as ImportMapping["amountMode"] })
               }
             >
-              <MenuItem value="SINGLE_AMOUNT">Nominal tunggal (negatif = pengeluaran)</MenuItem>
-              <MenuItem value="DEBIT_CREDIT">Debit / Kredit terpisah</MenuItem>
+              <MenuItem value="SINGLE_AMOUNT">Satu kolom nominal</MenuItem>
+              <MenuItem value="DEBIT_CREDIT">Kolom debit dan kredit</MenuItem>
             </TextField>
             {mapping.amountMode === "SINGLE_AMOUNT" ? (
               <TextField
@@ -557,7 +800,7 @@ export function ImportWizardView() {
                 </TextField>
                 <TextField
                   select
-                  label="Kolom kredit (bukan pengeluaran)"
+                  label="Kolom kredit (diabaikan)"
                   value={mapping.creditColumn ?? ""}
                   onChange={(event) => setMapping({ ...mapping, creditColumn: event.target.value })}
                 >
@@ -588,8 +831,8 @@ export function ImportWizardView() {
                 setMapping({ ...mapping, numberFormat: event.target.value as ImportMapping["numberFormat"] })
               }
             >
-              <MenuItem value="id">Indonesia (1.234,56)</MenuItem>
-              <MenuItem value="en">Internasional (1,234.56)</MenuItem>
+              <MenuItem value="id">1.234,56 (Indonesia)</MenuItem>
+              <MenuItem value="en">1,234.56 (Internasional)</MenuItem>
             </TextField>
           </Box>
 
@@ -631,7 +874,7 @@ export function ImportWizardView() {
           </Box>
 
           <Box sx={{ display: "flex", gap: 1.5, flexWrap: "wrap" }}>
-            <NeoButton tone="outline" onClick={resetWizard} disabled={pending}>
+            <NeoButton tone="outline" onClick={() => requestResetWizard("file")} disabled={pending}>
               Ganti File
             </NeoButton>
             <NeoButton onClick={() => void handlePreview()} disabled={pending}>
@@ -642,16 +885,34 @@ export function ImportWizardView() {
       ) : null}
 
       {step === 3 && preview ? (
-        <NeoCard sx={{ p: 2.5, display: "grid", gap: 2 }}>
+        <NeoCard
+          data-import-step
+          sx={{ p: 2.5, display: "grid", gap: 2, overflow: "visible", scrollMarginTop: { xs: 76, sm: 80 } }}
+        >
           <Box sx={{ display: "flex", justifyContent: "space-between", gap: 1.5, flexWrap: "wrap", alignItems: "center" }}>
-            <Typography component="h2" variant="h4">
-              Pratinjau baris
+            <Typography
+              ref={stepHeadingRef}
+              tabIndex={-1}
+              component="h2"
+              variant="h4"
+              sx={{ outline: "none", scrollMarginTop: { xs: 76, sm: 80 } }}
+            >
+              Pratinjau baris{upload ? ` — ${upload.filename}` : ""}
             </Typography>
-            <Box sx={{ display: "flex", gap: 1, flexWrap: "wrap" }}>
-              <NeoBadge tone="mint">{preview.validCount} valid</NeoBadge>
-              <NeoBadge tone="coral">{preview.errorCount} error</NeoBadge>
-              <NeoBadge tone="gray">{preview.duplicateCount} duplikat</NeoBadge>
-              <NeoBadge tone="yellow">{preview.ignoredCount} diabaikan</NeoBadge>
+            <Box sx={{ display: "flex", gap: 1, flexWrap: "wrap", alignItems: "center" }}>
+              <NeoBadge tone={preview.validCount > 0 ? "mint" : "gray"}>{preview.validCount} valid</NeoBadge>
+              {preview.errorCount > 0 ? <NeoBadge tone="coral">{preview.errorCount} error</NeoBadge> : null}
+              {preview.duplicateCount > 0 ? (
+                <NeoBadge tone="gray">{preview.duplicateCount} duplikat</NeoBadge>
+              ) : null}
+              {preview.ignoredCount > 0 ? (
+                <NeoBadge tone="yellow">{preview.ignoredCount} diabaikan</NeoBadge>
+              ) : null}
+              {preview.errorCount === 0 && preview.duplicateCount === 0 && preview.ignoredCount === 0 ? (
+                <Typography variant="body2" color="text.secondary" sx={{ fontWeight: 700 }}>
+                  tanpa error
+                </Typography>
+              ) : null}
             </Box>
           </Box>
           <Box sx={{ display: "flex", gap: 1.5, flexWrap: "wrap", alignItems: "center" }}>
@@ -662,7 +923,12 @@ export function ImportWizardView() {
               value={category}
               onChange={(event) => setCategory(event.target.value)}
               sx={{ minWidth: { xs: "100%", sm: 280 } }}
+              slotProps={{ select: { displayEmpty: true }, inputLabel: { shrink: true } }}
+              helperText={!category ? "Pilih kategori sebelum mencatat baris terpilih." : undefined}
             >
+              <MenuItem value="" disabled>
+                Pilih kategori
+              </MenuItem>
               {EXPENSE_CATEGORIES.map((item) => (
                 <MenuItem key={item} value={item}>{categoryLabel(item)}</MenuItem>
               ))}
@@ -671,19 +937,141 @@ export function ImportWizardView() {
               {selectedRows.size} baris dipilih dari {allValidRows.length} baris valid.
             </Typography>
           </Box>
+          {preview.rows.length > PREVIEW_PAGE_SIZE ? (
+            <Box
+              sx={{
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "space-between",
+                gap: 1,
+                flexWrap: "wrap",
+              }}
+            >
+              <Typography variant="body2" color="text.secondary">
+                Baris {previewPage * PREVIEW_PAGE_SIZE + 1}–
+                {Math.min((previewPage + 1) * PREVIEW_PAGE_SIZE, preview.rows.length)} dari {preview.rows.length}
+              </Typography>
+              <Box sx={{ display: "flex", gap: 1 }}>
+                <NeoButton
+                  tone="outline"
+                  size="small"
+                  disabled={previewPage === 0}
+                  onClick={() => setPreviewPage((value) => Math.max(0, value - 1))}
+                >
+                  Sebelumnya
+                </NeoButton>
+                <NeoButton
+                  tone="outline"
+                  size="small"
+                  disabled={previewPage >= previewPageCount - 1}
+                  onClick={() => setPreviewPage((value) => Math.min(previewPageCount - 1, value + 1))}
+                >
+                  Berikutnya
+                </NeoButton>
+              </Box>
+            </Box>
+          ) : null}
+          {isCompact ? (
+          <>
+          <Box
+            sx={{
+              display: "flex",
+              alignItems: "center",
+              gap: 1,
+              border: "2px solid",
+              borderColor: "text.primary",
+              borderRadius: "12px",
+              p: 0.5,
+            }}
+          >
+            <Checkbox
+              checked={allValidSelected}
+              disabled={pending || allValidRows.length === 0}
+              onChange={() => setSelectedRows(allValidSelected ? new Set() : new Set(allValidRows))}
+              slotProps={{ input: { "aria-label": "Pilih semua baris valid" } }}
+            />
+            <Typography variant="body2" sx={{ fontWeight: 700 }}>
+              Pilih semua baris valid
+            </Typography>
+          </Box>
+          <Box
+            component="ul"
+            aria-label="Daftar pratinjau baris impor"
+            sx={{ display: "grid", listStyle: "none", m: 0, p: 0, gap: 1.25 }}
+          >
+            {previewRows.map((row) => {
+              const isSelected = selectedRows.has(row.rowNumber);
+              return (
+                <Box
+                  component="li"
+                  key={`${row.rowNumber}-${row.fingerprint}`}
+                  sx={{
+                    display: "grid",
+                    gap: 0.75,
+                    border: "2px solid",
+                    borderColor: "text.primary",
+                    borderRadius: "12px",
+                    p: 1,
+                    backgroundColor: isSelected ? "rgba(255, 225, 93, 0.18)" : "background.default",
+                  }}
+                >
+                  <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
+                    <Checkbox
+                      checked={isSelected}
+                      disabled={row.status !== "valid" || pending}
+                      onChange={() => toggleRow(row)}
+                      slotProps={{
+                        input: { "aria-label": `Pilih baris ${row.rowNumber} ${row.description}` },
+                      }}
+                    />
+                    <Typography variant="body2" sx={{ fontWeight: 800 }}>
+                      Baris {row.rowNumber}
+                    </Typography>
+                    <Box sx={{ ml: "auto" }}>
+                      <NeoBadge tone={rowStatusTone[row.status]}>{rowStatusLabel[row.status]}</NeoBadge>
+                    </Box>
+                  </Box>
+                  <Typography variant="body2" sx={{ fontWeight: 700 }}>
+                    {row.description || "—"}
+                  </Typography>
+                  <Box sx={{ display: "flex", justifyContent: "space-between", gap: 1, flexWrap: "wrap" }}>
+                    <Typography variant="body2" color="text.secondary">
+                      {row.date ? formatShortDate(row.date) : "Tanggal —"}
+                    </Typography>
+                    <Typography
+                      variant="body2"
+                      sx={{
+                        fontFamily: tokens.fonts.mono,
+                        fontWeight: 700,
+                        fontVariantNumeric: "tabular-nums",
+                      }}
+                    >
+                      {row.amount > 0 ? formatIDR(row.amount) : "—"}
+                    </Typography>
+                  </Box>
+                  {row.errorMessage ? (
+                    <Typography variant="body2" color="text.secondary" sx={{ fontWeight: 600 }}>
+                      {row.errorMessage}
+                    </Typography>
+                  ) : null}
+                </Box>
+              );
+            })}
+          </Box>
+          </>
+          ) : (
           <Box sx={{ overflowX: "auto" }}>
             <Box component="table" aria-label="Tabel pratinjau baris impor" sx={{ width: "100%", borderCollapse: "collapse", fontSize: "0.8rem" }}>
               <Box component="thead">
                 <Box component="tr">
-                  <Box component="th" scope="col" sx={{ p: 0.75, textAlign: "left", borderBottom: "2px solid", borderColor: "text.primary" }}>
-                    <input
-                      type="checkbox"
-                      aria-label="Pilih semua baris valid"
+                  <Box component="th" scope="col" sx={{ p: 0, textAlign: "center", borderBottom: "2px solid", borderColor: "text.primary" }}>
+                    <Checkbox
                       checked={allValidSelected}
                       disabled={pending || allValidRows.length === 0}
                       onChange={() =>
                         setSelectedRows(allValidSelected ? new Set() : new Set(allValidRows))
                       }
+                      slotProps={{ input: { "aria-label": "Pilih semua baris valid" } }}
                     />
                   </Box>
                   {["No", "Tanggal", "Deskripsi", "Nominal", "Status", "Alasan"].map((heading) => (
@@ -699,19 +1087,20 @@ export function ImportWizardView() {
                 </Box>
               </Box>
               <Box component="tbody">
-                {preview.rows.map((row) => (
+                {previewRows.map((row) => (
                   <Box
                     component="tr"
                     key={`${row.rowNumber}-${row.fingerprint}`}
                     sx={{ backgroundColor: selectedRows.has(row.rowNumber) ? "rgba(255, 225, 93, 0.18)" : "transparent" }}
                   >
-                    <Box component="td" sx={{ p: 0.75, borderBottom: "1px solid", borderColor: "divider" }}>
-                      <input
-                        type="checkbox"
-                        aria-label={`Pilih baris ${row.rowNumber} ${row.description}`}
+                    <Box component="td" sx={{ p: 0, textAlign: "center", borderBottom: "1px solid", borderColor: "divider" }}>
+                      <Checkbox
                         checked={selectedRows.has(row.rowNumber)}
                         disabled={row.status !== "valid" || pending}
                         onChange={() => toggleRow(row)}
+                        slotProps={{
+                          input: { "aria-label": `Pilih baris ${row.rowNumber} ${row.description}` },
+                        }}
                       />
                     </Box>
                     <Box component="td" sx={{ p: 0.75, borderBottom: "1px solid", borderColor: "divider" }}>{row.rowNumber}</Box>
@@ -744,7 +1133,21 @@ export function ImportWizardView() {
               </Box>
             </Box>
           </Box>
-          <Box sx={{ display: "flex", gap: 1.5, flexWrap: "wrap" }}>
+          )}
+          <Box
+            sx={{
+              display: "flex",
+              gap: 1.5,
+              flexWrap: "wrap",
+              position: "sticky",
+              bottom: { xs: "calc(72px + env(safe-area-inset-bottom))", md: 0 },
+              backgroundColor: "background.paper",
+              py: 1,
+              zIndex: 2,
+              borderTop: "1.5px dashed",
+              borderColor: "divider",
+            }}
+          >
             <NeoButton
               tone="outline"
               onClick={() => {
@@ -753,41 +1156,74 @@ export function ImportWizardView() {
               }}
               disabled={pending}
             >
-              Kembali ke Mapping
+              Kembali ke Pemetaan
             </NeoButton>
-            <NeoButton onClick={() => void handleCommit()} disabled={pending || selectedRows.size === 0}>
-              {pending ? "Meng-commit..." : `Commit ${selectedRows.size} Baris Terpilih`}
+            <NeoButton onClick={() => void handleCommit()} disabled={pending || selectedRows.size === 0 || !category}>
+              {pending ? "Mencatat..." : `Catat ${selectedRows.size} Baris Terpilih`}
             </NeoButton>
           </Box>
         </NeoCard>
       ) : null}
 
       {step === 4 && summary ? (
-        <NeoCard tone="mint" sx={{ p: 2.5, display: "grid", gap: 1.5, color: "#000000" }}>
-          <Typography component="h2" variant="h4" sx={{ color: "#000000" }}>
+        <NeoCard
+          data-import-step
+          tone="mint"
+          sx={{ p: 2.5, display: "grid", gap: 1.5, color: "#000000", scrollMarginTop: { xs: 76, sm: 80 } }}
+        >
+          <Typography
+            ref={stepHeadingRef}
+            tabIndex={-1}
+            component="h2"
+            variant="h4"
+            sx={{ color: "#000000", outline: "none", scrollMarginTop: { xs: 76, sm: 80 } }}
+          >
             Impor selesai
           </Typography>
+          <Typography variant="body2" sx={{ color: "#000000", fontWeight: 800 }}>
+            Tujuan: {activeBudget?.name ?? "—"}{upload ? ` · File: ${upload.filename}` : ""}
+          </Typography>
           <Typography variant="body1" sx={{ color: "#000000" }}>
-            {summary.createdCount} pengeluaran dibuat, {summary.skippedCount} baris terpilih dilewati. Total baris
-            terpilih: {summary.totalSelected}.
+            {summary.createdCount} pengeluaran dibuat dari {summary.totalSelected} baris terpilih
+            {summary.skippedCount > 0 ? `; ${summary.skippedCount} baris dilewati` : ""}.
           </Typography>
           <Box sx={{ display: "flex", gap: 1.5, flexWrap: "wrap" }}>
+            <NeoButton
+              tone="outline"
+              onClick={() => {
+                const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+                document.getElementById("import-history")?.scrollIntoView({
+                  behavior: prefersReducedMotion ? "auto" : "smooth",
+                  block: "start",
+                });
+                window.setTimeout(() => {
+                  document.getElementById("import-history-heading")?.focus({ preventScroll: true });
+                }, 0);
+              }}
+            >
+              Lihat riwayat impor
+            </NeoButton>
             <NeoButton tone="outline" onClick={resetWizard}>
               Impor File Lain
             </NeoButton>
             <NeoButton component={NextLink} href="/dashboard">
-              Lihat di Dashboard
+              Lihat di Beranda
             </NeoButton>
           </Box>
         </NeoCard>
       ) : null}
 
-      <NeoCard component="section" aria-labelledby="import-history-heading" sx={{ p: 2.5 }}>
+      <NeoCard
+        component="section"
+        id="import-history"
+        aria-labelledby="import-history-heading"
+        sx={{ p: 2.5, scrollMarginTop: { xs: 76, sm: 84 } }}
+      >
         <Box sx={{ display: "flex", justifyContent: "space-between", gap: 1, alignItems: "center", mb: 1.5, flexWrap: "wrap" }}>
-          <Typography id="import-history-heading" component="h2" variant="h4">
+          <Typography id="import-history-heading" component="h2" variant="h4" tabIndex={-1} sx={{ outline: "none" }}>
             Riwayat impor
           </Typography>
-          <NeoBadge tone="gray">{historyQuery.data?.length ?? 0} batch</NeoBadge>
+          <NeoBadge tone="gray">{historyQuery.data?.length ?? 0} impor</NeoBadge>
         </Box>
         {historyQuery.isLoading ? (
           <Skeleton variant="rounded" height={120} />
@@ -803,7 +1239,7 @@ export function ImportWizardView() {
           >
             Gagal memuat riwayat impor: {getErrorMessage(historyQuery.error)}
           </Alert>
-        ) : (historyQuery.data ?? []).length === 0 ? (
+        ) : historyItems.length === 0 ? (
           <Box sx={{ border: "2px dashed", borderColor: "text.primary", borderRadius: "12px", p: 2.5, textAlign: "center" }}>
             <Typography variant="body2" color="text.secondary">
               Belum ada riwayat impor untuk anggaran ini.
@@ -811,7 +1247,7 @@ export function ImportWizardView() {
           </Box>
         ) : (
           <Box component="ul" sx={{ listStyle: "none", m: 0, p: 0, display: "grid", gap: 1.25 }}>
-            {(historyQuery.data ?? []).map((batch) => (
+            {visibleHistory.map((batch) => (
               <Box
                 component="li"
                 key={batch.id}
@@ -830,14 +1266,18 @@ export function ImportWizardView() {
               >
                 <Box sx={{ minWidth: 0 }}>
                   <Box sx={{ display: "flex", gap: 1, alignItems: "center", flexWrap: "wrap" }}>
-                    <Typography variant="body1" sx={{ fontWeight: 800 }}>
+                    <Typography variant="body1" sx={{ fontWeight: 800, overflowWrap: "anywhere" }}>
                       {batch.filename}
                     </Typography>
                     <NeoBadge tone={statusTone[batch.status]}>{statusLabel[batch.status]}</NeoBadge>
                   </Box>
                   <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
                     {formatCompactDate(batch.createdAt.slice(0, 10))} · {batch.rowCount} baris ·{" "}
-                    {batch.committedAt ? `commit ${formatCompactDate(batch.committedAt.slice(0, 10))}` : "belum commit"}
+                    {batch.status === "undone" && batch.undoneAt
+                      ? `dibatalkan ${formatCompactDate(batch.undoneAt.slice(0, 10))}`
+                      : batch.committedAt
+                        ? `dicatat ${formatCompactDate(batch.committedAt.slice(0, 10))}`
+                        : "belum dicatat"}
                   </Typography>
                 </Box>
                 {batch.status === "committed" ? (
@@ -846,29 +1286,103 @@ export function ImportWizardView() {
                     tone="danger"
                     onClick={() => setUndoBatch(batch)}
                     disabled={pending}
-                    aria-label={`Undo impor ${batch.filename}`}
+                    aria-label={`Batalkan impor ${batch.filename} (${statusLabel[batch.status]}, ${formatCompactDate(batch.createdAt.slice(0, 10))}, ${batch.id.slice(0, 8)})`}
                   >
-                    Undo Impor
+                    Batalkan Impor
                   </NeoButton>
+                ) : batch.status === "uploaded" || batch.status === "previewed" ? (
+                  <Box sx={{ display: "flex", gap: 1, flexWrap: "wrap" }}>
+                    <NeoButton
+                      size="small"
+                      tone="secondary"
+                      onClick={() => void handleResume(batch)}
+                      disabled={pending || upload?.id === batch.id}
+                      aria-label={`Lanjutkan impor ${batch.filename} (${statusLabel[batch.status]}, ${formatCompactDate(batch.createdAt.slice(0, 10))}, ${batch.id.slice(0, 8)})`}
+                    >
+                      Lanjutkan
+                    </NeoButton>
+                    <NeoButton
+                      size="small"
+                      tone="outline"
+                      onClick={() => setDiscardBatch(batch)}
+                      disabled={pending || upload?.id === batch.id}
+                      aria-label={`Hapus impor ${batch.filename} dari riwayat (${statusLabel[batch.status]}, ${formatCompactDate(batch.createdAt.slice(0, 10))}, ${batch.id.slice(0, 8)})`}
+                    >
+                      Hapus
+                    </NeoButton>
+                  </Box>
                 ) : null}
               </Box>
             ))}
           </Box>
         )}
+        {historyItems.length > 5 ? (
+          <Box sx={{ mt: 1.5, display: "flex", justifyContent: "center" }}>
+            <NeoButton
+              tone="outline"
+              size="small"
+              onClick={() => setHistoryLimit((current) => (current >= historyItems.length ? 5 : historyItems.length))}
+            >
+              {historyLimit >= historyItems.length
+                ? "Tampilkan 5 terbaru"
+                : `Tampilkan semua (${historyItems.length})`}
+            </NeoButton>
+          </Box>
+        ) : null}
       </NeoCard>
 
       <NeoConfirmModal
         open={Boolean(undoBatch)}
-        title="Undo batch impor?"
+        title="Batalkan impor ini?"
         message={
           undoBatch
             ? `Semua pengeluaran hasil impor "${undoBatch.filename}" akan dihapus. Pengeluaran lain tidak berubah. Tindakan ini tidak dapat dibatalkan.`
             : ""
         }
-        confirmLabel="Undo Impor"
+        confirmLabel="Batalkan Impor"
         isLoading={pending}
         onCancel={() => setUndoBatch(null)}
         onConfirm={() => void handleUndo()}
+      />
+      <NeoConfirmModal
+        open={Boolean(discardBatch)}
+        title="Hapus impor yang belum dicatat?"
+        message={
+          discardBatch
+            ? `Impor "${discardBatch.filename}" yang belum dicatat akan dihapus dari riwayat. Pengeluaran tidak berubah.`
+            : ""
+        }
+        confirmLabel="Hapus Impor"
+        isLoading={pending}
+        onCancel={() => setDiscardBatch(null)}
+        onConfirm={() => void handleDiscard()}
+      />
+      <NeoConfirmModal
+        open={pendingReset !== null}
+        title={pendingReset === "file" ? "Ganti file mutasi?" : "Ganti anggaran?"}
+        message={
+          pendingReset === "file"
+            ? "File, pemetaan, pratinjau, pilihan baris, dan unggahan yang belum dicatat saat ini akan dihapus."
+            : "Kembali ke langkah 1 untuk memilih anggaran lain? Semua unggahan yang belum dicatat, pemetaan, dan pratinjau saat ini akan dihapus."
+        }
+        confirmLabel={pendingReset === "file" ? "Ganti File" : "Ganti Anggaran"}
+        isLoading={false}
+        onCancel={() => setPendingReset(null)}
+        onConfirm={() => {
+          const activeUploadId = upload?.id;
+          setPendingReset(null);
+          void (async () => {
+            if (activeUploadId) {
+              try {
+                await discardImport(activeUploadId);
+                await queryClient.invalidateQueries({ queryKey: ["imports"] });
+              } catch {
+                // Batch mungkin sudah selesai/terhapus; reset wizard tetap berjalan.
+              }
+            }
+            resetWizard();
+          })();
+        }}
       />
     </Box>
   );

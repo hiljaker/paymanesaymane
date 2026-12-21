@@ -123,6 +123,7 @@ func New(
 	publicAuth := v1.Group("/auth")
 	publicAuth.POST("/register", authRateLimit, authHandler.Register)
 	publicAuth.POST("/login", authRateLimit, authHandler.Login)
+	publicAuth.GET("/session", authHandler.Session)
 	publicAuth.POST("/password-reset/request", authRateLimit, authHandler.RequestPasswordReset)
 	publicAuth.POST("/password-reset/confirm", authRateLimit, authHandler.ConfirmPasswordReset)
 
@@ -173,8 +174,10 @@ func New(
 
 	protected.POST("/imports", importHandler.Upload)
 	protected.GET("/imports", importHandler.List)
+	protected.GET("/imports/:importId", importHandler.Get)
 	protected.POST("/imports/:importId/preview", importHandler.Preview)
 	protected.POST("/imports/:importId/commit", importHandler.Commit)
+	protected.DELETE("/imports/:importId", importHandler.Discard)
 	protected.POST("/imports/:importId/undo", importHandler.Undo)
 
 	protected.POST("/push/subscriptions", notificationHandler.Subscribe)

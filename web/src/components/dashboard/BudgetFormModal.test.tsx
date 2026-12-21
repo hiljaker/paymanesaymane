@@ -21,7 +21,7 @@ describe("BudgetFormModal", () => {
     const user = userEvent.setup();
     render(<BudgetFormModal open onClose={() => undefined} onSubmit={onSubmit} />);
 
-    await user.click(screen.getByRole("button", { name: "Template Mingguan" }));
+    await user.click(screen.getByRole("button", { name: "Mingguan" }));
     await user.type(screen.getByLabelText("Nama anggaran"), "Dana Mingguan");
     await user.click(screen.getByRole("button", { name: "Buat Anggaran" }));
 
@@ -70,7 +70,7 @@ describe("BudgetFormModal", () => {
 
     expect(screen.getByRole("heading", { name: "Ubah Anggaran" })).toBeInTheDocument();
     expect(screen.getByLabelText("Nama anggaran")).toHaveValue("Dana Bulanan");
-    expect(screen.queryByRole("button", { name: "Template 30 Hari" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "30 Hari" })).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Simpan Perubahan" })).toBeInTheDocument();
   });
 });

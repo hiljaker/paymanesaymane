@@ -26,6 +26,30 @@ describe("ExpenseImpactDialog", () => {
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
+  it("offers Catat Lagi when onRecordAnother is provided", async () => {
+    const onRecordAnother = vi.fn();
+    const user = userEvent.setup();
+    render(
+      <ExpenseImpactDialog
+        open
+        impact={impactFixture}
+        onClose={() => undefined}
+        onRecordAnother={onRecordAnother}
+      />,
+    );
+
+    await user.click(screen.getByRole("button", { name: "Catat Lagi" }));
+    expect(onRecordAnother).toHaveBeenCalledTimes(1);
+  });
+
+  it("uses deletion wording after a delete without Catat Lagi", () => {
+    render(<ExpenseImpactDialog open impact={impactFixture} onClose={() => undefined} variant="deleted" />);
+
+    expect(screen.getByText("Dihapus. Ini dampaknya.")).toBeInTheDocument();
+    expect(screen.queryByText("Tersimpan. Ini dampaknya.")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Catat Lagi" })).not.toBeInTheDocument();
+  });
+
   it("renders nothing without impact", () => {
     const { container } = render(<ExpenseImpactDialog open impact={null} onClose={() => undefined} />);
     expect(container).toBeEmptyDOMElement();

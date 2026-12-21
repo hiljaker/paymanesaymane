@@ -12,6 +12,7 @@ import Link from "@mui/material/Link";
 import Typography from "@mui/material/Typography";
 
 import { Header } from "@/components/layout/Header";
+import { MobileBottomNav } from "@/components/layout/MobileBottomNav";
 import { OfflineSyncBridge } from "@/components/offline/OfflineSyncBridge";
 import { ServiceWorkerRegister } from "@/components/pwa/ServiceWorkerRegister";
 import { ThemeRegistry } from "@/theme/ThemeRegistry";
@@ -54,11 +55,18 @@ export function AppProviders({ children }: AppProvidersProps) {
         >
           <Typography variant="body2" color="text.secondary">
             PayManeSayMane membantu mencatat dan membagi anggaran. Bukan nasihat keuangan.{" "}
-            <Link component={NextLink} href="/privacy" color="inherit" underline="always" sx={{ fontWeight: 700 }}>
+            <Link
+              component={NextLink}
+              href="/privacy"
+              color="inherit"
+              underline="always"
+              sx={{ fontWeight: 700, display: "inline-flex", alignItems: "center", minHeight: 44, px: 0.5, mx: -0.5, verticalAlign: "middle" }}
+            >
               Kebijakan Privasi
             </Link>
           </Typography>
         </Box>
+        <MobileBottomNav />
         <ServiceWorkerRegister />
       </ThemeRegistry>
     </QueryClientProvider>

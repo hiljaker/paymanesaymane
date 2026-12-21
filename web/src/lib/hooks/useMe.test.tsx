@@ -16,7 +16,9 @@ const userFixture = {
 };
 
 const server = setupServer(
-  http.get("http://localhost:8080/api/v1/me", () => HttpResponse.json({ data: { user: userFixture } })),
+  http.get("http://localhost:8080/api/v1/auth/session", () =>
+    HttpResponse.json({ data: { authenticated: true, user: userFixture } }),
+  ),
 );
 
 beforeAll(() => server.listen({ onUnhandledRequest: "error" }));
@@ -33,7 +35,7 @@ function createWrapper() {
 }
 
 describe("useMe", () => {
-  it("loads the session profile from GET /api/v1/me", async () => {
+  it("loads the session profile from the public session endpoint", async () => {
     const { result } = renderHook(() => useMe(), { wrapper: createWrapper() });
 
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
@@ -41,13 +43,10 @@ describe("useMe", () => {
     expect(meQueryKey).toEqual(["me"]);
   });
 
-  it("flags only 401 API errors as unauthorized", async () => {
+  it("maps a guest response to an unauthorized error without a 401 network failure", async () => {
     server.use(
-      http.get("http://localhost:8080/api/v1/me", () =>
-        HttpResponse.json(
-          { error: { code: "UNAUTHENTICATED", message: "Sesi tidak ditemukan.", requestId: "req-me-1" } },
-          { status: 401 },
-        ),
+      http.get("http://localhost:8080/api/v1/auth/session", () =>
+        HttpResponse.json({ data: { authenticated: false, user: null } }),
       ),
     );
 

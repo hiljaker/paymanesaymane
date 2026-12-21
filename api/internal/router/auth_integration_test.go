@@ -219,6 +219,17 @@ func TestAuthFlowIntegration(t *testing.T) {
 		t.Fatalf("me without cookie status = %d, want 401", rec.Code)
 	}
 
+	rec = doJSON(t, app.engine, http.MethodGet, "/api/v1/auth/session", nil, nil)
+	if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), `"authenticated":false`) {
+		t.Fatalf("guest session status = %d, body=%s", rec.Code, rec.Body.String())
+	}
+	rec = doJSON(t, app.engine, http.MethodGet, "/api/v1/auth/session", nil, func(req *http.Request) {
+		req.Header.Set("Cookie", cookieHeader)
+	})
+	if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), `"authenticated":true`) || !strings.Contains(rec.Body.String(), email) {
+		t.Fatalf("authenticated session status = %d, body=%s", rec.Code, rec.Body.String())
+	}
+
 	rec = doJSON(t, app.engine, http.MethodPost, "/api/v1/auth/logout", nil, func(req *http.Request) {
 		req.Header.Set("Cookie", cookieHeader)
 		req.Header.Set("Origin", "https://evil.example")
@@ -243,6 +254,12 @@ func TestAuthFlowIntegration(t *testing.T) {
 	})
 	if rec.Code != http.StatusUnauthorized {
 		t.Fatalf("revoked session still accepted: %d", rec.Code)
+	}
+	rec = doJSON(t, app.engine, http.MethodGet, "/api/v1/auth/session", nil, func(req *http.Request) {
+		req.Header.Set("Cookie", cookieHeader)
+	})
+	if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), `"authenticated":false`) {
+		t.Fatalf("revoked session should be guest: %d body=%s", rec.Code, rec.Body.String())
 	}
 
 	login := func(password string) *http.Cookie {

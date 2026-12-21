@@ -48,6 +48,8 @@ export function createNeoTheme(mode: ThemeMode): Theme {
     components: {
       MuiCssBaseline: {
         styleOverrides: {
+          ":root": { "--pmsm-shadow": "#000000" },
+          "[data-theme='dark']": { "--pmsm-shadow": "#FFFFFF" },
           "html, body": { backgroundColor: canvas, color: ink },
           body: { WebkitFontSmoothing: "antialiased", overflowX: "hidden" },
           "*:focus-visible": { outline: `3px solid ${focusShadow}`, outlineOffset: "2px" },
@@ -204,7 +206,7 @@ export function createNeoTheme(mode: ThemeMode): Theme {
         },
       },
       MuiDialogContent: {
-        styleOverrides: { root: { padding: "8px 24px 16px" } },
+        styleOverrides: { root: { padding: "16px 24px 20px" } },
       },
       MuiDialogActions: {
         styleOverrides: { root: { padding: "8px 24px 20px", gap: 12, flexWrap: "wrap" } },
@@ -228,8 +230,20 @@ export function createNeoTheme(mode: ThemeMode): Theme {
               boxShadow: `3px 3px 0 ${danger}`,
               "& .MuiOutlinedInput-notchedOutline": { borderColor: danger },
             },
-            "& input, & textarea": { padding: "12px 16px" },
+            "& input, & textarea": { padding: "12px 16px", minHeight: 44, boxSizing: "border-box" },
             "& input[type='date']": { minHeight: 24 },
+          },
+        },
+      },
+      MuiSelect: {
+        styleOverrides: {
+          select: {
+            minHeight: 44,
+            boxSizing: "border-box",
+            display: "flex",
+            alignItems: "center",
+            paddingTop: 0,
+            paddingBottom: 0,
           },
         },
       },
@@ -294,7 +308,13 @@ export function createNeoTheme(mode: ThemeMode): Theme {
         },
       },
       MuiCheckbox: {
-        styleOverrides: { root: { padding: 10 } },
+        styleOverrides: {
+          root: {
+            padding: 10,
+            color: ink,
+            "&.Mui-checked, &.MuiCheckbox-colorPrimary.Mui-checked": { color: ink },
+          },
+        },
       },
       MuiAlert: {
         styleOverrides: {
@@ -305,10 +325,11 @@ export function createNeoTheme(mode: ThemeMode): Theme {
             fontWeight: 600,
             color: ON_COLOR_INK,
             "& .MuiAlert-icon": { color: ON_COLOR_INK },
-            "&.MuiAlert-standardError": { backgroundColor: coral },
-            "&.MuiAlert-standardSuccess": { backgroundColor: mint },
-            "&.MuiAlert-standardWarning": { backgroundColor: yellow },
-            "&.MuiAlert-standardInfo": { backgroundColor: blue },
+            "& .MuiAlert-message": { color: ON_COLOR_INK },
+            "&.MuiAlert-colorError, &.MuiAlert-standardError": { backgroundColor: coral, color: ON_COLOR_INK },
+            "&.MuiAlert-colorSuccess, &.MuiAlert-standardSuccess": { backgroundColor: mint, color: ON_COLOR_INK },
+            "&.MuiAlert-colorWarning, &.MuiAlert-standardWarning": { backgroundColor: yellow, color: ON_COLOR_INK },
+            "&.MuiAlert-colorInfo, &.MuiAlert-standardInfo": { backgroundColor: blue, color: ON_COLOR_INK },
             "& .MuiAlert-action .MuiIconButton-root": { border: "none", boxShadow: "none", backgroundColor: "transparent" },
           },
         },

@@ -23,7 +23,7 @@ Prinsip arsitektur: database menyimpan fakta; state turunan dihitung ulang; fron
 | --- | --- |
 | SRS-AUTH-01 | `POST /api/v1/auth/register` membuat user dengan email unik + kata sandi (min 12 karakter, divalidasi) yang di-hash Argon2id. |
 | SRS-AUTH-02 | `POST /api/v1/auth/login` membuat session opaque acak (disimpan sebagai hash di DB, TTL `SESSION_TTL`) dan menetapkan cookie `pmsm_session` (`HttpOnly`, `Secure` di produksi, `SameSite=Lax`, `Path=/`). Rotasi session saat login. |
-| SRS-AUTH-03 | `POST /api/v1/auth/logout` mencabut session aktif; `GET /api/v1/me` mengembalikan profil. |
+| SRS-AUTH-03 | `POST /api/v1/auth/logout` mencabut session aktif; `GET /api/v1/me` mengembalikan profil; `GET /api/v1/auth/session` melaporkan status sesi tanpa 401 untuk tamu. |
 | SRS-AUTH-04 | `POST /api/v1/auth/change-password` memverifikasi kata sandi lama, mengganti hash, dan mencabut seluruh session lain. |
 | SRS-AUTH-05 | `POST /api/v1/auth/password-reset/request` + `POST /api/v1/auth/password-reset/confirm` memakai token sekali pakai ber-TTL; respons request selalu generik; pengiriman lewat Resend bila `RESEND_API_KEY` ada, selain itu tautan ditulis ke log hanya saat `ENV=development`. |
 | SRS-AUTH-06 | `GET /api/v1/export` (JSON cadangan + CSV per budget) dan `DELETE /api/v1/me` (hapus cascade seluruh data user) memerlukan konfirmasi kata sandi. |

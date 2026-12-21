@@ -15,6 +15,7 @@ import { NeoButton } from "@/components/common/NeoButton";
 import { NeoCurrencyInput } from "@/components/common/NeoCurrencyInput";
 import { NeoDatePicker } from "@/components/common/NeoDatePicker";
 import { NeoModal } from "@/components/common/NeoModal";
+import { DiscardChangesConfirm } from "@/components/common/DiscardChangesConfirm";
 import { getErrorMessage } from "@/lib/api/client";
 import { formatIDR, suggestedMonthlyContribution } from "@/lib/utils/format";
 import type { Goal } from "@/types/api";
@@ -59,21 +60,27 @@ function ContributionContent({
   onSubmit,
 }: Omit<ContributionFormModalProps, "open" | "goal"> & { goal: Goal }) {
   const [serverError, setServerError] = useState<string | null>(null);
+  const [confirmDiscard, setConfirmDiscard] = useState(false);
   const [idempotencyKey] = useState(newIdempotencyKey);
-  const {
-    control,
-    register,
-    handleSubmit,
-    formState: { errors, isSubmitting },
-  } = useForm<FormValues>({
-    resolver: zodResolver(schema),
-    defaultValues: { amount: undefined, occurredOn: referenceDate, note: "" },
-  });
   const suggestion = suggestedMonthlyContribution(
     goal.progress.remainingAmount,
     goal.targetDate,
     referenceDate,
   );
+  const {
+    control,
+    register,
+    handleSubmit,
+    formState: { errors, isDirty, isSubmitting },
+  } = useForm<FormValues>({
+    resolver: zodResolver(schema),
+    mode: "onTouched",
+    defaultValues: {
+      amount: suggestion > 0 ? suggestion : undefined,
+      occurredOn: referenceDate,
+      note: "",
+    },
+  });
 
   const submit = handleSubmit(async (values) => {
     setServerError(null);
@@ -92,15 +99,26 @@ function ContributionContent({
     }
   });
 
+  const closeGuarded = () => {
+    if (isDirty) {
+      setConfirmDiscard(true);
+      return;
+    }
+    onClose();
+  };
+
   return (
+    <>
     <NeoModal
       open
       title={`Catat Setoran — ${goal.name}`}
-      onClose={onClose}
+      onClose={closeGuarded}
       maxWidth="sm"
+      fullScreenOnMobile
+      preventAccidentalClose={isDirty}
       actions={
         <>
-          <NeoButton tone="outline" onClick={onClose} disabled={isSubmitting}>
+          <NeoButton tone="outline" onClick={closeGuarded} disabled={isSubmitting}>
             Batal
           </NeoButton>
           <NeoButton onClick={() => void submit()} disabled={isSubmitting}>
@@ -117,7 +135,9 @@ function ContributionContent({
         ) : null}
         <Typography variant="body2" color="text.secondary">
           Sisa target {formatIDR(goal.progress.remainingAmount)}.
-          {suggestion > 0 ? ` Saran setoran bulanan: ${formatIDR(suggestion)}.` : " Target sudah tercapai."}
+          {suggestion > 0
+            ? ` Saran setoran bulanan ${formatIDR(suggestion)} sudah diisi dan bisa diubah.`
+            : " Target sudah tercapai."}
         </Typography>
         <Controller
           control={control}
@@ -126,6 +146,7 @@ function ContributionContent({
             <NeoCurrencyInput
               label="Jumlah setoran"
               name="amount"
+              inputRef={field.ref}
               value={field.value}
               onValueChange={field.onChange}
               error={Boolean(errors.amount)}
@@ -161,6 +182,15 @@ function ContributionContent({
         />
       </Box>
     </NeoModal>
+    <DiscardChangesConfirm
+      open={confirmDiscard}
+      onCancel={() => setConfirmDiscard(false)}
+      onConfirm={() => {
+        setConfirmDiscard(false);
+        onClose();
+      }}
+    />
+    </>
   );
 }
 

@@ -132,6 +132,25 @@ func (s *ImportService) Upload(
 	return ImportUploadResult{Batch: batch, SampleRows: sample}, nil
 }
 
+func (s *ImportService) Resume(ctx context.Context, userID, batchID uuid.UUID) (ImportUploadResult, error) {
+	batch, err := s.store.GetImportBatch(ctx, batchID, userID)
+	if err != nil {
+		return ImportUploadResult{}, importLookupError(err)
+	}
+	if batch.Status != "uploaded" && batch.Status != "previewed" {
+		return ImportUploadResult{}, apperror.Conflict("IMPORT_NOT_COMMITTABLE", "Batch impor sudah selesai dan tidak dapat dilanjutkan.")
+	}
+	rows, err := s.store.ListImportRowsByBatch(ctx, batch.ID)
+	if err != nil {
+		return ImportUploadResult{}, apperror.Internal(err)
+	}
+	sample := make([][]string, 0, 5)
+	for index := 0; index < len(rows) && index < 5; index++ {
+		sample = append(sample, rows[index].Cells)
+	}
+	return ImportUploadResult{Batch: batch, SampleRows: sample}, nil
+}
+
 func (s *ImportService) Preview(
 	ctx context.Context,
 	userID, batchID uuid.UUID,
@@ -364,6 +383,26 @@ func (s *ImportService) Undo(ctx context.Context, userID, batchID uuid.UUID) (Im
 		return ImportUndoSummary{}, err
 	}
 	return result, nil
+}
+
+func (s *ImportService) Discard(ctx context.Context, userID, batchID uuid.UUID) error {
+	return s.store.InTx(ctx, func(tx *repository.Store) error {
+		batch, err := tx.GetImportBatchForUpdate(ctx, batchID, userID)
+		if err != nil {
+			return importLookupError(err)
+		}
+		if batch.Status != "uploaded" && batch.Status != "previewed" {
+			return apperror.Conflict("IMPORT_NOT_DISCARDABLE", "Hanya impor yang belum dicatat yang dapat dihapus dari riwayat.")
+		}
+		deleted, err := tx.DeleteUncommittedImportBatch(ctx, batch.ID, userID)
+		if err != nil {
+			return apperror.Internal(err)
+		}
+		if deleted == 0 {
+			return apperror.NotFound("Batch impor tidak ditemukan.")
+		}
+		return nil
+	})
 }
 
 func (s *ImportService) List(

@@ -15,10 +15,12 @@ export function NeoButton({ tone = "primary", sx, ...props }: NeoButtonProps) {
   const darkSx =
     tone === "dark"
       ? {
-          backgroundColor: "#000000",
-          color: "#FFFFFF",
-          borderColor: "#000000",
-          "&:hover": { backgroundColor: "#222222" },
+          "&.MuiButton-contained.MuiButton-colorPrimary": {
+            backgroundColor: "#000000",
+            color: "#FFFFFF",
+            borderColor: "#000000",
+            "&:hover": { backgroundColor: "#222222" },
+          },
         }
       : undefined;
 

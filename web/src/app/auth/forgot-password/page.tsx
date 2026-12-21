@@ -20,7 +20,7 @@ import { requestPasswordReset } from "@/lib/api/authApi";
 import { getErrorMessage } from "@/lib/api/client";
 
 const forgotSchema = z.object({
-  email: z.string().email("Format email tidak valid."),
+  email: z.string().trim().min(1, "Email wajib diisi.").email("Format email tidak valid."),
 });
 
 type ForgotValues = z.infer<typeof forgotSchema>;

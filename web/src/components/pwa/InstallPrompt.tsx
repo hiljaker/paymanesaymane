@@ -6,12 +6,13 @@ import { useQuery } from "@tanstack/react-query";
 
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
+import { useTheme } from "@mui/material/styles";
 
 import { NeoButton } from "@/components/common/NeoButton";
 import { getProgress } from "@/lib/api/rhythmApi";
 import { useMe } from "@/lib/hooks/useMe";
 import { todayLocalDate } from "@/lib/utils/format";
-import { ON_COLOR_INK, tokens } from "@/theme/tokens";
+import { tokens } from "@/theme/tokens";
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -47,6 +48,10 @@ function readIOSState(): IOSState {
 }
 
 export function InstallPrompt() {
+  const theme = useTheme();
+  const isDark = theme.palette.mode === "dark";
+  const ink = theme.palette.text.primary;
+  const surface = isDark ? tokens.colors.warm.dark : tokens.colors.warm.light;
   const { data: user } = useMe();
   const [promptEvent, setPromptEvent] = useState<BeforeInstallPromptEvent | null>(null);
   const [dismissed, setDismissed] = useState<boolean>(readDismissed);
@@ -104,20 +109,19 @@ export function InstallPrompt() {
         alignItems: "center",
         justifyContent: "space-between",
         gap: 1.5,
-        mb: 2.5,
         p: 1.75,
-        border: `2px solid ${ON_COLOR_INK}`,
+        border: `2px solid ${ink}`,
         borderRadius: "12px",
-        backgroundColor: tokens.colors.warm.light,
-        color: ON_COLOR_INK,
+        backgroundColor: surface,
+        color: ink,
         boxShadow: tokens.shadows.sm,
       }}
     >
       <Box sx={{ flex: "1 1 260px" }}>
-        <Typography variant="body2" sx={{ fontWeight: 800, color: ON_COLOR_INK }}>
+        <Typography variant="body2" sx={{ fontWeight: 800, color: ink }}>
           {canInstall ? "Pasang PayManeSayMane" : "Tambahkan ke Layar Utama"}
         </Typography>
-        <Typography variant="body2" sx={{ color: ON_COLOR_INK, mt: 0.5 }}>
+        <Typography variant="body2" sx={{ color: ink, mt: 0.5 }}>
           {canInstall
             ? "Pasang sebagai aplikasi agar bisa dibuka cepat dari layar utama."
             : "Di Safari, ketuk tombol Bagikan lalu pilih Tambahkan ke Layar Utama agar PayManeSayMane bisa dibuka seperti aplikasi."}

@@ -7,6 +7,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
+import { useTheme } from "@mui/material/styles";
 
 import { NeoButton } from "@/components/common/NeoButton";
 import { useOfflineQueueStore } from "@/lib/offline/queueStore";
@@ -30,6 +31,9 @@ function getServerOnlineSnapshot(): boolean {
 }
 
 export function OfflineSyncBridge() {
+  const theme = useTheme();
+  const isDark = theme.palette.mode === "dark";
+  const warmInk = isDark ? theme.palette.text.primary : ON_COLOR_INK;
   const queryClient = useQueryClient();
   const { items, hydrate, sync, syncing, syncError, discard, retry } = useOfflineQueueStore();
   const isOnline = useSyncExternalStore(subscribeOnline, getOnlineSnapshot, getServerOnlineSnapshot);
@@ -75,17 +79,17 @@ export function OfflineSyncBridge() {
     >
       <Box
         sx={{
-          border: `2px solid ${ON_COLOR_INK}`,
+          border: `2px solid ${warmInk}`,
           borderRadius: "12px",
-          backgroundColor: tokens.colors.warm.light,
-          color: ON_COLOR_INK,
+          backgroundColor: isDark ? tokens.colors.warm.dark : tokens.colors.warm.light,
+          color: warmInk,
           boxShadow: tokens.shadows.sm,
           p: 1.5,
           display: "grid",
           gap: 1,
         }}
       >
-        <Typography variant="body2" sx={{ fontWeight: 800, color: ON_COLOR_INK }}>
+        <Typography variant="body2" sx={{ fontWeight: 800, color: warmInk }}>
           {isOnline
             ? `${items.length} catatan menunggu dikirim.`
             : `Kamu sedang offline. ${items.length} catatan menunggu dikirim.`}
@@ -104,21 +108,22 @@ export function OfflineSyncBridge() {
               justifyContent: "space-between",
               alignItems: "center",
               flexWrap: "wrap",
-              borderTop: "1.5px dashed rgba(0,0,0,0.25)",
+              borderTop: "1.5px dashed",
+              borderColor: "divider",
               pt: 1,
             }}
           >
             <Box sx={{ minWidth: 0 }}>
-              <Typography variant="body2" sx={{ fontWeight: 700, color: ON_COLOR_INK }}>
+              <Typography variant="body2" sx={{ fontWeight: 700, color: warmInk }}>
                 {item.label}
               </Typography>
               {item.error ? (
-                <Typography variant="caption" role="alert" sx={{ color: "#B91C1C", fontWeight: 700 }}>
+                <Typography variant="caption" role="alert" sx={{ color: theme.palette.error.main, fontWeight: 700 }}>
                   Gagal dikirim: {item.error}. Data tetap tersimpan sampai kamu memutuskan.
                 </Typography>
               ) : (
-                <Typography variant="caption" sx={{ color: ON_COLOR_INK }}>
-                  Menunggu koneksi untuk dikirim ulang dengan Idempotency-Key.
+                <Typography variant="caption" sx={{ color: warmInk }}>
+                  Akan dikirim otomatis saat online; aman untuk dicoba ulang.
                 </Typography>
               )}
             </Box>

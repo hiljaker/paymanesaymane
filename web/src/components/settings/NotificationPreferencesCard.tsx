@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 
@@ -26,7 +26,13 @@ import {
 } from "@/lib/api/notificationApi";
 import type { NotificationPreferences } from "@/types/api";
 
-const TIMEZONES = ["Asia/Jakarta", "Asia/Makassar", "Asia/Jayapura", "UTC"];
+const TIMEZONES = ["Asia/Jakarta", "Asia/Makassar", "Asia/Jayapura", "UTC"] as const;
+const TIMEZONE_LABELS: Record<string, string> = {
+  "Asia/Jakarta": "WIB - Jakarta (Asia/Jakarta)",
+  "Asia/Makassar": "WITA - Makassar (Asia/Makassar)",
+  "Asia/Jayapura": "WIT - Jayapura (Asia/Jayapura)",
+  UTC: "UTC",
+};
 
 function urlBase64ToUint8Array(value: string): Uint8Array<ArrayBuffer> {
   const padding = "=".repeat((4 - (value.length % 4)) % 4);
@@ -75,14 +81,62 @@ function PreferencesForm({ initial }: { initial: NotificationPreferences }) {
   const [pushError, setPushError] = useState<string | null>(null);
   const [pushNotice, setPushNotice] = useState<string | null>(null);
   const [subscriptionId, setSubscriptionId] = useState<string | null>(null);
+  const [deviceStatus, setDeviceStatus] = useState<"checking" | "active" | "inactive" | "unsupported">("checking");
+
+  useEffect(() => {
+    let cancelled = false;
+    const detectDeviceSubscription = async () => {
+      if (!("serviceWorker" in navigator) || !("PushManager" in window)) {
+        if (!cancelled) {
+          setDeviceStatus("unsupported");
+        }
+        return;
+      }
+      try {
+        const registration = await navigator.serviceWorker.ready;
+        const subscription = await registration.pushManager.getSubscription();
+        if (!subscription) {
+          if (!cancelled) {
+            setDeviceStatus("inactive");
+          }
+          return;
+        }
+        const p256dh = subscription.getKey("p256dh");
+        const auth = subscription.getKey("auth");
+        if (!p256dh || !auth) {
+          if (!cancelled) {
+            setDeviceStatus("inactive");
+          }
+          return;
+        }
+        const saved = await subscribePush({
+          endpoint: subscription.endpoint,
+          keys: { p256dh: bufferToBase64(p256dh), auth: bufferToBase64(auth) },
+          userAgent: navigator.userAgent,
+        });
+        if (!cancelled) {
+          setSubscriptionId(saved.id);
+          setDeviceStatus("active");
+        }
+      } catch {
+        if (!cancelled) {
+          setDeviceStatus("inactive");
+        }
+      }
+    };
+    void detectDeviceSubscription();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const savePreferences = async () => {
     setSaving(true);
     setSaveError(null);
     setSaveNotice(null);
-    const days = Number.parseInt(billReminderDays, 10);
+    const days = Number(billReminderDays);
     if (!Number.isInteger(days) || days < 1 || days > 7) {
-      setSaveError("Pengingat tagihan harus 1-7 hari sebelum jatuh tempo.");
+      setSaveError("Pengingat tagihan harus bilangan bulat 1-7 hari sebelum jatuh tempo.");
       setSaving(false);
       return;
     }
@@ -91,6 +145,7 @@ function PreferencesForm({ initial }: { initial: NotificationPreferences }) {
         dailyCloseEnabled, dailyCloseTime, billReminderEnabled, billReminderDays: days,
         weeklyRecapEnabled, quietHoursStart, quietHoursEnd, timezone,
       });
+      setBillReminderDays(String(days));
       setSaveNotice("Preferensi notifikasi tersimpan.");
       await queryClient.invalidateQueries({ queryKey: ["notification-preferences"] });
     } catch (error) {
@@ -111,7 +166,7 @@ function PreferencesForm({ initial }: { initial: NotificationPreferences }) {
         return;
       }
       if (!("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)) {
-        setPushError(ios ? "Web Push di iOS membutuhkan iOS 16.4+ dan aplikasi yang ditambahkan ke Layar Utama." : "Browser ini belum mendukung Web Push.");
+        setPushError(ios ? "Notifikasi di iPhone/iPad membutuhkan versi terbaru dan aplikasi yang ditambahkan ke Layar Utama." : "Browser ini belum mendukung notifikasi.");
         return;
       }
       const permission = await Notification.requestPermission();
@@ -121,7 +176,7 @@ function PreferencesForm({ initial }: { initial: NotificationPreferences }) {
       }
       const publicKey = await getVapidPublicKey();
       if (!publicKey) {
-        setPushError("VAPID public key belum tersedia di server.");
+        setPushError("Notifikasi belum bisa diaktifkan karena server belum siap. Coba lagi nanti.");
         return;
       }
       const registration = await navigator.serviceWorker.ready;
@@ -134,7 +189,7 @@ function PreferencesForm({ initial }: { initial: NotificationPreferences }) {
       const p256dh = subscription.getKey("p256dh");
       const auth = subscription.getKey("auth");
       if (!p256dh || !auth) {
-        setPushError("Browser tidak mengembalikan kunci subscription yang lengkap.");
+        setPushError("Gagal mendaftarkan perangkat ini untuk notifikasi. Hapus izin situs lalu aktifkan ulang.");
         return;
       }
       const saved = await subscribePush({
@@ -143,6 +198,7 @@ function PreferencesForm({ initial }: { initial: NotificationPreferences }) {
         userAgent: navigator.userAgent,
       });
       setSubscriptionId(saved.id);
+      setDeviceStatus("active");
       setPushNotice("Notifikasi aktif untuk perangkat ini.");
     } catch (error) {
       setPushError(getErrorMessage(error));
@@ -167,6 +223,7 @@ function PreferencesForm({ initial }: { initial: NotificationPreferences }) {
         }
       }
       setSubscriptionId(null);
+      setDeviceStatus("inactive");
       setPushNotice("Notifikasi dinonaktifkan untuk perangkat ini.");
     } catch (error) {
       setPushError(getErrorMessage(error));
@@ -189,44 +246,97 @@ function PreferencesForm({ initial }: { initial: NotificationPreferences }) {
     }
   };
 
+  const anyReminderEnabled = dailyCloseEnabled || billReminderEnabled || weeklyRecapEnabled;
+
   return (
     <Box sx={{ display: "grid", gap: 2 }}>
       {saveError ? <Alert severity="error" role="alert">{saveError}</Alert> : null}
       {saveNotice ? <Alert severity="success" role="status">{saveNotice}</Alert> : null}
       <Box sx={{ display: "grid", gap: 1 }}>
+        <Typography component="h3" variant="h4" sx={{ fontSize: "1rem" }}>
+          Jadwal pengingat
+        </Typography>
         <FormControlLabel control={<Checkbox checked={dailyCloseEnabled} onChange={(event) => setDailyCloseEnabled(event.target.checked)} />} label="Pengingat Tutup Buku harian" />
-        <TextField label="Jam pengingat Tutup Buku" type="time" value={dailyCloseTime} onChange={(event) => setDailyCloseTime(event.target.value)} sx={{ maxWidth: 240 }} />
+        {dailyCloseEnabled ? (
+          <TextField label="Jam pengingat Tutup Buku" type="time" value={dailyCloseTime} onChange={(event) => setDailyCloseTime(event.target.value)} sx={{ maxWidth: 240 }} />
+        ) : null}
         <FormControlLabel control={<Checkbox checked={billReminderEnabled} onChange={(event) => setBillReminderEnabled(event.target.checked)} />} label="Pengingat tagihan berulang" />
-        <TextField label="Pengingat tagihan H-berapa (hari)" type="number" slotProps={{ htmlInput: { min: 1, max: 7 } }} value={billReminderDays} onChange={(event) => setBillReminderDays(event.target.value)} helperText="1-7 hari sebelum jatuh tempo." sx={{ maxWidth: 240 }} />
+        {billReminderEnabled ? (
+          <TextField
+            label="Ingatkan berapa hari sebelum jatuh tempo"
+            type="number"
+            slotProps={{ htmlInput: { min: 1, max: 7 } }}
+            value={billReminderDays}
+            onChange={(event) => setBillReminderDays(event.target.value)}
+            helperText="1-7 hari sebelum jatuh tempo."
+            sx={{ maxWidth: 300 }}
+          />
+        ) : null}
         <FormControlLabel control={<Checkbox checked={weeklyRecapEnabled} onChange={(event) => setWeeklyRecapEnabled(event.target.checked)} />} label="Rapor mingguan (Senin pagi)" />
       </Box>
-      <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr 1fr" }, gap: 2 }}>
-        <TextField label="Quiet hours mulai" type="time" value={quietHoursStart} onChange={(event) => setQuietHoursStart(event.target.value)} />
-        <TextField label="Quiet hours selesai" type="time" value={quietHoursEnd} onChange={(event) => setQuietHoursEnd(event.target.value)} />
-        <TextField select label="Zona waktu" value={timezone} onChange={(event) => setTimezone(event.target.value)}>
-          {Array.from(new Set([...TIMEZONES, initial.timezone])).map((zone) => (
-            <MenuItem key={zone} value={zone}>{zone}</MenuItem>
-          ))}
-        </TextField>
-      </Box>
+      {anyReminderEnabled ? (
+        <Box sx={{ display: "grid", gridTemplateColumns: { xs: "minmax(0, 1fr)", sm: "repeat(3, minmax(0, 1fr))" }, gap: 2 }}>
+          <TextField label="Jam tenang mulai" type="time" value={quietHoursStart} onChange={(event) => setQuietHoursStart(event.target.value)} />
+          <TextField label="Jam tenang selesai" type="time" value={quietHoursEnd} onChange={(event) => setQuietHoursEnd(event.target.value)} />
+          <TextField
+            select
+            label="Zona waktu"
+            value={timezone}
+            onChange={(event) => setTimezone(event.target.value)}
+            helperText="Dipakai untuk jadwal pengingat dan jam tenang."
+          >
+            {Array.from(new Set([...TIMEZONES, initial.timezone])).map((zone) => (
+              <MenuItem key={zone} value={zone}>{TIMEZONE_LABELS[zone] ?? zone}</MenuItem>
+            ))}
+          </TextField>
+        </Box>
+      ) : (
+        <Typography variant="body2" color="text.secondary">
+          Aktifkan minimal satu pengingat untuk mengatur jam tenang dan zona waktu.
+        </Typography>
+      )}
       <Box>
         <NeoButton onClick={() => void savePreferences()} disabled={saving}>
           {saving ? "Menyimpan..." : "Simpan Preferensi Notifikasi"}
         </NeoButton>
       </Box>
       <Box sx={{ borderTop: "2px dashed", borderColor: "text.primary", pt: 2, display: "grid", gap: 1.5 }}>
-        <Typography variant="body2" sx={{ fontWeight: 800 }}>Perangkat ini</Typography>
+        <Typography component="h3" variant="h4" sx={{ fontSize: "1rem" }}>
+          Notifikasi perangkat ini
+        </Typography>
+        <Typography variant="body2" sx={{ fontWeight: 800 }}>
+          Perangkat ini:{" "}
+          {deviceStatus === "checking"
+            ? "memeriksa status..."
+            : deviceStatus === "active"
+              ? "notifikasi aktif"
+              : deviceStatus === "unsupported"
+                ? "tidak didukung browser ini"
+                : "belum aktif"}
+        </Typography>
         <Typography variant="body2" color="text.secondary">
-          Aktifkan notifikasi setelah menekan tombol (izin browser diminta eksplisit). Di iPhone/iPad, fitur ini hanya bekerja setelah aplikasi ditambahkan ke Layar Utama.
+          Aktifkan notifikasi setelah menekan tombol (izin browser diminta eksplisit). Pengingat baru terkirim setelah perangkat ini aktif. Di iPhone/iPad, fitur ini hanya bekerja setelah aplikasi ditambahkan ke Layar Utama.
         </Typography>
         {pushError ? <Alert severity="error" role="alert">{pushError}</Alert> : null}
         {pushNotice ? <Alert severity="success" role="status">{pushNotice}</Alert> : null}
         <Box sx={{ display: "flex", gap: 1.5, flexWrap: "wrap" }}>
-          <NeoButton onClick={() => void enablePush()} disabled={pushBusy}>
+          <NeoButton tone="secondary" onClick={() => void enablePush()} disabled={pushBusy}>
             {pushBusy ? "Memproses..." : "Aktifkan Notifikasi di Perangkat Ini"}
           </NeoButton>
-          <NeoButton tone="outline" onClick={() => void disablePush()} disabled={pushBusy}>Nonaktifkan</NeoButton>
-          <NeoButton tone="secondary" onClick={() => void sendTest()} disabled={pushBusy}>Kirim Notifikasi Uji</NeoButton>
+          <NeoButton
+            tone="outline"
+            onClick={() => void disablePush()}
+            disabled={pushBusy || deviceStatus !== "active"}
+          >
+            Matikan di Perangkat Ini
+          </NeoButton>
+          <NeoButton
+            tone="outline"
+            onClick={() => void sendTest()}
+            disabled={pushBusy || deviceStatus !== "active"}
+          >
+            Kirim Notifikasi Uji
+          </NeoButton>
         </Box>
       </Box>
     </Box>
@@ -241,7 +351,7 @@ export function NotificationPreferencesCard() {
         Notifikasi & pengingat
       </Typography>
       <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5, mb: 1.5 }}>
-        Pengingat dikirim lewat Web Push setelah kamu mengaktifkannya di perangkat. Quiet hours menahan semua pengingat pada rentang jam tersebut.
+        Pengingat dikirim lewat notifikasi browser setelah kamu mengaktifkannya di perangkat. Jam tenang menahan semua pengingat pada rentang jam tersebut.
       </Typography>
       {query.isLoading ? (
         <Skeleton variant="rounded" height={180} />

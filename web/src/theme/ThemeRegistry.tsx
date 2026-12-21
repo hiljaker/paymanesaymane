@@ -16,13 +16,25 @@ interface ThemeRegistryProps {
 
 export function ThemeRegistry({ children }: ThemeRegistryProps) {
   const isClient = useIsClient();
-  const { mode } = useThemeStore();
+  const { mode, refreshSystemMode } = useThemeStore();
   const activeMode = isClient ? mode : "light";
   const theme = useMemo(() => createNeoTheme(activeMode), [activeMode]);
 
   useEffect(() => {
     document.documentElement.style.colorScheme = activeMode;
+    document.documentElement.dataset.theme = activeMode;
   }, [activeMode]);
+
+  useEffect(() => {
+    if (typeof window.matchMedia !== "function") {
+      return;
+    }
+    const mediaQuery = window.matchMedia("(prefers-color-scheme: dark)");
+    const handleChange = () => refreshSystemMode();
+    handleChange();
+    mediaQuery.addEventListener("change", handleChange);
+    return () => mediaQuery.removeEventListener("change", handleChange);
+  }, [refreshSystemMode]);
 
   return (
     <ThemeProvider theme={theme}>

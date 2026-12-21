@@ -8,8 +8,11 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 
 import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
+import Menu from "@mui/material/Menu";
+import MenuItem from "@mui/material/MenuItem";
 import Skeleton from "@mui/material/Skeleton";
 import Typography from "@mui/material/Typography";
+import { useTheme } from "@mui/material/styles";
 
 import { NeoBadge } from "@/components/common/NeoBadge";
 import { NeoButton } from "@/components/common/NeoButton";
@@ -17,6 +20,7 @@ import { NeoCard } from "@/components/common/NeoCard";
 import { NeoConfirmModal } from "@/components/common/NeoConfirmModal";
 import { ContributionFormModal } from "@/components/goals/ContributionFormModal";
 import { GoalFormModal } from "@/components/goals/GoalFormModal";
+import { RulebookButton } from "@/components/dashboard/RulebookButton";
 import { listBudgets } from "@/lib/api/budgetApi";
 import { getErrorMessage } from "@/lib/api/client";
 import {
@@ -37,9 +41,12 @@ import {
 } from "@/lib/utils/format";
 import { tokens } from "@/theme/tokens";
 import type { Goal, GoalCreateInput } from "@/types/api";
+import { currentLoginPath } from "@/lib/utils/authRedirect";
 
 export function GoalsView() {
   const router = useRouter();
+  const theme = useTheme();
+  const isDark = theme.palette.mode === "dark";
   const queryClient = useQueryClient();
   const isClient = useIsClient();
   const today = isClient ? todayLocalDate() : null;
@@ -47,14 +54,16 @@ export function GoalsView() {
   const [form, setForm] = useState<{ open: boolean; goal: Goal | null }>({ open: false, goal: null });
   const [contributingGoal, setContributingGoal] = useState<Goal | null>(null);
   const [deletingGoal, setDeletingGoal] = useState<Goal | null>(null);
+  const [goalMenu, setGoalMenu] = useState<{ anchor: HTMLElement; goal: Goal } | null>(null);
   const [pending, setPending] = useState(false);
+  const [confirmError, setConfirmError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [liveMessage, setLiveMessage] = useState("");
 
   const me = useMe();
   useEffect(() => {
     if (me.isError && isUnauthorizedError(me.error)) {
-      router.replace("/auth/login");
+      router.replace(currentLoginPath());
     }
   }, [me.isError, me.error, router]);
 
@@ -95,7 +104,7 @@ export function GoalsView() {
     setActionError(null);
     const result = await createGoalContribution(contributingGoal.id, input, idempotencyKey);
     setLiveMessage(
-      `Setoran ${formatIDR(result.contribution.amount)} untuk ${contributingGoal.name} tersimpan. Progress ${formatPercentFromBps(result.progress.progressBps)}.`,
+      `Setoran ${formatIDR(result.contribution.amount)} untuk ${contributingGoal.name} tersimpan. Kemajuan ${formatPercentFromBps(result.progress.progressBps)}.`,
     );
     await refreshGoals();
     setContributingGoal(null);
@@ -106,14 +115,14 @@ export function GoalsView() {
       return;
     }
     setPending(true);
-    setActionError(null);
+    setConfirmError(null);
     try {
       await deleteGoal(deletingGoal.id);
-      setLiveMessage(`Goal ${deletingGoal.name} dihapus.`);
+      setLiveMessage(`Target ${deletingGoal.name} dihapus.`);
       await refreshGoals();
       setDeletingGoal(null);
     } catch (error) {
-      setActionError(getErrorMessage(error));
+      setConfirmError(getErrorMessage(error));
     } finally {
       setPending(false);
     }
@@ -127,8 +136,8 @@ export function GoalsView() {
       await updateGoal(goal.id, { status: nextStatus });
       setLiveMessage(
         nextStatus === "ARCHIVED"
-          ? `Goal ${goal.name} diarsipkan. Reserve berhenti dihitung.`
-          : `Goal ${goal.name} diaktifkan kembali.`,
+          ? `Target ${goal.name} diarsipkan. Cadangan berhenti dihitung.`
+          : `Target ${goal.name} diaktifkan kembali.`,
       );
       await refreshGoals();
     } catch (error) {
@@ -168,7 +177,7 @@ export function GoalsView() {
   const budgets = budgetsQuery.data ?? [];
   const goals = goalsQuery.data ?? [];
   const budgetName = (budgetId: string | null) =>
-    budgetId ? (budgets.find((budget) => budget.id === budgetId)?.name ?? "Budget tidak ditemukan") : "Tanpa budget";
+    budgetId ? (budgets.find((budget) => budget.id === budgetId)?.name ?? "Anggaran tidak ditemukan") : "Tanpa anggaran";
 
   return (
     <Box
@@ -179,17 +188,24 @@ export function GoalsView() {
       <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", gap: 2, flexWrap: "wrap" }}>
         <Box>
           <Typography variant="overline" color="text.secondary">
-            GOALS & SINKING FUNDS
+            TARGET & DANA TABUNGAN
           </Typography>
           <Typography component="h1" variant="h2">
-            Goals
+            Target
           </Typography>
           <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5, maxWidth: 640 }}>
-            Kumpulkan uang untuk target tertentu. Setoran per periode pada goal yang tertaut budget akan direservasi
+            Kumpulkan uang untuk target tertentu. Setoran per periode pada target yang tertaut anggaran akan dicadangkan
             sehingga tidak dianggap uang belanja.
           </Typography>
         </Box>
-        <NeoButton onClick={() => setForm({ open: true, goal: null })}>Tambah Goal</NeoButton>
+        <Box sx={{ display: "flex", gap: 1, flexWrap: "wrap", alignItems: "center" }}>
+          <RulebookButton />
+          {goals.length > 0 ? (
+            <NeoButton tone="secondary" onClick={() => setForm({ open: true, goal: null })}>
+              Tambah Target
+            </NeoButton>
+          ) : null}
+        </Box>
       </Box>
 
       {actionError ? (
@@ -201,8 +217,16 @@ export function GoalsView() {
         {liveMessage}
       </Box>
       {budgetsQuery.isError ? (
-        <Alert severity="error" role="alert">
-          Gagal memuat daftar budget: {getErrorMessage(budgetsQuery.error)}
+        <Alert
+          severity="error"
+          role="alert"
+          action={
+            <NeoButton tone="outline" size="small" onClick={() => void budgetsQuery.refetch()}>
+              Coba lagi
+            </NeoButton>
+          }
+        >
+          Gagal memuat daftar anggaran: {getErrorMessage(budgetsQuery.error)}
         </Alert>
       ) : null}
 
@@ -221,20 +245,20 @@ export function GoalsView() {
             </NeoButton>
           }
         >
-          Gagal memuat goals: {getErrorMessage(goalsQuery.error)}
+          Gagal memuat target: {getErrorMessage(goalsQuery.error)}
         </Alert>
       ) : goals.length === 0 ? (
         <NeoCard sx={{ p: { xs: 3, sm: 5 }, textAlign: "center" }}>
           <NeoBadge tone="mint">Langkah berikutnya</NeoBadge>
           <Typography component="h2" variant="h2" sx={{ mt: 2, fontSize: { xs: "1.5rem", sm: "1.9rem" } }}>
-            Belum ada goal.
+            Belum ada target.
           </Typography>
           <Typography variant="body1" color="text.secondary" sx={{ mt: 1, maxWidth: 540, mx: "auto" }}>
             Buat target pertama seperti dana darurat atau liburan. Tanggal target yang sudah lewat hanya ditandai
             sebagai lewat target, bukan error.
           </Typography>
           <Box sx={{ mt: 3 }}>
-            <NeoButton onClick={() => setForm({ open: true, goal: null })}>Buat Goal Pertama</NeoButton>
+            <NeoButton onClick={() => setForm({ open: true, goal: null })}>Buat Target Pertama</NeoButton>
           </Box>
         </NeoCard>
       ) : (
@@ -247,20 +271,25 @@ export function GoalsView() {
                 key={goal.id}
                 component="section"
                 aria-labelledby={`goal-${goal.id}`}
-                sx={{ p: 2.5, display: "grid", gap: 1.25, opacity: archived ? 0.85 : 1 }}
+                sx={{ p: 2.5, display: "grid", gap: 1.25, opacity: archived ? 0.85 : 1, minWidth: 0 }}
               >
-                <Box sx={{ display: "flex", justifyContent: "space-between", gap: 1, alignItems: "center", flexWrap: "wrap" }}>
-                  <Typography id={`goal-${goal.id}`} component="h2" variant="h4">
+                <Box sx={{ display: "flex", justifyContent: "space-between", gap: 1, alignItems: "center", flexWrap: "wrap", minWidth: 0 }}>
+                  <Typography
+                    id={`goal-${goal.id}`}
+                    component="h2"
+                    variant="h4"
+                    sx={{ minWidth: 0, overflowWrap: "anywhere" }}
+                  >
                     {goal.name}
                   </Typography>
                   <Box sx={{ display: "flex", gap: 1, flexWrap: "wrap" }}>
                     <NeoBadge tone={archived ? "gray" : "mint"}>{GOAL_STATUS_LABELS[goal.status] ?? goal.status}</NeoBadge>
                     {goal.progress.achieved ? <NeoBadge tone="yellow">Tercapai</NeoBadge> : null}
-                    {goal.progress.overdue ? <NeoBadge tone="coral">Lewat Target</NeoBadge> : null}
+                    {goal.progress.overdue ? <NeoBadge tone="coral">Lewat target</NeoBadge> : null}
                   </Box>
                 </Box>
 
-                <Box>
+                <Box sx={{ minWidth: 0 }}>
                   <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 1, flexWrap: "wrap" }}>
                     <Typography
                       sx={{
@@ -278,7 +307,7 @@ export function GoalsView() {
                   </Box>
                   <Box
                     role="progressbar"
-                    aria-label={`Progress ${goal.name}`}
+                    aria-label={`Kemajuan ${goal.name}`}
                     aria-valuemin={0}
                     aria-valuemax={100}
                     aria-valuenow={Math.round(percent)}
@@ -298,10 +327,16 @@ export function GoalsView() {
                         height: 12,
                         borderRadius: "9999px",
                         backgroundColor: archived
-                          ? tokens.colors.gray.light
+                          ? isDark
+                            ? tokens.colors.gray.dark
+                            : tokens.colors.gray.light
                           : goal.progress.overdue
-                            ? tokens.colors.coral.light
-                            : tokens.colors.mint.light,
+                            ? isDark
+                              ? tokens.colors.coral.dark
+                              : tokens.colors.coral.light
+                            : isDark
+                              ? tokens.colors.mint.dark
+                              : tokens.colors.mint.light,
                         border: goal.progress.savedAmount > 0 ? "1.5px solid #000000" : "none",
                       }}
                     />
@@ -314,7 +349,7 @@ export function GoalsView() {
                   </Typography>
                 </Box>
 
-                <Box component="dl" sx={{ m: 0, display: "grid", gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr" }, gap: 0.75 }}>
+                <Box component="dl" sx={{ m: 0, display: "grid", gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr" }, gap: 0.75, minWidth: 0 }}>
                   <Box>
                     <Typography component="dt" variant="caption" color="text.secondary" sx={{ fontWeight: 700 }}>
                       Tanggal target
@@ -327,15 +362,15 @@ export function GoalsView() {
                     <Typography component="dt" variant="caption" color="text.secondary" sx={{ fontWeight: 700 }}>
                       Setoran per periode
                     </Typography>
-                    <Typography component="dd" variant="body2" sx={{ m: 0, fontWeight: 700 }}>
-                      {goal.contributionPerPeriod > 0 ? formatIDR(goal.contributionPerPeriod) : "Tanpa reserve"}
+                    <Typography component="dd" variant="body2" sx={{ m: 0, fontWeight: 700, overflowWrap: "anywhere" }}>
+                      {goal.contributionPerPeriod > 0 ? formatIDR(goal.contributionPerPeriod) : "Tanpa setoran rutin"}
                     </Typography>
                   </Box>
                   <Box sx={{ gridColumn: { sm: "1 / -1" } }}>
                     <Typography component="dt" variant="caption" color="text.secondary" sx={{ fontWeight: 700 }}>
-                      Budget terkait
+                      Anggaran terkait
                     </Typography>
-                    <Typography component="dd" variant="body2" sx={{ m: 0, fontWeight: 700 }}>
+                    <Typography component="dd" variant="body2" sx={{ m: 0, fontWeight: 700, overflowWrap: "anywhere" }}>
                       {budgetName(goal.budgetId)}
                     </Typography>
                   </Box>
@@ -344,34 +379,59 @@ export function GoalsView() {
                 <Box sx={{ display: "flex", gap: 1, flexWrap: "wrap", mt: 0.5 }}>
                   <NeoButton
                     size="small"
+                    tone="secondary"
                     onClick={() => setContributingGoal(goal)}
                     disabled={archived || pending}
                     aria-label={`Catat setoran untuk ${goal.name}`}
                   >
                     Catat Setoran
                   </NeoButton>
-                  <NeoButton size="small" tone="outline" onClick={() => setForm({ open: true, goal })} disabled={pending}>
-                    Ubah
-                  </NeoButton>
                   <NeoButton
                     size="small"
                     tone="outline"
-                    onClick={() => void handleToggleArchive(goal)}
-                    disabled={pending}
-                    aria-label={`${archived ? "Aktifkan kembali" : "Arsipkan"} ${goal.name}`}
+                    aria-haspopup="menu"
+                    aria-expanded={goalMenu?.goal.id === goal.id}
+                    onClick={(event) => setGoalMenu({ anchor: event.currentTarget, goal })}
                   >
-                    {archived ? "Aktifkan" : "Arsipkan"}
-                  </NeoButton>
-                  <NeoButton
-                    size="small"
-                    tone="danger"
-                    onClick={() => setDeletingGoal(goal)}
-                    disabled={pending}
-                    aria-label={`Hapus goal ${goal.name}`}
-                  >
-                    Hapus
+                    Kelola
                   </NeoButton>
                 </Box>
+                <Menu
+                  anchorEl={goalMenu?.goal.id === goal.id ? goalMenu.anchor : null}
+                  open={goalMenu?.goal.id === goal.id}
+                  onClose={() => setGoalMenu(null)}
+                  anchorOrigin={{ vertical: "bottom", horizontal: "right" }}
+                  transformOrigin={{ vertical: "top", horizontal: "right" }}
+                >
+                  <MenuItem
+                    disabled={pending}
+                    onClick={() => {
+                      setGoalMenu(null);
+                      setForm({ open: true, goal });
+                    }}
+                  >
+                    Ubah
+                  </MenuItem>
+                  <MenuItem
+                    disabled={pending}
+                    onClick={() => {
+                      setGoalMenu(null);
+                      void handleToggleArchive(goal);
+                    }}
+                  >
+                    {archived ? "Aktifkan kembali" : "Arsipkan"}
+                  </MenuItem>
+                  <MenuItem
+                    disabled={pending}
+                    onClick={() => {
+                      setGoalMenu(null);
+                      setDeletingGoal(goal);
+                    }}
+                    sx={{ color: "error.main" }}
+                  >
+                    Hapus
+                  </MenuItem>
+                </Menu>
               </NeoCard>
             );
           })}
@@ -394,15 +454,21 @@ export function GoalsView() {
       />
       <NeoConfirmModal
         open={Boolean(deletingGoal)}
-        title="Hapus goal?"
+        title="Hapus target?"
         message={
           deletingGoal
-            ? `Goal "${deletingGoal.name}" beserta seluruh riwayat setorannya akan dihapus permanen. Pengeluaran dan budget tidak berubah.`
+            ? `Target "${deletingGoal.name}" beserta seluruh riwayat setorannya akan dihapus permanen. Pengeluaran dan anggaran tidak berubah.`
             : ""
         }
-        confirmLabel="Hapus Goal"
+        confirmLabel="Hapus Target"
         isLoading={pending}
-        onCancel={() => setDeletingGoal(null)}
+        error={confirmError}
+        onCancel={() => {
+          if (!pending) {
+            setDeletingGoal(null);
+            setConfirmError(null);
+          }
+        }}
         onConfirm={() => void handleDeleteGoal()}
       />
     </Box>

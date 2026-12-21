@@ -19,10 +19,9 @@ import { BudgetFormModal } from "@/components/dashboard/BudgetFormModal";
 import { BudgetHistoryModal } from "@/components/dashboard/BudgetHistoryModal";
 import { BudgetSelector } from "@/components/dashboard/BudgetSelector";
 import { ExpenseFormModal } from "@/components/dashboard/ExpenseFormModal";
-import { ExpenseImpactDialog } from "@/components/dashboard/ExpenseImpactDialog";
+import { ExpenseImpactDialog, type ExpenseImpactSummary } from "@/components/dashboard/ExpenseImpactDialog";
 import { ExpenseList } from "@/components/dashboard/ExpenseList";
 import { RitmeStrip } from "@/components/dashboard/RitmeStrip";
-import { RulebookModal } from "@/components/dashboard/RulebookModal";
 import { SafeToSpendHero } from "@/components/dashboard/SafeToSpendHero";
 import { SpendPreviewModal } from "@/components/dashboard/SpendPreviewModal";
 import { StickerBoard } from "@/components/dashboard/StickerBoard";
@@ -44,8 +43,9 @@ import { getProgress } from "@/lib/api/rhythmApi";
 import { useIsClient } from "@/lib/hooks/useIsClient";
 import { isUnauthorizedError, useMe } from "@/lib/hooks/useMe";
 import { sendOrQueueMutation } from "@/lib/offline/queueStore";
-import { formatIDR, formatLongDate, todayLocalDate } from "@/lib/utils/format";
+import { categoryLabel, formatCompactDate, formatIDR, todayLocalDate } from "@/lib/utils/format";
 import type { Budget, BudgetCreateInput, Expense, ExpenseCreateInput, ExpenseImpact, ExpenseMutation } from "@/types/api";
+import { currentLoginPath } from "@/lib/utils/authRedirect";
 
 const SELECTED_BUDGET_KEY = "pmsm_selected_budget";
 
@@ -66,26 +66,34 @@ export function DashboardView() {
     if (typeof window === "undefined") {
       return false;
     }
-    return new URLSearchParams(window.location.search).get("action") === "record";
+    return (
+      new URLSearchParams(window.location.search).get("action") === "record" ||
+      window.sessionStorage.getItem("pmsm_pending_record") === "1"
+    );
   });
 
   const [budgetForm, setBudgetForm] = useState<{ open: boolean; budget: Budget | null }>({ open: false, budget: null });
   const [historyOpen, setHistoryOpen] = useState(false);
-  const [rulebookOpen, setRulebookOpen] = useState(false);
   const [expenseForm, setExpenseForm] = useState<{ open: boolean; expense: Expense | null; initialAmount?: number }>({
     open: false,
     expense: null,
   });
   const [previewState, setPreviewState] = useState<{ open: boolean; amount?: number }>({ open: false });
-  const [impact, setImpact] = useState<ExpenseImpact | null>(null);
+  const [impact, setImpact] = useState<{
+    data: ExpenseImpact;
+    variant: "saved" | "deleted";
+    summary: ExpenseImpactSummary;
+  } | null>(null);
   const [deletingExpense, setDeletingExpense] = useState<Expense | null>(null);
   const [deletingBudget, setDeletingBudget] = useState<Budget | null>(null);
   const [completingBudget, setCompletingBudget] = useState<Budget | null>(null);
+  const [confirmPending, setConfirmPending] = useState(false);
+  const [confirmError, setConfirmError] = useState<string | null>(null);
 
   const me = useMe();
   useEffect(() => {
     if (me.isError && isUnauthorizedError(me.error)) {
-      router.replace("/auth/login");
+      router.replace(currentLoginPath());
     }
   }, [me.isError, me.error, router]);
 
@@ -123,7 +131,13 @@ export function DashboardView() {
   });
 
   useEffect(() => {
-    if (!isClient) {
+    const handleRecordShortcut = () => setPendingShortcut(true);
+    window.addEventListener("pmsm:record-expense", handleRecordShortcut);
+    return () => window.removeEventListener("pmsm:record-expense", handleRecordShortcut);
+  }, []);
+
+  useEffect(() => {
+    if (!isClient || !me.data) {
       return;
     }
     const params = new URLSearchParams(window.location.search);
@@ -133,61 +147,25 @@ export function DashboardView() {
     params.delete("action");
     const query = params.toString();
     window.history.replaceState(null, "", `${window.location.pathname}${query ? `?${query}` : ""}`);
-  }, [isClient]);
+    const timer = window.setTimeout(() => setPendingShortcut(true), 0);
+    return () => window.clearTimeout(timer);
+  }, [isClient, me.data]);
 
   useEffect(() => {
     if (!pendingShortcut || budgetsQuery.isLoading || !me.data) {
       return;
     }
     const timer = window.setTimeout(() => {
-      if (selectedBudget && selectedBudget.closedAt === null) {
+      if (selectedBudget && selectedBudget.closedAt === null && today && selectedBudget.endDate >= today) {
         setExpenseForm({ open: true, expense: null });
-      } else if (budgets.length === 0) {
-        setBudgetForm({ open: true, budget: null });
       } else {
-        setActionError("Shortcut Catat membutuhkan anggaran aktif yang belum ditutup.");
+        setBudgetForm({ open: true, budget: null });
       }
+      window.sessionStorage.removeItem("pmsm_pending_record");
       setPendingShortcut(false);
     }, 0);
     return () => window.clearTimeout(timer);
-  }, [pendingShortcut, budgetsQuery.isLoading, me.data, selectedBudget, budgets.length]);
-
-  const anyOverlayOpen =
-    budgetForm.open ||
-    historyOpen ||
-    rulebookOpen ||
-    expenseForm.open ||
-    previewState.open ||
-    impact !== null ||
-    deletingExpense !== null ||
-    deletingBudget !== null ||
-    completingBudget !== null ||
-    pendingShortcut;
-
-  useEffect(() => {
-    if (!isClient || anyOverlayOpen || !today || !selectedBudget || selectedBudget.closedAt !== null) {
-      return;
-    }
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey) {
-        return;
-      }
-      if (event.key.toLowerCase() !== "n") {
-        return;
-      }
-      const target = event.target as HTMLElement | null;
-      if (
-        target &&
-        (target.isContentEditable || target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.tagName === "SELECT")
-      ) {
-        return;
-      }
-      event.preventDefault();
-      setExpenseForm({ open: true, expense: null });
-    };
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [isClient, anyOverlayOpen, today, selectedBudget]);
+  }, [pendingShortcut, budgetsQuery.isLoading, me.data, selectedBudget, today]);
 
   const invalidateBudgetData = async () => {
     await Promise.all([
@@ -243,7 +221,7 @@ export function DashboardView() {
     const saved = editing
       ? await updateBudget(editing.id, input)
       : await createBudget(input);
-    await queryClient.invalidateQueries({ queryKey: ["budgets"] });
+    await invalidateBudgetData();
     if (!editing) {
       selectBudget(saved.id);
     }
@@ -261,7 +239,7 @@ export function DashboardView() {
           method: "PATCH",
           url: `/api/v1/expenses/${editing.id}`,
           body: input,
-          label: `Ubah pengeluaran ${editing.note || editing.category}`,
+          label: `Ubah pengeluaran ${editing.note || categoryLabel(editing.category)}`,
         })
       : await sendOrQueueMutation<ExpenseMutation>({
           kind: "expense.create",
@@ -280,15 +258,43 @@ export function DashboardView() {
     setExpenseForm({ open: false, expense: null });
     setLiveMessage(editing ? "Perubahan pengeluaran tersimpan." : "Pengeluaran tersimpan.");
     if (result?.impact) {
-      setImpact(result.impact);
+      const saved = result.expense;
+      setImpact({
+        data: result.impact,
+        variant: "saved",
+        summary: saved
+          ? {
+              amount: saved.amount,
+              occurredOn: saved.occurredOn,
+              category: saved.category,
+              note: saved.note,
+            }
+          : {
+              amount: input.amount,
+              occurredOn: input.occurredOn,
+              category: input.category,
+              note: input.note,
+            },
+      });
     }
   };
 
   const confirmDeleteExpense = async () => {
-    if (!deletingExpense || !today) {
+    if (!deletingExpense) {
       return;
     }
-    setActionError(null);
+    const referenceDate = deletingExpense.occurredOn || today;
+    if (!referenceDate) {
+      return;
+    }
+    const deletingSummary: ExpenseImpactSummary = {
+      amount: deletingExpense.amount,
+      occurredOn: deletingExpense.occurredOn,
+      category: deletingExpense.category,
+      note: deletingExpense.note,
+    };
+    setConfirmPending(true);
+    setConfirmError(null);
     try {
       if (deletingExpense.budgetId !== activeBudgetId) {
         setDeletingExpense(null);
@@ -297,8 +303,8 @@ export function DashboardView() {
       const outcome = await sendOrQueueMutation<ExpenseMutation>({
         kind: "expense.delete",
         method: "DELETE",
-        url: `/api/v1/expenses/${deletingExpense.id}?date=${today}`,
-        label: `Hapus pengeluaran ${deletingExpense.note || deletingExpense.category}`,
+        url: `/api/v1/expenses/${deletingExpense.id}?date=${referenceDate}`,
+        label: `Hapus pengeluaran ${deletingExpense.note || categoryLabel(deletingExpense.category)}`,
       });
       await invalidateBudgetData();
       setDeletingExpense(null);
@@ -307,11 +313,13 @@ export function DashboardView() {
       } else {
         setLiveMessage("Pengeluaran dihapus dan jatah dihitung ulang.");
         if (outcome.data?.impact) {
-          setImpact(outcome.data.impact);
+          setImpact({ data: outcome.data.impact, variant: "deleted", summary: deletingSummary });
         }
       }
     } catch (error) {
-      setActionError(getErrorMessage(error));
+      setConfirmError(getErrorMessage(error));
+    } finally {
+      setConfirmPending(false);
     }
   };
 
@@ -319,7 +327,8 @@ export function DashboardView() {
     if (!deletingBudget) {
       return;
     }
-    setActionError(null);
+    setConfirmPending(true);
+    setConfirmError(null);
     try {
       await deleteBudget(deletingBudget.id);
       await invalidateBudgetData();
@@ -329,7 +338,9 @@ export function DashboardView() {
       }
       setDeletingBudget(null);
     } catch (error) {
-      setActionError(getErrorMessage(error));
+      setConfirmError(getErrorMessage(error));
+    } finally {
+      setConfirmPending(false);
     }
   };
 
@@ -337,13 +348,16 @@ export function DashboardView() {
     if (!completingBudget || !today) {
       return;
     }
-    setActionError(null);
+    setConfirmPending(true);
+    setConfirmError(null);
     try {
       await completeBudget(completingBudget.id, today);
       await invalidateBudgetData();
       setCompletingBudget(null);
     } catch (error) {
-      setActionError(getErrorMessage(error));
+      setConfirmError(getErrorMessage(error));
+    } finally {
+      setConfirmPending(false);
     }
   };
 
@@ -376,11 +390,36 @@ export function DashboardView() {
     );
   }
 
-  const canMutate = selectedBudget !== null && selectedBudget.closedAt === null;
+  const periodEnded = Boolean(selectedBudget && today && today > selectedBudget.endDate);
+  const canMutate = selectedBudget !== null && selectedBudget.closedAt === null && !periodEnded;
   const periodRunning =
     selectedBudget !== null && today >= selectedBudget.startDate && today <= selectedBudget.endDate;
+  const stateCompleted =
+    stateQuery.data?.status === "COMPLETED" || Boolean(selectedBudget?.closedAt) || periodEnded;
+  const expensePeriodState: "active" | "not-started" | "read-only" = stateCompleted
+    ? "read-only"
+    : stateQuery.data?.status === "NOT_STARTED"
+      ? "not-started"
+      : "active";
+  const previewReferenceDate =
+    selectedBudget && today
+      ? today < selectedBudget.startDate
+        ? selectedBudget.startDate
+        : today > selectedBudget.endDate
+          ? selectedBudget.endDate
+          : today
+      : today;
   const closedToday =
     progressQuery.data?.week.days.find((day) => day.date === today)?.closed ?? false;
+  const tutupBadge = selectedBudget?.closedAt
+    ? ({ label: "Periode ditutup", tone: "gray" } as const)
+    : selectedBudget && today && today < selectedBudget.startDate
+      ? ({ label: "Belum mulai", tone: "blue" } as const)
+      : periodEnded
+        ? ({ label: "Periode berakhir", tone: "gray" } as const)
+        : closedToday
+          ? ({ label: "Hari ini tertutup", tone: "mint" } as const)
+          : ({ label: "Belum ditutup", tone: "yellow" } as const);
 
   let closeDisabledNote: string | undefined;
   if (selectedBudget?.closedAt) {
@@ -398,27 +437,37 @@ export function DashboardView() {
     <Box
       component="main"
       id="konten-utama"
-      sx={{ maxWidth: 1200, mx: "auto", px: { xs: 2, sm: 3 }, pt: { xs: 3, md: 4 }, pb: 2 }}
+      sx={{ maxWidth: 1200, mx: "auto", px: { xs: 2, sm: 3 }, pt: { xs: 1, sm: 2, md: 4 }, pb: 2 }}
     >
-      <InstallPrompt />
-
-      <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", gap: 2, flexWrap: "wrap", mb: 3 }}>
+      <Box
+        sx={{
+          mb: { xs: 1, md: 2.5 },
+          display: "flex",
+          alignItems: "flex-end",
+          justifyContent: "space-between",
+          gap: 1.5,
+          flexWrap: "wrap",
+        }}
+      >
         <Box>
-          <Typography variant="overline" color="text.secondary">
-            {formatLongDate(today)}
+          <Typography variant="overline" color="text.secondary" sx={{ display: { xs: "none", sm: "block" } }}>
+            BUKU KAS HARIAN
           </Typography>
-          <Typography component="h1" variant="h2">
+          <Typography component="h1" variant="h2" sx={{ fontSize: { xs: "1.5rem", sm: "2rem" } }}>
             Ringkasan Harian
           </Typography>
         </Box>
-        <Box sx={{ display: "flex", gap: 1, flexWrap: "wrap" }}>
-          <NeoButton tone="outline" size="small" onClick={() => setRulebookOpen(true)}>
-            Aturan Engine
+        {budgets.length > 0 ? (
+          <NeoButton
+            component={NextLink}
+            href="/import"
+            tone="outline"
+            size="small"
+            sx={{ display: { xs: "none", sm: "inline-flex", md: "none" } }}
+          >
+            Impor Mutasi
           </NeoButton>
-          <NeoButton tone="outline" size="small" onClick={() => setHistoryOpen(true)}>
-            Riwayat Siklus
-          </NeoButton>
-        </Box>
+        ) : null}
       </Box>
 
       {actionError ? (
@@ -476,10 +525,11 @@ export function DashboardView() {
                     display: "flex",
                     alignItems: "center",
                     gap: 1.25,
-                    border: "2px solid #000000",
+                    border: "2px solid",
+                    borderColor: "text.primary",
                     borderRadius: "12px",
-                    backgroundColor: "#FFFFFF",
-                    color: "#000000",
+                    backgroundColor: "background.paper",
+                    color: "text.primary",
                     px: 1.5,
                     py: 1,
                     fontWeight: 700,
@@ -494,37 +544,10 @@ export function DashboardView() {
           </Box>
           <Box sx={{ mt: 3, display: "flex", gap: 1.5, justifyContent: "center", flexWrap: "wrap" }}>
             <NeoButton onClick={() => setBudgetForm({ open: true, budget: null })}>Buat Anggaran Pertama</NeoButton>
-            <NeoButton component={NextLink} href="/settings" tone="outline">
-              Buka Pengaturan
-            </NeoButton>
           </Box>
         </NeoCard>
       ) : (
         <>
-          <BudgetSelector
-            budgets={budgets}
-            activeBudgetId={activeBudgetId}
-            selectedBudget={selectedBudget}
-            periodRunning={periodRunning}
-            onSelect={selectBudget}
-            onCreate={() => setBudgetForm({ open: true, budget: null })}
-            onEdit={() => {
-              if (selectedBudget) {
-                setBudgetForm({ open: true, budget: selectedBudget });
-              }
-            }}
-            onComplete={() => {
-              if (selectedBudget) {
-                setCompletingBudget(selectedBudget);
-              }
-            }}
-            onDelete={() => {
-              if (selectedBudget) {
-                setDeletingBudget(selectedBudget);
-              }
-            }}
-          />
-
           {stateLoading ? (
             <Box sx={{ display: "grid", gap: 2 }}>
               <Skeleton variant="rounded" height={290} />
@@ -540,23 +563,66 @@ export function DashboardView() {
                 </NeoButton>
               }
             >
-              Gagal memuat state anggaran: {stateError}
+              Gagal memuat angka anggaran: {stateError}
             </Alert>
           ) : stateQuery.data ? (
-            <Box sx={{ display: "grid", gap: 3, gridTemplateColumns: "minmax(0, 1fr)" }}>
+            <Box sx={{ display: "grid", gap: { xs: 1.5, sm: 2.5 }, gridTemplateColumns: "minmax(0, 1fr)" }}>
+              <BudgetSelector
+                budgets={budgets}
+                activeBudgetId={activeBudgetId}
+                selectedBudget={selectedBudget}
+                periodRunning={periodRunning}
+                onSelect={selectBudget}
+                onCreate={() => setBudgetForm({ open: true, budget: null })}
+                onEdit={() => {
+                  if (selectedBudget) {
+                    setBudgetForm({ open: true, budget: selectedBudget });
+                  }
+                }}
+                onComplete={() => {
+                  if (selectedBudget) {
+                    setCompletingBudget(selectedBudget);
+                  }
+                }}
+                onDelete={() => {
+                  if (selectedBudget) {
+                    setDeletingBudget(selectedBudget);
+                  }
+                }}
+              />
+
               <SafeToSpendHero
                 state={stateQuery.data}
                 canMutate={canMutate}
+                statusLabelOverride={selectedBudget?.closedAt ? "Periode ditutup" : periodEnded ? "Periode berakhir" : undefined}
+                completionNote={
+                  selectedBudget?.closedAt
+                    ? "Periode anggaran sudah ditutup. Ringkasan akhir bersifat baca saja."
+                    : periodEnded
+                      ? "Periode anggaran sudah berakhir. Ringkasan akhir bersifat baca saja."
+                      : undefined
+                }
                 onRecordExpense={() => setExpenseForm({ open: true, expense: null })}
                 onPreview={() => setPreviewState({ open: true })}
               />
 
-              <Box sx={{ display: "grid", gridTemplateColumns: { xs: "minmax(0, 1fr)", md: "repeat(2, minmax(0, 1fr))" }, gap: 2.5 }}>
+              <InstallPrompt />
+
+              <Box
+                sx={{
+                  display: "grid",
+                  gridTemplateColumns: { xs: "minmax(0, 1fr)", md: "repeat(2, minmax(0, 1fr))" },
+                  gap: 2.5,
+                  alignItems: "start",
+                }}
+              >
                 <TutupBukuCard
                   closedToday={closedToday}
                   enabled={canMutate && periodRunning && Boolean(progressQuery.data)}
                   disabledNote={closeDisabledNote}
                   pending={closureMutation.isPending}
+                  badgeLabel={tutupBadge.label}
+                  badgeTone={tutupBadge.tone}
                   onCloseToday={() => closureMutation.mutate("close")}
                   onUndoToday={() => closureMutation.mutate("undo")}
                 />
@@ -581,10 +647,16 @@ export function DashboardView() {
                 </Alert>
               ) : null}
 
-              {progressQuery.data ? <WeeklyRecapCard progress={progressQuery.data} /> : null}
-
               <Box sx={{ display: "grid", gridTemplateColumns: { xs: "minmax(0, 1fr)", lg: "minmax(0, 1.15fr) minmax(0, 0.85fr)" }, gap: 2.5, alignItems: "start" }}>
-                <TimelineStrip timeline={stateQuery.data.timeline} referenceDate={today} />
+                <TimelineStrip
+                  timeline={
+                    stateCompleted
+                      ? stateQuery.data.timeline.filter((day) => !today || day.date <= today)
+                      : stateQuery.data.timeline
+                  }
+                  referenceDate={today}
+                  completed={stateCompleted}
+                />
                 {expensesQuery.isLoading ? (
                   <Skeleton variant="rounded" height={260} />
                 ) : expensesQuery.isError ? (
@@ -601,15 +673,41 @@ export function DashboardView() {
                   </Alert>
                 ) : (
                   <ExpenseList
+                    key={activeBudgetId ?? "expense-list"}
                     expenses={expensesQuery.data ?? []}
                     canMutate={canMutate}
+                    periodState={expensePeriodState}
+                    periodStartDate={selectedBudget?.startDate}
+                    periodEndDate={selectedBudget?.endDate}
                     onEdit={(expense) => setExpenseForm({ open: true, expense })}
                     onDelete={(expense) => setDeletingExpense(expense)}
                   />
                 )}
               </Box>
 
-              {progressQuery.data ? <StickerBoard badges={progressQuery.data.badges} /> : null}
+              {progressQuery.data ? (
+                <NeoCard component="section" aria-labelledby="review-checks-heading" sx={{ p: 2.5, display: "grid", gap: 2.5 }}>
+                  <Box>
+                    <Typography id="review-checks-heading" component="h2" variant="h4">
+                      Rapor & stiker tinjauan
+                    </Typography>
+                    <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
+                      Ringkasan kebiasaan meninjau dan stiker yang sudah didapat.
+                    </Typography>
+                  </Box>
+                  <WeeklyRecapCard progress={progressQuery.data} embedded completed={stateCompleted} />
+                  <StickerBoard badges={progressQuery.data.badges} embedded />
+                </NeoCard>
+              ) : null}
+
+              <Box sx={{ display: "flex", gap: 1, flexWrap: "wrap" }}>
+                <NeoButton tone="outline" size="small" onClick={() => setHistoryOpen(true)}>
+                  Riwayat Siklus
+                </NeoButton>
+                <NeoButton component={NextLink} href="/import" tone="outline" size="small">
+                  Impor Mutasi
+                </NeoButton>
+              </Box>
             </Box>
           ) : null}
         </>
@@ -631,23 +729,21 @@ export function DashboardView() {
         }}
         onClose={() => setHistoryOpen(false)}
       />
-      <RulebookModal open={rulebookOpen} onClose={() => setRulebookOpen(false)} />
       <ExpenseFormModal
         open={expenseForm.open}
         expense={expenseForm.expense}
         referenceDate={today}
         initialAmount={expenseForm.initialAmount}
+        budgetId={activeBudgetId ?? undefined}
+        periodStartDate={selectedBudget?.startDate}
+        periodEndDate={selectedBudget?.endDate}
         onClose={() => setExpenseForm({ open: false, expense: null })}
         onSubmit={handleExpenseSubmit}
-        onPreviewRequest={(amount) => {
-          setExpenseForm({ open: false, expense: null });
-          setPreviewState({ open: true, amount });
-        }}
       />
       <SpendPreviewModal
         open={previewState.open}
         budgetId={activeBudgetId}
-        referenceDate={today}
+        referenceDate={previewReferenceDate ?? today ?? ""}
         initialAmount={previewState.amount}
         onClose={() => setPreviewState({ open: false })}
         onRecord={(amount) => {
@@ -655,17 +751,42 @@ export function DashboardView() {
           setExpenseForm({ open: true, expense: null, initialAmount: amount });
         }}
       />
-      <ExpenseImpactDialog open={Boolean(impact)} impact={impact} onClose={() => setImpact(null)} />
+      <ExpenseImpactDialog
+        open={Boolean(impact)}
+        impact={impact?.data ?? null}
+        variant={impact?.variant ?? "saved"}
+        summary={impact?.summary ?? null}
+        onClose={() => setImpact(null)}
+        onRecordAnother={
+          impact?.variant === "saved"
+            ? () => {
+                setImpact(null);
+                setExpenseForm({ open: true, expense: null });
+              }
+            : undefined
+        }
+      />
       <NeoConfirmModal
         open={Boolean(deletingExpense)}
         title="Hapus pengeluaran?"
         message={
           deletingExpense
-            ? `Pengeluaran ${deletingExpense.note || deletingExpense.category} akan dihapus dan jatah dihitung ulang. Tindakan ini tidak bisa dibatalkan.`
+            ? `Pengeluaran ${
+                deletingExpense.note
+                  ? `"${deletingExpense.note}" (${categoryLabel(deletingExpense.category)})`
+                  : categoryLabel(deletingExpense.category)
+              } ${formatIDR(deletingExpense.amount)} tanggal ${formatCompactDate(deletingExpense.occurredOn)} akan dihapus dan jatah dihitung ulang. Tindakan ini tidak bisa dibatalkan.`
             : ""
         }
         confirmLabel="Hapus Pengeluaran"
-        onCancel={() => setDeletingExpense(null)}
+        isLoading={confirmPending}
+        error={confirmError}
+        onCancel={() => {
+          if (!confirmPending) {
+            setDeletingExpense(null);
+            setConfirmError(null);
+          }
+        }}
         onConfirm={() => {
           void confirmDeleteExpense();
         }}
@@ -679,7 +800,14 @@ export function DashboardView() {
             : ""
         }
         confirmLabel="Hapus Anggaran"
-        onCancel={() => setDeletingBudget(null)}
+        isLoading={confirmPending}
+        error={confirmError}
+        onCancel={() => {
+          if (!confirmPending) {
+            setDeletingBudget(null);
+            setConfirmError(null);
+          }
+        }}
         onConfirm={() => {
           void confirmDeleteBudget();
         }}
@@ -694,7 +822,14 @@ export function DashboardView() {
         }
         confirmLabel="Tutup Periode"
         tone="primary"
-        onCancel={() => setCompletingBudget(null)}
+        isLoading={confirmPending}
+        error={confirmError}
+        onCancel={() => {
+          if (!confirmPending) {
+            setCompletingBudget(null);
+            setConfirmError(null);
+          }
+        }}
         onConfirm={() => {
           void confirmCompleteBudget();
         }}
