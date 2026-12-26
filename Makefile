@@ -10,7 +10,7 @@ WEB_DIR := web
 PNPM ?= pnpm
 TEST_DATABASE_URL ?= postgres://paymanesaymane:paymanesaymane@localhost:5432/paymanesaymane_test?sslmode=disable
 
-.PHONY: help test-load test-browser obs-up hooks db-up db-down db-reset test-db-create api-run api-build api-fmt \
+.PHONY: help test-load test-browser obs-up hooks dev db-up db-down db-reset test-db-create api-run api-build api-fmt \
 	api-fmt-check api-vet api-lint api-test api-cover api-test-integration api-sqlc \
 	migrate-up migrate-down migrate-status \
 	web-install web-lint web-typecheck web-test web-build web-verify \
@@ -23,6 +23,9 @@ hooks: ## Aktifkan git hooks lokal (.githooks)
 	git config core.hooksPath .githooks
 	chmod +x .githooks/*
 	@echo "Git hooks aktif: $$(git config --get core.hooksPath)"
+
+dev: ## Start DB, migrate, API, dan web dev (SEED=1 untuk seed demo)
+	./scripts/dev.sh
 
 db-up: ## Jalankan PostgreSQL lokal (Docker Compose)
 	$(COMPOSE) up -d db
