@@ -12,9 +12,18 @@ Go 1.27+, Node 24+, pnpm 10+, Docker; tool Go di `$(go env GOPATH)/bin`: `sqlc`,
 cp .env.example .env
 # isi SESSION_SECRET (min 32 byte), ALLOWED_ORIGINS, opsional RESEND_API_KEY
 make hooks
-make db-up            # PostgreSQL 16; sesuaikan POSTGRES_PORT di .env (mis. 5433)
+make dev              # PostgreSQL + migrasi + API (:8080) + web (:3000)
+# SEED=1 make dev     # sekaligus isi data demo (demo@paymanesaymane.test / pmsm-demo-12345)
+```
+
+`make dev` menyalakan container Postgres (sesuaikan `POSTGRES_PORT` di `.env`, mis. 5433), menunggu healthy, menjalankan migrasi, build dan menjalankan API, lalu `next dev` di :3000. Ctrl+C menghentikan API dan web; container database tetap hidup. Jika `web/node_modules` belum ada, dependency web dipasang otomatis.
+
+Langkah manual tetap bisa dijalankan terpisah:
+
+```bash
+make db-up            # PostgreSQL 16
 make migrate-up
-make seed             # akun demo@paymanesaymane.test / pmsm-demo-12345
+make seed             # opsional: akun demo
 make api-run          # :8080
 cd web && pnpm install && pnpm dev   # :3000
 ```

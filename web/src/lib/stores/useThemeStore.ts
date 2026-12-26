@@ -34,17 +34,21 @@ function resolveMode(preference: ThemePreference): ThemeMode {
 interface ThemeState {
   preference: ThemePreference;
   mode: ThemeMode;
+  hydratePreference: () => void;
   setPreference: (preference: ThemePreference) => void;
   setMode: (mode: ThemeMode) => void;
   refreshSystemMode: () => void;
   toggleMode: () => void;
 }
 
-const initialPreference = storedPreference();
-
 export const useThemeStore = create<ThemeState>((set, get) => ({
-  preference: initialPreference,
-  mode: resolveMode(initialPreference),
+  // State awal harus sama di server dan hidrasi; preferensi tersimpan dibaca setelah mount.
+  preference: "system",
+  mode: "light",
+  hydratePreference: () => {
+    const preference = storedPreference();
+    set({ preference, mode: resolveMode(preference) });
+  },
   setPreference: (preference) => {
     set({ preference, mode: resolveMode(preference) });
     if (typeof window !== "undefined") {

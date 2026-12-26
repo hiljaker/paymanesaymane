@@ -34,9 +34,17 @@ observability/  Konfigurasi Prometheus
 ```bash
 cp .env.example .env       # isi SESSION_SECRET; opsional RESEND
 make hooks
+make dev                   # PostgreSQL + migrasi + API (:8080) + web (:3000)
+```
+
+Gunakan `SEED=1 make dev` untuk sekaligus mengisi data demo (`demo@paymanesaymane.test / pmsm-demo-12345`). Ctrl+C menghentikan API dan web; container database tetap hidup. Jika `web/node_modules` belum ada, dependency web dipasang otomatis.
+
+Langkah manual tetap tersedia:
+
+```bash
 make db-up                 # PostgreSQL 16 lokal
 make migrate-up
-make seed                  # demo@paymanesaymane.test / pmsm-demo-12345
+make seed                  # opsional: data demo
 make api-run               # http://localhost:8080
 make web-install
 cd web && pnpm dev         # http://localhost:3000
