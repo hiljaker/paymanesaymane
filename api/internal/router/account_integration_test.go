@@ -75,11 +75,10 @@ func TestExportDeleteAccountAndIDORIntegration(t *testing.T) {
 		DayClosures []struct {
 			Date string `json:"date"`
 		} `json:"dayClosures"`
-		PlannedItems            []json.RawMessage `json:"plannedItems"`
-		Goals                   []json.RawMessage `json:"goals"`
-		GoalContributions       []json.RawMessage `json:"goalContributions"`
-		ImportBatches           []json.RawMessage `json:"importBatches"`
-		NotificationPreferences []json.RawMessage `json:"notificationPreferences"`
+		PlannedItems      []json.RawMessage `json:"plannedItems"`
+		Goals             []json.RawMessage `json:"goals"`
+		GoalContributions []json.RawMessage `json:"goalContributions"`
+		ImportBatches     []json.RawMessage `json:"importBatches"`
 	}](t, rec)
 	if otherExport.User.Email != otherEmail || len(otherExport.Budgets) != 0 || len(otherExport.Expenses) != 0 || len(otherExport.DayClosures) != 0 {
 		t.Fatalf("other export should be empty: %+v", otherExport)
@@ -117,11 +116,10 @@ func TestExportDeleteAccountAndIDORIntegration(t *testing.T) {
 		DayClosures []struct {
 			Date string `json:"date"`
 		} `json:"dayClosures"`
-		PlannedItems            []json.RawMessage `json:"plannedItems"`
-		Goals                   []json.RawMessage `json:"goals"`
-		GoalContributions       []json.RawMessage `json:"goalContributions"`
-		ImportBatches           []json.RawMessage `json:"importBatches"`
-		NotificationPreferences []json.RawMessage `json:"notificationPreferences"`
+		PlannedItems      []json.RawMessage `json:"plannedItems"`
+		Goals             []json.RawMessage `json:"goals"`
+		GoalContributions []json.RawMessage `json:"goalContributions"`
+		ImportBatches     []json.RawMessage `json:"importBatches"`
 	}](t, rec)
 	if ownerExport.ExportedAt == "" || ownerExport.User.Email != ownerEmail {
 		t.Fatalf("unexpected export header: %+v", ownerExport)
@@ -133,7 +131,7 @@ func TestExportDeleteAccountAndIDORIntegration(t *testing.T) {
 		t.Fatalf("unexpected export content: %+v", ownerExport)
 	}
 	if ownerExport.PlannedItems == nil || ownerExport.Goals == nil || ownerExport.GoalContributions == nil ||
-		ownerExport.ImportBatches == nil || ownerExport.NotificationPreferences == nil {
+		ownerExport.ImportBatches == nil {
 		t.Fatalf("export must include all collection fields: %s", rec.Body.String())
 	}
 

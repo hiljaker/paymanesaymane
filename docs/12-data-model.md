@@ -1,6 +1,6 @@
 # Data Model
 
-> Status: reviewed · Schema aktual: `api/migrations/000001..000004` + query `api/internal/repository/queries/*.sql`
+> Status: reviewed · Schema aktual: `api/migrations/000001..000005` + query `api/internal/repository/queries/*.sql`
 
 ## Tabel fakta
 
@@ -19,9 +19,6 @@
 | `import_batches` | user_id, budget_id, filename, status, columns, row_count, commit_key/hash/response | UNIQUE parsial `(user_id, commit_key)` |
 | `import_rows` | batch_id, row_number, cells jsonb | PK `(batch_id, row_number)` |
 | `idempotency_records` | user_id, endpoint, idempotency_key, request_hash, response_status, response_body | PK `(user_id, endpoint, idempotency_key)` |
-| `push_subscriptions` | user_id, endpoint, p256dh, auth, active | UNIQUE `(user_id, endpoint)` |
-| `notification_preferences` | boolean reminder, jam, quiet hours, timezone, bill_reminder_days | PK user_id; bill_reminder_days 1..7 |
-| `notification_log` | user_id, kind, occurrence_key, sent_at | UNIQUE `(user_id, kind, occurrence_key)` |
 
 ## Derived state (tidak disimpan)
 

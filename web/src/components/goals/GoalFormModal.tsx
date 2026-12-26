@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Controller, useForm } from "react-hook-form";
+import { Controller, useForm, useWatch, type DefaultValues } from "react-hook-form";
 import { z } from "zod";
 
 import Alert from "@mui/material/Alert";
@@ -43,7 +43,33 @@ interface GoalFormModalProps {
   onSubmit: (input: GoalCreateInput) => Promise<void>;
 }
 
-export function GoalFormModal({ open, goal, budgets, onClose, onSubmit }: GoalFormModalProps) {
+function initialGoalValues(goal?: Goal | null): DefaultValues<FormValues> {
+  if (goal) {
+    return {
+      name: goal.name,
+      targetAmount: goal.targetAmount,
+      targetDate: goal.targetDate,
+      contributionPerPeriod: goal.contributionPerPeriod > 0 ? goal.contributionPerPeriod : undefined,
+      budgetId: goal.budgetId ?? "",
+    };
+  }
+  return {
+    name: "",
+    targetAmount: undefined,
+    targetDate: addDays(todayLocalDate(), 90),
+    contributionPerPeriod: undefined,
+    budgetId: "",
+  };
+}
+
+export function GoalFormModal(props: GoalFormModalProps) {
+  if (!props.open) {
+    return null;
+  }
+  return <GoalFormModalContent {...props} key={props.goal?.id ?? "new"} />;
+}
+
+function GoalFormModalContent({ open, goal, budgets, onClose, onSubmit }: GoalFormModalProps) {
   const [serverError, setServerError] = useState<string | null>(null);
   const [confirmDiscard, setConfirmDiscard] = useState(false);
   const isEdit = Boolean(goal);
@@ -58,46 +84,14 @@ export function GoalFormModal({ open, goal, budgets, onClose, onSubmit }: GoalFo
     control,
     register,
     handleSubmit,
-    reset,
-    watch,
     formState: { errors, isDirty, isSubmitting },
   } = useForm<FormValues>({
     resolver: zodResolver(schema),
     mode: "onTouched",
-    defaultValues: {
-      name: "",
-      targetAmount: undefined,
-      targetDate: addDays(todayLocalDate(), 90),
-      contributionPerPeriod: undefined,
-      budgetId: "",
-    },
+    defaultValues: initialGoalValues(goal),
   });
 
-  useEffect(() => {
-    if (!open) {
-      return;
-    }
-    setServerError(null);
-    if (goal) {
-      reset({
-        name: goal.name,
-        targetAmount: goal.targetAmount,
-        targetDate: goal.targetDate,
-        contributionPerPeriod: goal.contributionPerPeriod > 0 ? goal.contributionPerPeriod : undefined,
-        budgetId: goal.budgetId ?? "",
-      });
-      return;
-    }
-    reset({
-      name: "",
-      targetAmount: undefined,
-      targetDate: addDays(todayLocalDate(), 90),
-      contributionPerPeriod: undefined,
-      budgetId: "",
-    });
-  }, [open, goal, reset]);
-
-  const selectedBudgetId = watch("budgetId");
+  const selectedBudgetId = useWatch({ control, name: "budgetId" });
 
   const submit = handleSubmit(async (values) => {
     setServerError(null);

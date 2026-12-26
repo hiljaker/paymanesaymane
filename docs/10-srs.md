@@ -9,9 +9,8 @@ Sistem terdiri dari:
 1. **Web client** (`web/`): Next.js App Router + TypeScript, PWA, tampilan The Sticker Ledger.
 2. **API** (`api/`): Go + Gin, sumber kebenaran angka, autentikasi, orkestrasi use case.
 3. **Budget Engine** (`api/internal/domain/...`): paket murni tanpa I/O dan tanpa wall-clock.
-4. **PostgreSQL 16**: penyimpanan fakta, session, staging impor, idempotency, langganan push.
-5. **Scheduler/worker** ringan: loop reminder di dalam proses API (`RUN_WORKER=true`) atau `cmd/worker` terpisah dengan Postgres advisory lock.
-6. **Deploy**: Vercel web, Render API, Neon PostgreSQL. Lokal: Docker Compose Postgres.
+4. **PostgreSQL 16**: penyimpanan fakta, session, staging impor, idempotency.
+5. **Deploy**: Vercel web, Render API, Neon PostgreSQL. Lokal: Docker Compose Postgres.
 
 Prinsip arsitektur: database menyimpan fakta; state turunan dihitung ulang; frontend tidak menghitung engine.
 
@@ -93,20 +92,11 @@ Prinsip arsitektur: database menyimpan fakta; state turunan dihitung ulang; fron
 | SRS-PWA-02 | API menyimpan idempotency record per `(userId, key, endpoint)` berisi hash request + response; replay request sama mengembalikan response tersimpan; payload berbeda dengan key sama → `409 IDEMPOTENCY_KEY_REUSED`. |
 | SRS-PWA-03 | Setelah reconnect, antrean dikirim berurutan; konflik (budget ditutup/404/validasi) menampilkan pesan dan tidak menghapus draft tanpa persetujuan pengguna. |
 
-### Push reminders
-
-| ID | Requirement |
-| --- | --- |
-| SRS-PUSH-01 | `POST /api/v1/push/subscriptions` menyimpan langganan (endpoint, keys, userAgent); `DELETE /api/v1/push/subscriptions/{id}` menonaktifkan; `POST /api/v1/push/test` mengirim notifikasi uji. |
-| SRS-PUSH-02 | `GET/PUT /api/v1/notification-preferences` mengatur `dailyCloseEnabled`, `dailyCloseTime`, `billReminderEnabled`, `billReminderDays` (H-1/H), `weeklyRecapEnabled`, `quietHoursStart/End`, `timezone`. |
-| SRS-PUSH-03 | Scheduler (tick 30–60 detik) menentukan notifikasi jatuh tempo menurut timezone pengguna, menghormati quiet hours dan preferensi, mencatat `notification_log` unik per `(userId, kind, occurrenceKey)`, lalu mengirim Web Push dengan VAPID. |
-| SRS-PUSH-04 | Subscription yang mengembalikan 404/410 dinonaktifkan otomatis. Scheduler aman berjalan dengan advisory lock sehingga satu leader per waktu. |
-
 ## 3. Data requirements
 
 - Semua tabel milik user memiliki `user_id`/relasi kepemilikan yang ditegakkan query; FK mendukung cascade untuk hapus akun.
 - Money disimpan `BIGINT` (IDR utuh); tanggal kalender `DATE`; timestamp `TIMESTAMPTZ`.
-- Constraint penting: `amount > 0`, `CHECK (start_date <= end_date)`, unique `(user_id, local_date)` untuk closure, unique `(schedule_id, occurrence_date)` untuk exception, unique fingerprint per batch/target, unique `(user_id, key, endpoint)` untuk idempotency, unique `(user_id, kind, occurrence_key)` untuk notification log.
+- Constraint penting: `amount > 0`, `CHECK (start_date <= end_date)`, unique `(user_id, local_date)` untuk closure, unique `(schedule_id, occurrence_date)` untuk exception, unique fingerprint per batch/target, unique `(user_id, key, endpoint)` untuk idempotency.
 - Derived state tidak punya kolom/tabel: alokasi, safe-to-spend, timeline, status, progress, streak, badge, goal progress.
 
 ## 4. API conventions
@@ -138,8 +128,7 @@ Prinsip arsitektur: database menyimpan fakta; state turunan dihitung ulang; fron
 - Structured log JSON (`slog`) dengan `requestId`, `method`, `path`, `status`, durasi; tanpa PII.
 - `/healthz` (liveness), `/readyz` (cek DB), `/metrics` (Prometheus: request count/latency by route/status, DB pool).
 - OTel tracing opsional via env (`OTEL_EXPORTER_OTLP_ENDPOINT`), tidak wajib untuk v1.
-- Graceful shutdown dengan timeout; mode worker dapat dijalankan in-process (`RUN_WORKER=true`) atau terpisah (`cmd/worker`).
-- Keterbatasan Render free (instance tidur) dicatat di runbook: reminder bisa tertunda sampai instance bangun.
+- Graceful shutdown dengan timeout; API stateless tanpa worker/reminder terjadwal.
 
 ## 8. Performance targets (untuk diukur di M6/M7)
 

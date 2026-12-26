@@ -497,38 +497,5 @@ func TestReliabilityFlowAgainstLiveAPI(t *testing.T) {
 		t.Fatalf("idempotent replay duplicated expense: count=%d", len(expenses.Data))
 	}
 
-	prefsPayload := map[string]any{
-		"dailyCloseEnabled": true, "dailyCloseTime": "20:30", "billReminderEnabled": true,
-		"billReminderDays": 2, "weeklyRecapEnabled": false, "quietHoursStart": "22:00",
-		"quietHoursEnd": "06:30", "timezone": "Asia/Makassar",
-	}
-	call(t, client, http.MethodPut, base+"/api/v1/notification-preferences", prefsPayload, http.StatusOK)
-	prefsBody := call(t, client, http.MethodGet, base+"/api/v1/notification-preferences", nil, http.StatusOK)
-	var prefs struct {
-		Data struct {
-			Timezone         string `json:"timezone"`
-			BillReminderDays int    `json:"billReminderDays"`
-		} `json:"data"`
-	}
-	if err := json.Unmarshal(prefsBody, &prefs); err != nil {
-		t.Fatal(err)
-	}
-	if prefs.Data.Timezone != "Asia/Makassar" || prefs.Data.BillReminderDays != 2 {
-		t.Fatalf("unexpected preferences: %+v", prefs.Data)
-	}
-	subBody := call(t, client, http.MethodPost, base+"/api/v1/push/subscriptions", map[string]any{
-		"endpoint":  "https://push.example.test/e2e-" + uuid.NewString(),
-		"keys":      map[string]any{"p256dh": "e2e-p256dh", "auth": "e2e-auth"},
-		"userAgent": "e2e-agent",
-	}, http.StatusCreated)
-	var sub struct {
-		Data struct {
-			ID string `json:"id"`
-		} `json:"data"`
-	}
-	if err := json.Unmarshal(subBody, &sub); err != nil {
-		t.Fatal(err)
-	}
-	call(t, client, http.MethodDelete, base+"/api/v1/push/subscriptions/"+sub.Data.ID, nil, http.StatusNoContent)
 	call(t, client, http.MethodDelete, base+"/api/v1/me", map[string]string{"password": password}, http.StatusNoContent)
 }

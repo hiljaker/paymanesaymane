@@ -54,4 +54,4 @@
 ## Catatan batasan
 
 - Audit otomatis tidak menggantikan uji manual screen reader; pembacaan dengan VoiceOver/NVDA tetap disarankan sebelum rilis publik.
-- Audit ini mencakup halaman Sprint 3–5. Halaman preferensi push dan state offline akan ditambahkan ke skrip yang sama di sprint berikutnya.
+- Audit ini mencakup halaman Sprint 3–5. Halaman preferensi push dihapus (ADR-0009); state offline tetap diuji lewat E2E PWA.

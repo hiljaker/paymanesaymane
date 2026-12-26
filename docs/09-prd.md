@@ -88,14 +88,12 @@ Prioritas: **P0** wajib untuk core loop; **P1** fitur bernilai tambah v1.
 | PRD-IMP-03 | Commit atomik membuat expense dengan fingerprint dedupe; commit ganda dengan `Idempotency-Key` sama tidak menggandakan; undo hanya menghapus expense batch tersebut bila budget belum ditutup. | P1 |
 | PRD-IMP-04 | PDF tidak didukung; file tidak valid ditolak dengan pesan jelas. | P1 |
 
-### PWA offline & push reminder
+### PWA offline
 
 | ID | Requirement | Prioritas |
 | --- | --- | --- |
 | PRD-PWA-01 | Aplikasi installable (manifest, ikon, service worker app-shell); tema terang/gelap tersimpan. | P0 |
 | PRD-PWA-02 | Mutasi pengeluaran/Tutup Buku saat offline masuk antrean IndexedDB dan di-replay dengan `Idempotency-Key` tanpa duplikasi; konflik (mis. budget ditutup) ditampilkan jelas. | P1 |
-| PRD-PUSH-01 | Pengguna dapat mengaktifkan Web Push setelah gesture eksplisit; preferensi: pengingat Tutup Buku harian, tagihan H-1/H, rapor mingguan, quiet hours, timezone; tombol kirim notifikasi uji. | P1 |
-| PRD-PUSH-02 | Scheduler mengirim pengingat sesuai preferensi; log unik mencegah notifikasi ganda; panduan iOS home-screen dan state tidak didukung/ditolak ditampilkan jelas. | P1 |
 
 ### Konsistensi lintas fitur
 

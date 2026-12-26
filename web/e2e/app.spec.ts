@@ -93,11 +93,6 @@ test("alur inti register, budget, quick-add, tutup buku, pengaturan, dan axe hal
     await expectNoLegacyJargon(page, route);
   }
 
-  await page.goto("/settings", { waitUntil: "networkidle" });
-  await expect(page.getByRole("heading", { name: "Notifikasi & pengingat" })).toBeVisible();
-  await clickButton(page, "Simpan Preferensi Notifikasi");
-  await expect(page.getByText("Preferensi notifikasi tersimpan.")).toBeVisible();
-
   // Halaman utama tidak boleh melebar horizontal dan bebas pelanggaran axe di viewport mobile.
   await page.setViewportSize({ width: 390, height: 844 });
   for (const route of ["/dashboard", "/commitments", "/goals", "/import", "/settings"]) {

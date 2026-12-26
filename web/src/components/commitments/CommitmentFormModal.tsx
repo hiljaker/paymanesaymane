@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Controller, useForm } from "react-hook-form";
+import { Controller, useForm, useWatch, type DefaultValues } from "react-hook-form";
 import { z } from "zod";
 
 import Alert from "@mui/material/Alert";
@@ -62,7 +62,46 @@ interface CommitmentFormModalProps {
   onSubmit: (input: PlannedItemCreateInput) => Promise<void>;
 }
 
-export function CommitmentFormModal({
+function initialCommitmentValues(
+  item: PlannedItem | null | undefined,
+  preferredExpenseBudget: Budget | null,
+): DefaultValues<FormValues> {
+  if (item) {
+    return {
+      direction: item.direction,
+      budgetId: item.budgetId ?? "",
+      name: item.name,
+      amount: item.amount,
+      category: item.category,
+      note: item.note,
+      frequency: item.frequency,
+      interval: item.interval,
+      startDate: item.startDate,
+      endDate: item.endDate ?? "",
+    };
+  }
+  return {
+    direction: preferredExpenseBudget ? "expense" : "income",
+    budgetId: preferredExpenseBudget?.id ?? "",
+    name: "",
+    amount: undefined,
+    category: "Bills",
+    note: "",
+    frequency: "MONTHLY",
+    interval: 1,
+    startDate: todayLocalDate(),
+    endDate: "",
+  };
+}
+
+export function CommitmentFormModal(props: CommitmentFormModalProps) {
+  if (!props.open) {
+    return null;
+  }
+  return <CommitmentFormModalContent {...props} key={props.item?.id ?? "new"} />;
+}
+
+function CommitmentFormModalContent({
   open,
   item,
   budgets,
@@ -72,7 +111,7 @@ export function CommitmentFormModal({
 }: CommitmentFormModalProps) {
   const [serverError, setServerError] = useState<string | null>(null);
   const [confirmDiscard, setConfirmDiscard] = useState(false);
-  const [showOptional, setShowOptional] = useState(false);
+  const [showOptional, setShowOptional] = useState(Boolean(item?.note || item?.endDate));
   const isEdit = Boolean(item);
   const todayDate = todayLocalDate();
   const selectableBudgets = budgets.filter((budget) => isBudgetOpenForUse(budget, todayDate));
@@ -90,69 +129,17 @@ export function CommitmentFormModal({
     register,
     handleSubmit,
     getValues,
-    reset,
     setValue,
-    watch,
     formState: { errors, isDirty, isSubmitting },
   } = useForm<FormValues>({
     resolver: zodResolver(schema),
     mode: "onTouched",
-    defaultValues: {
-      direction: preferredExpenseBudget ? "expense" : "income",
-      budgetId: preferredExpenseBudget?.id ?? "",
-      name: "",
-      amount: undefined,
-      category: "Bills",
-      note: "",
-      frequency: "MONTHLY",
-      interval: 1,
-      startDate: todayLocalDate(),
-      endDate: "",
-    },
+    defaultValues: initialCommitmentValues(item, preferredExpenseBudget),
   });
 
-  useEffect(() => {
-    if (!open) {
-      return;
-    }
-    setServerError(null);
-    setShowOptional(Boolean(item?.note || item?.endDate));
-    if (item) {
-      reset({
-        direction: item.direction,
-        budgetId: item.budgetId ?? "",
-        name: item.name,
-        amount: item.amount,
-        category: item.category,
-        note: item.note,
-        frequency: item.frequency,
-        interval: item.interval,
-        startDate: item.startDate,
-        endDate: item.endDate ?? "",
-      });
-      return;
-    }
-    const preferredBudget = pickOpenBudget(budgets, todayDate, {
-      preferredId: defaultBudgetId,
-      preferRunning: true,
-    });
-    reset({
-      direction: preferredBudget ? "expense" : "income",
-      budgetId: preferredBudget?.id ?? "",
-      name: "",
-      amount: undefined,
-      category: "Bills",
-      note: "",
-      frequency: "MONTHLY",
-      interval: 1,
-      startDate: todayLocalDate(),
-      endDate: "",
-    });
-  }, [open, item, defaultBudgetId, budgets, reset, todayDate]);
-
-  const direction = watch("direction");
-  const frequency = watch("frequency");
-  const startDate = watch("startDate");
+  const direction = useWatch({ control, name: "direction" });
+  const frequency = useWatch({ control, name: "frequency" });
+  const startDate = useWatch({ control, name: "startDate" });
   const intervalUnit =
     frequency === "WEEKLY" ? "minggu" : frequency === "MONTHLY" ? "bulan" : frequency === "YEARLY" ? "tahun" : "periode";
 

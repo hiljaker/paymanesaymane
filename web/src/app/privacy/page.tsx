@@ -24,7 +24,7 @@ const sections = [
   },
   {
     title: "Kontrol dan penghapusan",
-    body: "Di halaman Setelan kamu dapat mengekspor data keuanganmu (anggaran, pengeluaran, tutup buku, komitmen, target, setoran, riwayat impor, dan preferensi notifikasi) sebagai cadangan JSON dan ekspor CSV per anggaran, atau menghapus akun secara permanen. Penghapusan akun mencabut sesi dan menghapus seluruh data terkait.",
+    body: "Di halaman Setelan kamu dapat mengekspor data keuanganmu (anggaran, pengeluaran, tutup buku, komitmen, target, setoran, dan riwayat impor) sebagai cadangan JSON dan ekspor CSV per anggaran, atau menghapus akun secara permanen. Penghapusan akun mencabut sesi dan menghapus seluruh data terkait.",
   },
   {
     title: "Batas layanan",

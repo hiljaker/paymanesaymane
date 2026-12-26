@@ -11,7 +11,7 @@ Anggaran bulanan statis mudah rusak oleh pengeluaran yang tidak merata. PayManeS
 1. **Database menyimpan fakta, engine murni menghitung turunan** — tidak ada kolom/tabel derived state; invariant diuji property-based dengan rapid.
 2. **Go modular monolith + PostgreSQL + sqlc** — query eksplisit, transaksi atomik untuk pembayaran komitmen/impor, mudah diuji integrasi.
 3. **Next.js + MUI dengan design system "The Sticker Ledger"** — visual neo-brutalist yang konsisten terang/gelap, font self-hosted, aksesibilitas diukur otomatis.
-4. **Offline-first & push** — antrean mutasi IndexedDB + `Idempotency-Key`, Web Push VAPID + scheduler ber-advisory lock.
+4. **Offline-first** — antrean mutasi IndexedDB + `Idempotency-Key` untuk replay idempoten.
 5. **Impor mutasi yang jujur** — parser locale Indonesia (CSV/XLSX), clamp tanggal, dedupe fingerprint beraudit, undo batch.
 
 ## Bukti terukur
@@ -38,6 +38,6 @@ Anggaran bulanan statis mudah rusak oleh pengeluaran yang tidak merata. PayManeS
 
 ## Keterbatasan
 
-- Deploy publik aktif: Vercel (web), Render (API + worker embedded), Neon (PostgreSQL); smoke test Playwright + axe lulus terhadap URL produksi.
+- Deploy publik aktif: Vercel (web), Render (API), Neon (PostgreSQL); smoke test Playwright + axe lulus terhadap URL produksi.
 - Rate limiter & idempotency lock multi-instance memakai mekanisme per-proses; skala besar perlu Redis/DB lock transaksional.
 - OTel exporter opsional belum diaktifkan; uji screen reader manual dan penetrasi eksternal belum dilakukan.

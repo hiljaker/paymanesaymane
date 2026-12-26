@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Controller, useForm } from "react-hook-form";
+import { Controller, useForm, useWatch } from "react-hook-form";
 import { z } from "zod";
 
 import Alert from "@mui/material/Alert";
@@ -85,7 +85,97 @@ interface ExpenseFormModalProps {
   onSubmit: (input: ExpenseCreateInput) => Promise<void>;
 }
 
-export function ExpenseFormModal({
+interface InitialExpenseState {
+  values: Partial<ExpenseValues>;
+  draftRestored: boolean;
+}
+
+function resolveInitialExpenseState({
+  expense,
+  referenceDate,
+  initialAmount,
+  budgetId,
+  periodStartDate,
+  periodEndDate,
+  draftKey,
+}: {
+  expense?: Expense | null;
+  referenceDate: string;
+  initialAmount?: number;
+  budgetId?: string;
+  periodStartDate?: string;
+  periodEndDate?: string;
+  draftKey: string;
+}): InitialExpenseState {
+  if (expense) {
+    return {
+      values: {
+        amount: expense.amount,
+        occurredOn: expense.occurredOn,
+        category: expense.category,
+        note: expense.note,
+      },
+      draftRestored: false,
+    };
+  }
+  const fallbackDate = clampDateToPeriod(referenceDate || todayLocalDate(), periodStartDate, periodEndDate);
+  const defaultValues: Partial<ExpenseValues> = {
+    amount: typeof initialAmount === "number" && initialAmount > 0 ? initialAmount : undefined,
+    occurredOn: fallbackDate,
+    category: "Food",
+    note: "",
+  };
+  if (typeof window === "undefined") {
+    return { values: defaultValues, draftRestored: false };
+  }
+  const storedCategory = window.localStorage.getItem(LAST_CATEGORY_KEY);
+  const defaultCategory: ExpenseCategory = EXPENSE_CATEGORIES.includes(storedCategory as ExpenseCategory)
+    ? (storedCategory as ExpenseCategory)
+    : "Food";
+  const rawDraft = window.localStorage.getItem(draftKey);
+  if (!rawDraft) {
+    return { values: { ...defaultValues, category: defaultCategory }, draftRestored: false };
+  }
+  try {
+    const draft = JSON.parse(rawDraft) as Partial<ExpenseValues> & { budgetId?: string };
+    if (draft.budgetId && budgetId && draft.budgetId !== budgetId) {
+      window.localStorage.removeItem(draftKey);
+      return { values: { ...defaultValues, category: defaultCategory }, draftRestored: false };
+    }
+    return {
+      values: {
+        amount:
+          typeof initialAmount === "number" && initialAmount > 0
+            ? initialAmount
+            : typeof draft.amount === "number"
+              ? draft.amount
+              : undefined,
+        occurredOn:
+          typeof draft.occurredOn === "string"
+            ? clampDateToPeriod(draft.occurredOn, periodStartDate, periodEndDate)
+            : fallbackDate,
+        category:
+          typeof draft.category === "string" && EXPENSE_CATEGORIES.includes(draft.category as ExpenseCategory)
+            ? (draft.category as ExpenseCategory)
+            : defaultCategory,
+        note: typeof draft.note === "string" ? draft.note : "",
+      },
+      draftRestored: true,
+    };
+  } catch {
+    window.localStorage.removeItem(draftKey);
+    return { values: { ...defaultValues, category: defaultCategory }, draftRestored: false };
+  }
+}
+
+export function ExpenseFormModal(props: ExpenseFormModalProps) {
+  if (!props.open) {
+    return null;
+  }
+  return <ExpenseFormModalContent {...props} key={props.expense?.id ?? "new"} />;
+}
+
+function ExpenseFormModalContent({
   open,
   expense,
   referenceDate,
@@ -98,13 +188,25 @@ export function ExpenseFormModal({
 }: ExpenseFormModalProps) {
   const [serverError, setServerError] = useState<string | null>(null);
   const [confirmDiscard, setConfirmDiscard] = useState(false);
-  const [draftRestored, setDraftRestored] = useState(false);
+  const draftKey = budgetId ? `${DRAFT_KEY}:${budgetId}` : DRAFT_KEY;
+  const [initialState] = useState(() =>
+    resolveInitialExpenseState({
+      expense,
+      referenceDate,
+      initialAmount,
+      budgetId,
+      periodStartDate,
+      periodEndDate,
+      draftKey,
+    }),
+  );
+  const [draftRestored, setDraftRestored] = useState(initialState.draftRestored);
   const [preview, setPreview] = useState<{ amount: number; result: PreviewResult } | null>(null);
   const [previewError, setPreviewError] = useState<string | null>(null);
   const [previewLoading, setPreviewLoading] = useState(false);
   const [formRevision, setFormRevision] = useState(0);
+  const previousDraftValues = useRef<string | null>(null);
   const isEdit = Boolean(expense);
-  const draftKey = budgetId ? `${DRAFT_KEY}:${budgetId}` : DRAFT_KEY;
   const resolver = useMemo(
     () => zodResolver(createExpenseSchema(periodStartDate, periodEndDate)),
     [periodStartDate, periodEndDate],
@@ -118,94 +220,42 @@ export function ExpenseFormModal({
     setError,
     setFocus,
     clearErrors,
-    watch,
     formState: { errors, isDirty, isSubmitting },
   } = useForm<ExpenseValues>({
     resolver,
     mode: "onTouched",
-    defaultValues: {
-      occurredOn: clampDateToPeriod(referenceDate, periodStartDate, periodEndDate),
-      category: "Food",
-      note: "",
-    },
+    defaultValues: initialState.values,
   });
 
-  useEffect(() => {
-    if (!open) {
-      return;
-    }
-    setServerError(null);
-    setPreview(null);
-    setPreviewError(null);
-    setDraftRestored(false);
-    if (expense) {
-      reset({
-        amount: expense.amount,
-        occurredOn: expense.occurredOn,
-        category: expense.category,
-        note: expense.note,
-      });
-      return;
-    }
-    const storedCategory = window.localStorage.getItem(LAST_CATEGORY_KEY);
-    const defaultCategory: ExpenseCategory = EXPENSE_CATEGORIES.includes(storedCategory as ExpenseCategory)
-      ? (storedCategory as ExpenseCategory)
-      : "Food";
-    const fallbackDate = clampDateToPeriod(referenceDate || todayLocalDate(), periodStartDate, periodEndDate);
-    const rawDraft = window.localStorage.getItem(draftKey);
-    if (rawDraft) {
-      try {
-        const draft = JSON.parse(rawDraft) as Partial<ExpenseValues> & { budgetId?: string };
-        if (draft.budgetId && budgetId && draft.budgetId !== budgetId) {
-          window.localStorage.removeItem(draftKey);
-        } else {
-          reset({
-            amount:
-              typeof initialAmount === "number" && initialAmount > 0
-                ? initialAmount
-                : typeof draft.amount === "number"
-                  ? draft.amount
-                  : undefined,
-            occurredOn:
-              typeof draft.occurredOn === "string"
-                ? clampDateToPeriod(draft.occurredOn, periodStartDate, periodEndDate)
-                : fallbackDate,
-            category:
-              typeof draft.category === "string" && EXPENSE_CATEGORIES.includes(draft.category as ExpenseCategory)
-                ? (draft.category as ExpenseCategory)
-                : defaultCategory,
-            note: typeof draft.note === "string" ? draft.note : "",
-          });
-          setDraftRestored(true);
-          return;
-        }
-      } catch {
-        window.localStorage.removeItem(draftKey);
-      }
-    }
-    reset({
-      amount: typeof initialAmount === "number" && initialAmount > 0 ? initialAmount : undefined,
-      occurredOn: fallbackDate,
-      category: defaultCategory,
-      note: "",
-    });
-  }, [open, expense, referenceDate, reset, initialAmount, periodStartDate, periodEndDate, budgetId, draftKey]);
+  const [watchedAmount, watchedOccurredOn, watchedCategory, watchedNote] = useWatch({
+    control,
+    name: ["amount", "occurredOn", "category", "note"],
+  });
 
   useEffect(() => {
     if (!open || expense) {
       return;
     }
-    const subscription = watch((values) => {
-      const hasAmount = typeof values.amount === "number" && values.amount > 0;
-      const hasNote = typeof values.note === "string" && values.note.trim() !== "";
-      if (!hasAmount && !hasNote) {
-        window.localStorage.removeItem(draftKey);
-        return;
-      }
-      window.localStorage.setItem(draftKey, JSON.stringify({ ...values, budgetId }));
+    const nextDraft = JSON.stringify({
+      amount: watchedAmount,
+      occurredOn: watchedOccurredOn,
+      category: watchedCategory,
+      note: watchedNote,
+      budgetId,
     });
-    return () => subscription.unsubscribe();
-  }, [open, expense, watch, budgetId, draftKey]);
+    if (previousDraftValues.current === null || previousDraftValues.current === nextDraft) {
+      previousDraftValues.current = nextDraft;
+      return;
+    }
+    previousDraftValues.current = nextDraft;
+    const hasAmount = typeof watchedAmount === "number" && watchedAmount > 0;
+    const hasNote = typeof watchedNote === "string" && watchedNote.trim() !== "";
+    if (!hasAmount && !hasNote) {
+      window.localStorage.removeItem(draftKey);
+      return;
+    }
+    window.localStorage.setItem(draftKey, nextDraft);
+  }, [open, expense, watchedAmount, watchedOccurredOn, watchedCategory, watchedNote, budgetId, draftKey]);
 
   const handleInlinePreview = async () => {
     const currentAmount = getValues("amount");

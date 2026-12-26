@@ -45,7 +45,3 @@ Istilah di dokumen ini adalah satu-satunya definisi yang berlaku. Gunakan istila
 | **Fingerprint** | SHA-256 dari representasi ternormalisasi baris mutasi + ordinal duplikat dalam file; dipakai untuk dedupe antar impor. |
 | **Idempotency-Key** | Header/klien-generated key untuk mutasi rentan retry (terutama replay offline dan commit impor). Request sama mengembalikan hasil tersimpan. |
 | **PWA** | Progressive Web App installable dengan service worker, app-shell cache, dan antrean mutasi offline di IndexedDB. |
-| **PushSubscription** | Langganan Web Push pengguna (endpoint + keys); dapat dinonaktifkan bila browser menolak. |
-| **NotificationPrefs** | Preferensi pengingat: jam Tutup Buku, pengingat tagihan H-1/H, rapor mingguan, quiet hours, timezone. |
-| **NotificationLog** | Catatan pengiriman unik per `(userId, kind, occurrenceKey)` untuk mencegah notifikasi ganda. |
-| **VAPID** | Kunci dan subject untuk mengirim Web Push. |

@@ -17,7 +17,6 @@ import (
 	"github.com/hiljaker/paymanesaymane/api/internal/pkg/httpapi"
 	"github.com/hiljaker/paymanesaymane/api/internal/platform/mailer"
 	"github.com/hiljaker/paymanesaymane/api/internal/platform/observability"
-	"github.com/hiljaker/paymanesaymane/api/internal/platform/push"
 	"github.com/hiljaker/paymanesaymane/api/internal/repository"
 	"github.com/hiljaker/paymanesaymane/api/internal/service"
 )
@@ -103,8 +102,6 @@ func New(
 	commitmentService := service.NewCommitmentService(store)
 	goalService := service.NewGoalService(store)
 	importService := service.NewImportService(store)
-	pushSender := push.NewWebPushSender(cfg.VAPIDPublicKey, cfg.VAPIDPrivateKey, cfg.VAPIDSubject)
-	notificationService := service.NewNotificationService(store, pushSender)
 
 	authHandler := handler.NewAuthHandler(authService, cfg)
 	budgetHandler := handler.NewBudgetHandler(budgetService)
@@ -114,7 +111,6 @@ func New(
 	commitmentHandler := handler.NewCommitmentHandler(commitmentService)
 	goalHandler := handler.NewGoalHandler(goalService)
 	importHandler := handler.NewImportHandler(importService, cfg.ImportMaxBytes)
-	notificationHandler := handler.NewNotificationHandler(notificationService)
 
 	limiter := middleware.NewRateLimiter()
 	authRateLimit := middleware.RateLimit(limiter, cfg.AuthRateLimitPerMinute, middleware.ClientIPKey)
@@ -179,13 +175,6 @@ func New(
 	protected.POST("/imports/:importId/commit", importHandler.Commit)
 	protected.DELETE("/imports/:importId", importHandler.Discard)
 	protected.POST("/imports/:importId/undo", importHandler.Undo)
-
-	protected.POST("/push/subscriptions", notificationHandler.Subscribe)
-	protected.DELETE("/push/subscriptions/:subscriptionId", notificationHandler.Unsubscribe)
-	protected.POST("/push/test", notificationHandler.Test)
-	protected.GET("/push/vapid-public-key", notificationHandler.VAPIDPublicKey)
-	protected.GET("/notification-preferences", notificationHandler.GetPreferences)
-	protected.PUT("/notification-preferences", notificationHandler.UpdatePreferences)
 
 	return engine, nil
 }

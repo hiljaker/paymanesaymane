@@ -23,15 +23,14 @@ import (
 )
 
 type ExportData struct {
-	ExportedAt              time.Time
-	Budgets                 []budget.Budget
-	Expenses                []expense.Expense
-	DayClosures             []value.LocalDate
-	PlannedItems            []planned.Item
-	Goals                   []goal.Goal
-	GoalContributions       []goal.Contribution
-	ImportBatches           []repository.ImportBatch
-	NotificationPreferences []repository.NotificationPreferences
+	ExportedAt        time.Time
+	Budgets           []budget.Budget
+	Expenses          []expense.Expense
+	DayClosures       []value.LocalDate
+	PlannedItems      []planned.Item
+	Goals             []goal.Goal
+	GoalContributions []goal.Contribution
+	ImportBatches     []repository.ImportBatch
 }
 
 type AccountService struct {
@@ -75,22 +74,15 @@ func (s *AccountService) Export(ctx context.Context, userID uuid.UUID) (ExportDa
 	if err != nil {
 		return ExportData{}, apperror.Internal(err)
 	}
-	preferences := make([]repository.NotificationPreferences, 0, 1)
-	if pref, err := s.store.GetNotificationPreferences(ctx, userID); err == nil {
-		preferences = append(preferences, pref)
-	} else if !errors.Is(err, repository.ErrNotFound) {
-		return ExportData{}, apperror.Internal(err)
-	}
 	return ExportData{
-		ExportedAt:              s.now().UTC(),
-		Budgets:                 budgets,
-		Expenses:                expenses,
-		DayClosures:             closures,
-		PlannedItems:            plannedItems,
-		Goals:                   goals,
-		GoalContributions:       contributions,
-		ImportBatches:           importBatches,
-		NotificationPreferences: preferences,
+		ExportedAt:        s.now().UTC(),
+		Budgets:           budgets,
+		Expenses:          expenses,
+		DayClosures:       closures,
+		PlannedItems:      plannedItems,
+		Goals:             goals,
+		GoalContributions: contributions,
+		ImportBatches:     importBatches,
 	}, nil
 }
 

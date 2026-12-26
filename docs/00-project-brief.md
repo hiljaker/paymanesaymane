@@ -54,7 +54,6 @@ Pencatat pengeluaran biasa memberi tahu apa yang sudah dibelanjakan. Pertanyaan 
 - Goals / sinking funds dengan setoran per periode dan tautan ke budget.
 - Impor mutasi CSV/XLSX menjadi pengeluaran: mapping kolom, preview, kategori massal, dedupe fingerprint, commit atomik, undo.
 - Offline queue untuk mutasi (replay idempoten dengan `Idempotency-Key`).
-- Web push reminder: Tutup Buku harian, tagihan jatuh tempo H-1/H, rapor mingguan, quiet hours, timezone.
 
 ## Non-goals v1
 
@@ -70,7 +69,7 @@ Pencatat pengeluaran biasa memberi tahu apa yang sudah dibelanjakan. Pertanyaan 
 - Proyek solo untuk produk publik dan portofolio; data demo sintetis, tanpa PII nyata.
 - Web-only; API Go adalah sumber kebenaran angka, frontend tidak menghitung engine.
 - Bahasa UI Indonesia; kode dan identifier berbahasa Inggris.
-- Deploy: Vercel (web), Render (API + embedded worker), Neon (PostgreSQL). Custom domain menyusul.
+- Deploy: Vercel (web), Render (API), Neon (PostgreSQL). Custom domain menyusul.
 - Kepatuhan dasar UU PDP: minimalisasi data, ekspor, hapus akun, tanpa PII di log.
 
 ## Kriteria sukses

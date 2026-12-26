@@ -14,7 +14,7 @@ Tagihan berulang punya edge case tanggal (31 di bulan pendek, 29 Februari) dan t
 - Occurrence diturunkan on-read untuk rentang tanggal; tidak ada baris occurrence default.
 - Pengecualian (`paid` dengan `expense_id`, `skipped`) adalah fakta dengan unique `(planned_item_id, occurrence_date)`.
 - Tanggal 31/29/30 di-clamp ke hari terakhir bulan; 29 Februari tahunan menjadi 28 Februari di tahun non-kabisat.
-- Semua perhitungan tanggal memakai `LocalDate` Gregorian murni; engine tidak membaca jam dinding. `referenceDate` selalu datang dari pemanggil. Timezone pengguna hanya dipakai scheduler push & tampilan.
+- Semua perhitungan tanggal memakai `LocalDate` Gregorian murni; engine tidak membaca jam dinding. `referenceDate` selalu datang dari pemanggil.
 - Perubahan field jadwal ditolak bila sudah ada exception `paid` (`SCHEDULE_HAS_PAID_OCCURRENCES`).
 
 ## Konsekuensi
