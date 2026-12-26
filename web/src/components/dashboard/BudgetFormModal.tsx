@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Controller, useForm } from "react-hook-form";
+import { Controller, useForm, useWatch } from "react-hook-form";
 import { z } from "zod";
 
 import Alert from "@mui/material/Alert";
@@ -79,64 +79,55 @@ interface BudgetFormModalProps {
   onSubmit: (input: BudgetCreateInput) => Promise<void>;
 }
 
-export function BudgetFormModal({ open, budget, onClose, onSubmit }: BudgetFormModalProps) {
+function initialBudgetValues(budget?: Budget | null): BudgetValues {
+  if (budget) {
+    return {
+      name: budget.name,
+      amount: budget.amount,
+      startDate: budget.startDate,
+      endDate: budget.endDate,
+      activeDaysType: budget.activeDays.type,
+      customDays: budget.activeDays.custom ?? [],
+      allocationMode: budget.allocationMode,
+    };
+  }
+  const today = todayLocalDate();
+  return {
+    name: "",
+    amount: 3_000_000,
+    startDate: today,
+    endDate: addDays(today, 29),
+    activeDaysType: "EVERY_DAY",
+    customDays: [],
+    allocationMode: "CARRY_FORWARD",
+  };
+}
+
+export function BudgetFormModal(props: BudgetFormModalProps) {
+  if (!props.open) {
+    return null;
+  }
+  return <BudgetFormModalContent {...props} key={props.budget?.id ?? "new"} />;
+}
+
+function BudgetFormModalContent({ open, budget, onClose, onSubmit }: BudgetFormModalProps) {
   const [serverError, setServerError] = useState<string | null>(null);
   const [confirmDiscard, setConfirmDiscard] = useState(false);
-  const [appliedTemplate, setAppliedTemplate] = useState<string | null>(null);
+  const [appliedTemplate, setAppliedTemplate] = useState<string | null>(budget ? null : "30d");
   const isEdit = Boolean(budget);
   const {
     control,
     register,
     handleSubmit,
-    reset,
     setValue,
-    watch,
     formState: { errors, isDirty, isSubmitting },
   } = useForm<BudgetValues>({
     resolver: zodResolver(budgetSchema),
     mode: "onTouched",
-    defaultValues: {
-      name: "",
-      amount: 3_000_000,
-      startDate: todayLocalDate(),
-      endDate: addDays(todayLocalDate(), 29),
-      activeDaysType: "EVERY_DAY",
-      customDays: [],
-      allocationMode: "CARRY_FORWARD",
-    },
+    defaultValues: initialBudgetValues(budget),
   });
 
-  useEffect(() => {
-    if (!open) {
-      return;
-    }
-    setServerError(null);
-    setAppliedTemplate(budget ? null : "30d");
-    if (budget) {
-      reset({
-        name: budget.name,
-        amount: budget.amount,
-        startDate: budget.startDate,
-        endDate: budget.endDate,
-        activeDaysType: budget.activeDays.type,
-        customDays: budget.activeDays.custom ?? [],
-        allocationMode: budget.allocationMode,
-      });
-      return;
-    }
-    const today = todayLocalDate();
-    reset({
-      name: "",
-      amount: 3_000_000,
-      startDate: today,
-      endDate: addDays(today, 29),
-      activeDaysType: "EVERY_DAY",
-      customDays: [],
-      allocationMode: "CARRY_FORWARD",
-    });
-  }, [open, budget, reset]);
-
-  const activeDaysType = watch("activeDaysType");
+  const activeDaysType = useWatch({ control, name: "activeDaysType" });
 
   const applyPreset = (preset: (typeof BUDGET_PRESETS)[number]) => {
     const today = todayLocalDate();

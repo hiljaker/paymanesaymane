@@ -389,28 +389,3 @@ export interface ImportListResponse {
   items: ImportBatch[];
   nextCursor: string;
 }
-
-export interface NotificationPreferences {
-  dailyCloseEnabled: boolean;
-  dailyCloseTime: string;
-  billReminderEnabled: boolean;
-  billReminderDays: number;
-  weeklyRecapEnabled: boolean;
-  quietHoursStart: string;
-  quietHoursEnd: string;
-  timezone: string;
-  updatedAt: string;
-}
-
-export interface PushSubscriptionInfo {
-  id: string;
-  endpoint: string;
-  active: boolean;
-  createdAt: string;
-  updatedAt: string;
-}
-
-export interface PushTestResult {
-  sent: number;
-  failed: number;
-}

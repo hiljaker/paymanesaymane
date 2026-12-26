@@ -12,7 +12,6 @@ services:
       AUTO_MIGRATE: "true"
       SESSION_SECRET: local-observability-session-secret-32-byte
       ALLOWED_ORIGINS: http://localhost:3000
-      RUN_WORKER: "true"
     ports:
       - "8080:8080"
     depends_on:

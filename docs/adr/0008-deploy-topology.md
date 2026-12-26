@@ -1,6 +1,6 @@
 # ADR-0008 — Topologi deploy: Vercel, Render, Neon
 
-- Status: Accepted
+- Status: Accepted (diperbarui ADR-0009: worker dan reminder dihapus)
 - Tanggal: 2026-12-20
 - Task: PMSM-11
 
@@ -11,7 +11,7 @@ Pemilik sudah memakai Vercel + Render + Neon untuk Jatahin dan memilih stack yan
 ## Keputusan
 
 - **Web**: Vercel (Next.js), env `NEXT_PUBLIC_API_URL`.
-- **API**: Render web service berbasis Docker (`api/Dockerfile`), `RUN_WORKER=true` untuk reminder in-process, health check `/healthz` dan `/readyz`.
+- **API**: Render web service berbasis Docker (`api/Dockerfile`), health check `/healthz` dan `/readyz`.
 - **Database**: Neon PostgreSQL; `DATABASE_URL` pooled untuk runtime, `MIGRATIONS_DATABASE_URL` direct untuk migrasi.
 - Migrasi dijalankan saat startup (advisory lock mencegah dua instance) dan tersedia `cmd/migrate` untuk manual/CI.
 - Secret hanya lewat env Render/Vercel/Neon; repo public tidak memuat `.env` atau token.
@@ -21,8 +21,7 @@ Pemilik sudah memakai Vercel + Render + Neon untuk Jatahin dan memilih stack yan
 ## Konsekuensi
 
 - Dua pipeline deploy (Vercel Git integration, Render auto-deploy dari `main`).
-- Render free dapat tidur; cold start memengaruhi demo dan reminder.
-- `cmd/worker` terpisah tersedia bila kelak ingin background worker berbayar tanpa mengubah domain.
+- Render free dapat tidur; cold start memengaruhi demo.
 
 ## Alternatif ditolak
 

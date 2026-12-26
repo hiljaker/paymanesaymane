@@ -19,7 +19,7 @@ Produk ini juga menjadi proyek portofolio yang menunjukkan correctness, determin
 | BR-05 | Data pengguna aman, dapat diekspor, dan dapat dihapus; tidak ada integrasi rekening bank/e-wallet. | Ekspor CSV/JSON, hapus akun cascade, IDOR test, tanpa klaim/izin pihak ketiga. |
 | BR-06 | Produk berjalan publik dan didukung bukti engineering yang dapat diaudit. | URL publik aktif; CI, E2E + axe, security scan, load test, case study berisi angka terukur. |
 | BR-07 | Pengguna dapat memindahkan mutasi dari file CSV/XLS menjadi pengeluaran tanpa risiko duplikasi. | Preview, dedupe fingerprint, commit idempoten, undo; file PDF tidak didukung. |
-| BR-08 | Pengguna dapat mencatat pengeluaran meski koneksi buruk dan menerima pengingat pada waktu yang dipilih. | Offline queue replay tanpa duplikasi; push reminder menghormati preferensi & quiet hours. |
+| BR-08 | Pengguna dapat mencatat pengeluaran meski koneksi buruk. | Offline queue replay tanpa duplikasi dan ber-idempotensi. |
 
 ## 3. Stakeholder
 
@@ -57,5 +57,5 @@ Scope v1 sama dengan daftar di [project brief](00-project-brief.md#scope-v1). No
 | Scope creep enam fitur baru | Milestone per sprint, non-goals tertulis, definisi selesai per task. |
 | Angka terasa berubah tidak wajar saat komitmen dibayar | Rulebook eksplisit + property test konsistensi safe-to-spend sebelum/sesudah pembayaran pada tanggal jatuh tempo. |
 | Dedupe impor salah menghapus pengeluaran sah | Fingerprint + ordinal duplikat dalam file; preview menampilkan baris dilewati; undo batch. |
-| Notifikasi dianggap spam | Preferensi eksplisit, quiet hours, dedupe log, hanya reminder yang diminta. |
+| Antrean offline menggandakan mutasi | Replay wajib `Idempotency-Key` + idempotency record unik di DB. |
 | Klaim berlebihan di portofolio | Case study hanya memuat angka hasil run dengan tanggal & environment. |

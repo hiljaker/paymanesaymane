@@ -11,13 +11,13 @@ Aplikasi web budgeting adaptif: satu angka jujur untuk dibelanjakan hari ini, di
 - Tutup Buku harian, ritme mingguan, rapor mingguan, stiker milestone.
 - Komitmen berulang/tagihan & pemasukan terencana, goals/sinking funds + setoran, pratinjau "Boleh Belanja?" + pace indicator.
 - Impor mutasi CSV/XLSX dengan mapping, preview, dedupe fingerprint, commit idempoten, dan undo batch.
-- PWA installable + antrean mutasi offline IndexedDB, Web Push + preferensi notifikasi/quiet hours + worker reminder.
+- PWA installable + antrean mutasi offline IndexedDB dengan replay idempoten.
 - Tema terang/gelap The Sticker Ledger, aksesibilitas WCAG 2.1 AA, ekspor CSV/JSON dan hapus akun.
 
 ## Struktur
 
 ```text
-api/        Go 1.27 modular monolith (Gin, pgx/v5, sqlc, PostgreSQL 16, migrations, worker, seed)
+api/        Go 1.27 modular monolith (Gin, pgx/v5, sqlc, PostgreSQL 16, migrations, seed)
 web/        Next.js 16 App Router + TypeScript strict + MUI 9 + TanStack Query + PWA
 docs/       Spesifikasi produk/domain, arsitektur, laporan, ADR, screenshot
 scripts/    E2E API, load test, E2E browser
@@ -32,7 +32,7 @@ observability/  Konfigurasi Prometheus
 ## Quick start
 
 ```bash
-cp .env.example .env       # isi SESSION_SECRET; opsional VAPID/RESEND
+cp .env.example .env       # isi SESSION_SECRET; opsional RESEND
 make hooks
 make db-up                 # PostgreSQL 16 lokal
 make migrate-up
@@ -54,7 +54,7 @@ make test-e2e              # E2E API live (4 skenario)
 make test-load             # load test API (butuh server hidup)
 make test-browser          # Playwright E2E + axe (butuh web/API hidup)
 make security              # gitleaks + gosec + govulncheck
-make openapi-lint          # validasi OpenAPI + coverage 55/55
+make openapi-lint          # validasi OpenAPI + coverage 51/51
 make obs-up                # opsional: API + Prometheus via compose profile
 ```
 

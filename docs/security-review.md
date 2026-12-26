@@ -14,7 +14,6 @@
 | Input | Strict JSON decoder (`DisallowUnknownFields`), batas body 1 MiB, upload impor 5 MiB, batas baris 5.000, validasi Zod di web | `pkg/httpapi`, `importer`, test parser |
 | Upload | Hanya CSV/XLSX; PDF/format lain ditolak; file diproses di memori, baris disimpan staging, tidak ada file mentah permanen | `internal/importer`, integration impor |
 | Idempotency | `Idempotency-Key` per user+endpoint+key, hash payload, replay sama, payload beda 409 | `middleware.Idempotency`, integration test |
-| Push | VAPID keys hanya di env; subscription endpoint divalidasi; 404/410 dinonaktifkan | `platform/push`, integration notifikasi |
 | Secret | `.env` gitignored; gitleaks scan source tanpa git history; tidak ada token di localStorage | `.gitleaks.toml`, `.gitignore`, `make security` |
 | Header | Security headers middleware, CORS allowlist, body limit | `middleware.SecurityHeaders` |
 | Logging | slog JSON dengan request_id; tanpa email/nominal/catatan/token | `middleware.Logger` |
@@ -23,7 +22,7 @@
 
 - `gitleaks detect --no-git --redact --config .gitleaks.toml`: lihat log `make security` (0 leak).
 - `gosec -quiet -exclude-dir=internal/repository/sqlcgen ./...`: 0 issue (exit 0).
-- `govulncheck ./...`: `No vulnerabilities found` setelah upgrade `excelize v2.11.1` dan `webpush-go v1.4.0`.
+- `govulncheck ./...`: `No vulnerabilities found` setelah upgrade `excelize v2.11.1`.
 - CI job **Security** hijau pada PR #3–#7.
 
 ## Batasan yang diketahui

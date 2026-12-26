@@ -22,7 +22,6 @@ import { NeoButton } from "@/components/common/NeoButton";
 import { NeoCard } from "@/components/common/NeoCard";
 import { NeoModal } from "@/components/common/NeoModal";
 import { NeoPasswordField } from "@/components/common/NeoPasswordField";
-import { NotificationPreferencesCard } from "@/components/settings/NotificationPreferencesCard";
 import { deleteAccount, exportAccountData, exportBudgetCsv } from "@/lib/api/accountApi";
 import { changePassword } from "@/lib/api/authApi";
 import { listBudgets } from "@/lib/api/budgetApi";
@@ -56,7 +55,6 @@ const SETTINGS_SECTIONS = [
   { id: "tampilan", label: "Tampilan" },
   { id: "ekspor", label: "Ekspor data" },
   { id: "keamanan", label: "Ganti kata sandi" },
-  { id: "notifikasi", label: "Notifikasi & pengingat" },
   { id: "hapus-akun", label: "Hapus akun" },
 ] as const;
 
@@ -428,8 +426,8 @@ export default function SettingsPage() {
           Ekspor data
         </Typography>
         <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5, mb: 1.5 }}>
-          Cadangan JSON memuat profil, anggaran, pengeluaran, tutup buku, komitmen, target, setoran, riwayat impor, dan
-          preferensi notifikasi. CSV per anggaran memuat kolom tanggal, kategori, nominal, dan catatan.
+          Cadangan JSON memuat profil, anggaran, pengeluaran, tutup buku, komitmen, target, setoran, dan riwayat impor.
+          CSV per anggaran memuat kolom tanggal, kategori, nominal, dan catatan.
         </Typography>
         {notice ? (
           <Alert severity="success" role="status" onClose={() => setNotice(null)} sx={{ mb: 1.5 }}>
@@ -525,10 +523,6 @@ export default function SettingsPage() {
           </Box>
         </Box>
       </NeoCard>
-
-      <Box id="notifikasi" sx={{ scrollMarginTop: { xs: 132, lg: 88 } }}>
-        <NotificationPreferencesCard />
-      </Box>
 
       <NeoCard id="hapus-akun" tone="coral" sx={{ p: 2.5, scrollMarginTop: { xs: 132, lg: 88 } }}>
         <Typography component="h2" variant="h3" sx={{ fontSize: "1.25rem" }}>

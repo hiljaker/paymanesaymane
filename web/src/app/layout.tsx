@@ -57,8 +57,14 @@ interface RootLayoutProps {
 }
 
 export default function RootLayout({ children }: RootLayoutProps) {
+  // Skrip tema mengubah data-theme/style pada <html> sebelum hidrasi untuk mencegah flicker.
   return (
-    <html lang="id" data-scroll-behavior="smooth" className={`${plusJakarta.variable} ${jetBrainsMono.variable}`}>
+    <html
+      lang="id"
+      data-scroll-behavior="smooth"
+      className={`${plusJakarta.variable} ${jetBrainsMono.variable}`}
+      suppressHydrationWarning
+    >
       <head>
         <script
           dangerouslySetInnerHTML={{

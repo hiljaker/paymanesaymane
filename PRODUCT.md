@@ -12,7 +12,7 @@ Next.js App Router + TypeScript di `web/` (MUI dengan tema The Sticker Ledger, T
 
 **Periodic Spender** — individu yang punya sejumlah uang terbatas dan harus membuatnya cukup sampai tanggal tertentu: uang bulanan, uang jajan mingguan, budget perjalanan, alokasi penghasilan freelance, atau anggaran proyek pribadi.
 
-Job to be done: *"Saat saya punya uang terbatas yang harus cukup sampai tanggal tertentu, saya ingin tahu berapa yang aman saya belanjakan hari ini dan bagaimana komitmen atau target tabungan memengaruhi sisanya, supaya saya tidak kehabisan sebelum periode selesai."*
+Job to be done: _"Saat saya punya uang terbatas yang harus cukup sampai tanggal tertentu, saya ingin tahu berapa yang aman saya belanjakan hari ini dan bagaimana komitmen atau target tabungan memengaruhi sisanya, supaya saya tidak kehabisan sebelum periode selesai."_
 
 ## Product Purpose
 
@@ -34,12 +34,11 @@ Klaim mekanisme yang tidak bisa ditiru tracker biasa:
 
 - Sistem tiga bagian: API Go (`api/`), web client Next.js (`web/`), dan dokumentasi (`docs/`). Web tidak pernah menjadi sumber kebenaran angka.
 - Pemakaian harian berulang: dashboard dibuka untuk melihat jatah hari ini, mencatat pengeluaran cepat atau melihat pratinjau, lalu memeriksa dampaknya. Dipakai di ponsel dan desktop.
-- Benda kerja: budget (periode inklusif, hari aktif, mode alokasi, status, tutup periode), timeline alokasi harian, daftar pengeluaran, rencana tagihan/pemasukan berulang, goals, batch impor mutasi, tutup buku harian, preferensi pengingat.
+- Benda kerja: budget (periode inklusif, hari aktif, mode alokasi, status, tutup periode), timeline alokasi harian, daftar pengeluaran, rencana tagihan/pemasukan berulang, goals, batch impor mutasi, tutup buku harian.
 - Mata uang IDR dengan aritmetika integer-safe. Tanggal dan angka diformat untuk pembaca Indonesia (`id-ID`).
 - Bahasa UI: **Indonesia**; kode/dokumen teknis memakai istilah Inggris untuk identifier.
 - Kanal masuk: pengguna datang ke web publik, mendaftar dengan email + kata sandi, lalu membuat budget pertama.
 - Offline: PWA dapat mencatat mutasi saat offline dan mengirim ulang secara idempoten saat online.
-- Pengingat: web push (Tutup Buku harian, tagihan H-1/H, rapor mingguan) menghormati preferensi, quiet hours, dan timezone; iOS hanya untuk PWA yang ditambahkan ke Home Screen.
 
 ## Capabilities and Constraints
 
@@ -54,7 +53,7 @@ Klaim mekanisme yang tidak bisa ditiru tracker biasa:
 - Komitmen berulang & terencana: arah expense (terikat budget) / income (user-level), jadwal `FIXED/WEEKLY/MONTHLY/YEARLY` + interval, occurrence turunan (clamp tanggal 31/Feb), tandai dibayar (membuat expense) / lewati / undo lewat hapus expense; reserve mengurangi disposable pool.
 - Goals/sinking funds: target, tanggal target, setoran per periode, tautan budget opsional, catat setoran idempoten, progress turunan; reserve periode dihitung dari fakta sebelum periode.
 - Impor mutasi CSV/XLSX menjadi pengeluaran: max 5 MB / 5.000 baris, mapping kolom + format tanggal/angka Indonesia atau internasional, preview, kategori massal, fingerprint dedupe + undo; PDF ditolak.
-- PWA installable, tema terang/gelap, offline queue (IndexedDB + `Idempotency-Key`), push reminder (VAPID) dengan preferensi, quiet hours, timezone, log unik.
+- PWA installable, tema terang/gelap, offline queue (IndexedDB + `Idempotency-Key`).
 - Halaman: landing, auth, dashboard, komitmen/kalender, goals, impor, pengaturan/profil.
 
 **Aturan domain yang mengikat**
@@ -81,13 +80,13 @@ Mobile native, integrasi bank/e-wallet/QRIS/open banking, memproses atau meminda
 ## Brand Commitments
 
 - Nama produk **PayManeSayMane**, ditampilkan sebagai wordmark stiker `PAYMANESAYMANE.` tanpa pemotongan; di layar sempit ukuran menyesuaikan, ejaan tidak berubah.
-- Positioning: *"Atur uangmu. Kami hitungkan batas aman untuk setiap hari."*
+- Positioning: _"Atur uangmu. Kami hitungkan batas aman untuk setiap hari."_
 - Voice: Bahasa Indonesia yang langsung, kering, sedikit nyeleneh, bukan bahasa korporat. Contoh yang hidup di produk: "Anggaran Harian Anti-Boncos", "Defisit / Boncos", "Boleh Belanja?", "Tutup Buku", "Hari Libur".
 - Identitas visual Neo-Brutalism "The Sticker Ledger" terdokumentasi di [`DESIGN.md`](DESIGN.md): border tinta tebal, hard offset shadow tanpa blur, kanvas ivory hangat/obsidian, stiker kuning/mint/coral/biru, Plus Jakarta Sans + JetBrains Mono. Warna dan komponen harus konsisten dengan komitmen ini.
 
 ## Evidence on Hand
 
-- Spesifikasi produk & domain di `docs/`: project brief, glossary, rulebook engine, expense/impact, komitmen, goals, impor, rhythm/PWA/push, BRD, PRD, SRS, ADR 0001–0008, referensi riset.
+- Spesifikasi produk & domain di `docs/`: project brief, glossary, rulebook engine, expense/impact, komitmen, goals, impor, rhythm/PWA, BRD, PRD, SRS, ADR 0001–0009, referensi riset.
 - Kontrak API di `api/openapi.yaml` dan implementasi Go di `api/`.
 - Test domain properti (`rapid`) dan unit di `api/`; test komponen di `web/`; E2E/axe, security scan, benchmark, dan load test akan dilaporkan setelah dijalankan pada milestone terkait.
 - **Tidak tersedia — jangan dikarang:** testimoni, ulasan pengguna, studi kasus pelanggan, liputan pers, logo pelanggan, angka jumlah pengguna, atau metrik penggunaan. Permukaan publik tidak boleh menampilkan bukti sosial, benchmark, atau klaim pertumbuhan sampai data nyata disediakan dan diukur.

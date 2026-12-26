@@ -14,8 +14,7 @@
 | PRD-GOAL-01..03 (goal, setoran, progress/reserve) | Terpenuhi | domain goal + integration + UI /goals |
 | PRD-IMP-01..04 (CSV/XLS, mapping/preview, commit/undo, tanpa PDF) | Terpenuhi | importer tests, integration import, E2E API, wizard /import |
 | PRD-PWA-01..02 (installable, app shell, offline queue) | Terpenuhi | Lighthouse PWA 1.0, SW cache, IndexedDB queue test + browser offline replay |
-| PRD-PUSH-01..02 (subscription, preferensi, scheduler, iOS) | Terpenuhi (simulasi fake sender di test) | integration notification/scheduler, UI settings, VAPID/Resend env |
-| Konsistensi (envelope, 404, UI Indonesia, tanpa hitung engine, WCAG AA) | Terpenuhi | OpenAPI 55/55, review kode, axe 40 scan 0 critical/serious |
+| Konsistensi (envelope, 404, UI Indonesia, tanpa hitung engine, WCAG AA) | Terpenuhi | OpenAPI 51/51, review kode, axe 40 scan 0 critical/serious |
 
 ## Non-functional
 
@@ -29,3 +28,4 @@
 - Deploy publik terverifikasi: web https://paymanesaymane.vercel.app, API https://paymanesaymane-api.onrender.com, database Neon; `/healthz` & `/readyz` 200; Playwright E2E + axe terhadap URL produksi 2/2 lulus (register → budget → quick-add → impact → Tutup Buku → settings).
 - Uji manual screen reader dan penetrasi eksternal.
 - OTel exporter (opsional di SRS) belum diimplementasikan.
+- Web push reminder, preferensi notifikasi, dan worker dihapus (ADR-0009); tidak ada pengingat terjadwal.

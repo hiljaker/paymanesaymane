@@ -64,16 +64,15 @@ func mapExportGoal(item goal.Goal) exportGoalDTO {
 }
 
 type exportDataDTO struct {
-	ExportedAt              time.Time                    `json:"exportedAt"`
-	User                    userResponse                 `json:"user"`
-	Budgets                 []budgetDTO                  `json:"budgets"`
-	Expenses                []expenseDTO                 `json:"expenses"`
-	DayClosures             []exportClosureDTO           `json:"dayClosures"`
-	PlannedItems            []plannedItemDTO             `json:"plannedItems"`
-	Goals                   []exportGoalDTO              `json:"goals"`
-	GoalContributions       []contributionDTO            `json:"goalContributions"`
-	ImportBatches           []importBatchDTO             `json:"importBatches"`
-	NotificationPreferences []notificationPreferencesDTO `json:"notificationPreferences"`
+	ExportedAt        time.Time          `json:"exportedAt"`
+	User              userResponse       `json:"user"`
+	Budgets           []budgetDTO        `json:"budgets"`
+	Expenses          []expenseDTO       `json:"expenses"`
+	DayClosures       []exportClosureDTO `json:"dayClosures"`
+	PlannedItems      []plannedItemDTO   `json:"plannedItems"`
+	Goals             []exportGoalDTO    `json:"goals"`
+	GoalContributions []contributionDTO  `json:"goalContributions"`
+	ImportBatches     []importBatchDTO   `json:"importBatches"`
 }
 
 func (h *AccountHandler) Export(c *gin.Context) {
@@ -103,21 +102,16 @@ func (h *AccountHandler) Export(c *gin.Context) {
 	for _, item := range data.ImportBatches {
 		importBatches = append(importBatches, mapImportBatch(item))
 	}
-	preferences := make([]notificationPreferencesDTO, 0, len(data.NotificationPreferences))
-	for _, item := range data.NotificationPreferences {
-		preferences = append(preferences, mapNotificationPreferences(item))
-	}
 	httpapi.Data(c, http.StatusOK, exportDataDTO{
-		ExportedAt:              data.ExportedAt,
-		User:                    mapUser(principal.User),
-		Budgets:                 mapBudgets(data.Budgets),
-		Expenses:                mapExpenses(data.Expenses),
-		DayClosures:             closures,
-		PlannedItems:            mapPlannedItems(data.PlannedItems),
-		Goals:                   goals,
-		GoalContributions:       contributions,
-		ImportBatches:           importBatches,
-		NotificationPreferences: preferences,
+		ExportedAt:        data.ExportedAt,
+		User:              mapUser(principal.User),
+		Budgets:           mapBudgets(data.Budgets),
+		Expenses:          mapExpenses(data.Expenses),
+		DayClosures:       closures,
+		PlannedItems:      mapPlannedItems(data.PlannedItems),
+		Goals:             goals,
+		GoalContributions: contributions,
+		ImportBatches:     importBatches,
 	})
 }
 

@@ -62,9 +62,9 @@ describe("SpendPreviewModal", () => {
 
     expect(screen.queryByRole("button", { name: "Lanjut Catat Pengeluaran" })).not.toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Lihat Dampak" }));
-    expect(await screen.findByText("Dampak pratinjau")).toBeInTheDocument();
-    expect(screen.getByText(/Sisa aman hari ini/)).toHaveTextContent("33.334");
-    expect(screen.getByText(/Sisa aman hari ini/)).toHaveTextContent("13.334");
+    expect(await screen.findByText(/Dampak pratinjau/)).toBeInTheDocument();
+    expect(screen.getByText(/Sisa aman/)).toHaveTextContent("33.334");
+    expect(screen.getByText(/Sisa aman/)).toHaveTextContent("13.334");
     expect(screen.getByText("Sesuai laju")).toBeInTheDocument();
     expect(screen.getByText(/Jatah hari aktif berikutnya/)).toHaveTextContent("22 Des");
     expect(screen.getByText(/Jatah hari aktif berikutnya/)).toHaveTextContent("46.667");

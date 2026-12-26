@@ -103,28 +103,6 @@ type ImportRow struct {
 	Cells     []byte
 }
 
-type NotificationLog struct {
-	ID            uuid.UUID
-	UserID        uuid.UUID
-	Kind          string
-	OccurrenceKey string
-	SentAt        time.Time
-}
-
-type NotificationPreference struct {
-	UserID              uuid.UUID
-	DailyCloseEnabled   bool
-	DailyCloseTime      string
-	BillReminderEnabled bool
-	BillReminderDays    int
-	WeeklyRecapEnabled  bool
-	QuietHoursStart     string
-	QuietHoursEnd       string
-	Timezone            string
-	CreatedAt           time.Time
-	UpdatedAt           time.Time
-}
-
 type PasswordResetToken struct {
 	ID        uuid.UUID
 	UserID    uuid.UUID
@@ -158,18 +136,6 @@ type PlannedItemOccurrence struct {
 	Status         string
 	ExpenseID      pgtype.UUID
 	CreatedAt      time.Time
-}
-
-type PushSubscription struct {
-	ID        uuid.UUID
-	UserID    uuid.UUID
-	Endpoint  string
-	P256dh    string
-	Auth      string
-	UserAgent string
-	Active    bool
-	CreatedAt time.Time
-	UpdatedAt time.Time
 }
 
 type Session struct {
