@@ -184,7 +184,7 @@ export function ImportWizardView() {
   const ready = Boolean(me.data && today);
   const budgetsQuery = useQuery({ queryKey: ["budgets"], queryFn: listBudgets, enabled: ready });
   const budgets = budgetsQuery.data ?? [];
-  const todayDate = today ?? todayLocalDate();
+  const todayDate = today ?? "2026-01-01";
   const selectableBudgets = budgets.filter((budget) => isBudgetOpenForUse(budget, todayDate));
   const activeBudget: Budget | null = pickOpenBudget(budgets, todayDate, {
     preferredId: selectedBudgetId,
