@@ -40,13 +40,10 @@ export default function PrivacyPage() {
       id="konten-utama"
       sx={{ maxWidth: 820, mx: "auto", px: { xs: 2, sm: 3 }, pt: { xs: 3, md: 4 }, pb: 3 }}
     >
-      <Typography variant="overline" color="text.secondary">
-        KEBIJAKAN PRIVASI
-      </Typography>
-      <Typography component="h1" variant="h2" sx={{ mt: 0.5 }}>
+      <Typography component="h1" variant="h2">
         Data uangmu tetap milikmu.
       </Typography>
-      <Typography variant="body1" color="text.secondary" sx={{ mt: 1.5, maxWidth: "52ch" }}>
+      <Typography variant="body1" color="text.secondary" sx={{ mt: 1.5, maxWidth: "60ch" }}>
         Ringkasan singkat tentang data apa yang disimpan PayManeSayMane, untuk apa, dan bagaimana kamu mengendalikannya.
       </Typography>
 
@@ -56,7 +53,7 @@ export default function PrivacyPage() {
             <Typography component="h2" variant="h4">
               {section.title}
             </Typography>
-            <Typography variant="body2" color="text.secondary" sx={{ mt: 1, maxWidth: "52ch" }}>
+            <Typography variant="body1" color="text.secondary" sx={{ mt: 1, maxWidth: "65ch" }}>
               {section.body}
             </Typography>
           </NeoCard>

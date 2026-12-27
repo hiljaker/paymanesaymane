@@ -158,7 +158,7 @@ components:
 
 **Creative North Star: "The Sticker Ledger"** (diwarisi dari Jatahin, di-rebrand ke PayManeSayMane).
 
-PayManeSayMane terlihat seperti buku kas rumah tangga yang sering dipakai dan ditempeli stiker. Kanvas ivory hangat, garis tinta tebal, dan hard offset shadow membuat setiap kartu terasa seperti benda fisik di halaman. Sistem ini blak-blakan, hangat, dan taktil: ia menyebut angka, menjelaskan angka, lalu menyingkir dari jalan.
+PayManeSayMane terlihat seperti buku kas rumah tangga yang sering dipakai dan ditempeli stiker. Halamannya tenang seperti kertas ledger; angka dan aksi yang bersuara. Garis tinta tipis memisahkan permukaan statis, sementara garis tebal dan hard offset shadow hanya muncul pada benda yang bisa ditekan, baris yang bisa diubah, penanda hari ini, dan hero angka. Sistem ini blak-blakan, hangat, dan taktil: ia menyebut angka, menjelaskan angka, lalu menyingkir dari jalan.
 
 Antarmuka dibangun untuk pengecekan harian berulang, bukan untuk menjelajah. Hierarki sengaja tidak simetris: `safeToSpendToday` adalah elemen terbesar di layar, angka pendukung lebih kecil dan dikelompokkan dalam tile berlabel, sisanya menunggu di balik aksi eksplisit. Warna adalah lapisan stiker: kuning menandai angka yang harus ditindaklanjuti, mint menandai aman, coral menandai defisit/terlambat, biru menandai informasi. Kanvas tidak pernah menjadi gradient atau mood piece.
 
@@ -167,12 +167,13 @@ Mode gelap bukan dunia cyber yang berbeda; ia adalah edisi obsidian dari objek y
 **Key Characteristics:**
 
 - Kanvas ivory hangat (terang) dan obsidian near-black (gelap), satu warna latar datar per halaman.
-- Garis tinta tebal (2.5px struktural, 3px penekanan) di setiap kartu, tombol, input, dan modal.
-- Hard offset shadow tanpa blur ke kanan bawah; kedalaman bersifat struktural, bukan ambient.
+- Permukaan statis memakai garis tinta 1.5px tanpa shadow; kontrol, input, modal, baris interaktif, penanda hari ini, dan hero memakai garis 2.5px dan hard offset shadow.
+- Hard offset shadow tanpa blur ke kanan bawah; kedalaman bersifat struktural, bukan ambient. Kartu informasional diam tanpa shadow.
 - Warna stiker terbatas pada kuning, mint, coral, biru, dan abu netral.
 - Plus Jakarta Sans untuk bahasa, JetBrains Mono untuk angka uang; tracking negatif pada display.
 - Persegi membulat (12–16px); radius pill hanya untuk badge, chip, dan progress track.
 - Perilaku tekan taktil pada kontrol dan baris list; kartu informasi statis tidak bergerak.
+- Tanpa eyebrow, nomor urut dekoratif, atau badge hiasan di atas heading. Label kecil hanya untuk field, tanggal, dan metadata nyata.
 - Microcopy Indonesia yang langsung, kering, dan sedikit nyeleneh; tanpa ornamen pada data finansial.
 
 ## Colors
@@ -242,25 +243,25 @@ Font di-self-host (WOFF2) dan tidak memanggil Google Fonts saat runtime. Karakte
 
 ## Layout
 
-Halaman adalah container MUI terpusat di atas satu kanvas. Dashboard memakai `lg` (1200px) dengan padding samping 12–24px dan ritme vertikal 24px; landing memakai `lg` untuk argumen dua kolom dan contoh; auth memakai `xs` dengan satu kartu terpusat vertikal. Header sticky berbagi container dashboard.
+Halaman adalah container MUI terpusat di atas satu kanvas. Dashboard dan halaman aplikasi lain memakai `lg` (1200px) dengan padding samping 12–24px dan ritme vertikal 24px. Landing memakai container 1120px dan sepuluh bagian berurutan: pembukaan, penurunan angka, demo pratinjau, perbandingan mode, cadangan komitmen/target, band Tutup Buku, pencatatan/impor/offline, kepemilikan data, FAQ, dan CTA penutup. Setiap bagian menjawab satu pertanyaan baru dengan angka contoh yang lolos uji invariant; tidak ada bukti sosial karangan. Auth memakai `xs` dengan satu kartu terpusat vertikal. Header sticky berbagi container halaman.
 
-Dashboard dibaca dari atas ke bawah: pemilih budget, hero full-width, lalu grid 7/5 di `lg` (ringkasan dan timeline di kiri, expense di kanan), menjadi satu kolom di bawah `lg`. Grid internal kartu 2-up di mobile (stat tile) dan 3-up untuk hero stats di `sm`. Halaman Komitmen, Goals, dan Impor memakai header halaman + toolbar filter konsisten lalu daftar/kartu; di mobile menjadi satu kolom.
+Dashboard dibaca dari atas ke bawah: `Sisa aman hari ini` dan CTA utama lebih dulu di layar kecil, pemilih anggaran ringkas tepat di bawah hero (di `sm` ke atas pemilih berada di atas hero), lalu kartu pendukung. Grid 7/5 di `lg` untuk timeline dan pengeluaran. Halaman Komitmen memakai grid `upcoming/items` di kiri dan kalender di kanan (mobile: agenda), Goals memakai kartu yang melebar saat hanya satu target, dan Impor/Setelan memakai header halaman + kartu datar.
 
 Spacing memakai basis 8px MUI: 8px di dalam tile, 12px antar kontrol terkait, 16–24px di dalam kartu, 24–32px antar kartu, 40–48px di sekitar empty state dan kartu auth. Breakpoint 0/600/900/1200/1536px; form memakai modal `sm`/`md`, konfirmasi `xs`; dialog menjaga margin 12–24px dan tidak menempel tepi.
 
 ## Elevation & Depth
 
-Kedalaman bersifat fisik, bukan atmosferik: setiap permukaan datar saat diam, elevasi digambar sebagai hard offset shadow tanpa blur ke kanan bawah. Tidak ada glow ambient atau blurred drop shadow. Satu-satunya shadow translusen adalah seam header 4px (`0 4px 0 rgba(0,0,0,0.05)`), yang terbaca sebagai tepi kertas.
+Kedalaman bersifat fisik, bukan atmosferik: permukaan statis datar tanpa shadow; elevasi digambar sebagai hard offset shadow tanpa blur ke kanan bawah hanya pada elemen yang bisa ditekan, baris interaktif, penanda hari ini, hero, modal, dan menu. Tidak ada glow ambient atau blurred drop shadow. Satu-satunya shadow translusen adalah seam header 4px (`0 4px 0 rgba(0,0,0,0.05)`), yang terbaca sebagai tepi kertas.
 
 ### Shadow Vocabulary
 
 - **xs** (`1px 1px 0 #000`): badge xs dan chip rapat.
-- **sm** (`2px 2px 0 #000`): badge kecil, baris list, ikon tombol, select, alert, kartu hari timeline diam.
-- **md** (`3px 3px 0 #000`): wordmark, kartu "today", hover permukaan kecil.
-- **lg** (`4px 4px 0 #000`): kartu, tombol, input, lift default.
-- **xl** (`6px 6px 0 #000`): modal dan hover-lift untuk tombol/baris.
+- **sm** (`2px 2px 0 #000`): badge kecil, kartu hari ini di timeline, tombol ikon, select, alert, stiker didapat.
+- **md** (`3px 3px 0 #000`): wordmark, hover permukaan kecil, tab aktif setelan.
+- **lg** (`4px 4px 0 #000`): tombol, input, menu, lift default.
+- **xl** (`6px 6px 0 #000`): hero angka, modal, dan hover-lift untuk tombol/baris.
 - **active** (`1px 1px 0 #000`): state ditekan.
-- **menu** (`5px 5px 0 #000`): dropdown dan menu.
+- **none**: semua kartu dan panel informasional statis.
 
 ### Named Rules
 
@@ -268,7 +269,7 @@ Kedalaman bersifat fisik, bukan atmosferik: setiap permukaan datar saat diam, el
 
 **The Press-Down Rule.** Hover mengangkat ke kiri-atas dan memperbesar shadow; active menekan ke kanan-bawah dan mengecilkan. Hanya kontrol dan baris list yang bergerak. Kartu informasi statis tidak beranimasi. `prefers-reduced-motion` membuat semua gerakan selesai instan tanpa menghilangkan focus ring dan feedback warna/state.
 
-**The Structural Shadow Rule.** Shadow menandai lapisan fisik atau affordance. Jika elemen tidak bisa ditekan/diangkat, shadow-nya adalah dekorasi dan tidak boleh membesar.
+**The Structural Shadow Rule.** Shadow menandai lapisan fisik atau affordance. Kartu informasi statis, container section, dan panel ledger tidak memakai shadow; border tipis 1.5px sudah menjadi strukturnya.
 
 ## Shapes
 
@@ -315,10 +316,10 @@ Border membawa struktur: 2.5px ink untuk kartu, tombol, input, select; 3px untuk
 
 - **Corner:** radius 16px.
 - **Background:** paper/obsidian default; varian warm, yellow, mint, coral, blue untuk permukaan bermakna.
-- **Shadow:** hard 4px saat diam. Hover-lift ada di primitive tetapi tidak dipakai kartu informasi statis.
-- **Border:** ink 2.5px. Varian berwarna selalu border hitam dan memaksa teks hitam.
+- **Shadow:** tidak ada saat diam. Kartu adalah halaman ledger datar; shadow hanya untuk kontrol, baris interaktif, penanda hari ini, hero, dan modal.
+- **Border:** ink 1.5px. Varian berwarna tetap border 1.5px hitam dan memaksa teks hitam.
 - **Padding:** 16px mobile, 24px dari `sm`; hero dan landing boleh 32–48px.
-- **Title pattern:** title 800, kicker opsional di atas, body/metadata di bawah. Kartu tidak membungkus kartu penuh; gunakan inset tile radius 12px dengan border 1.5–2px untuk angka internal.
+- **Title pattern:** title 800, body/metadata di bawah. Tanpa kicker dekoratif di atas heading. Angka internal dipisahkan garis hairline atas, bukan tile bersarang; hindari kartu di dalam kartu.
 
 ### Inputs and Fields
 
@@ -342,11 +343,11 @@ Border membawa struktur: 2.5px ink untuk kartu, tombol, input, select; 3px untuk
 
 ### Safe-to-Spend Hero (Signature)
 
-Hero kuning adalah jangkar produk. Kicker menyebut hari, badge status duduk di kanan atas, nominal safe-to-spend adalah tipe terbesar di halaman dalam JetBrains Mono tracking -0.04em. Di bawahnya, catatan dashed tinta 2px menjelaskan komitmen/cadangan yang sudah dikurangkan, lalu dua atau tiga inset tile menampilkan alokasi, pengeluaran hari ini, serta defisit/kontrol. Tile defisit berbalik ke coral saat angkanya negatif; CTA menjadi hitam teks putih dan berbalik disabled abu saat periode tidak aktif. Tidak ada elemen lain di halaman yang boleh bersaing dengan skala hero.
+Hero kuning adalah jangkar produk. Kicker menyebut hari, badge status duduk di kanan atas, label `Sisa aman hari ini` memakai heading, dan nominal adalah tipe terbesar di halaman dalam JetBrains Mono tracking -0.04em. Di bawahnya, catatan engine dipisahkan garis tinta 2px (tanpa kotak dashed), lalu tiga kelompok angka berlabel dipisahkan garis atas tinta 2px; kelompok defisit menyorot angkanya dengan coral. CTA menjadi hitam teks putih dan berbalik disabled abu saat periode tidak aktif. Di layar kecil, hero muncul sebelum pemilih anggaran; header halaman tidak menumpuk chrome di atasnya. Tidak ada elemen lain di halaman yang boleh bersaing dengan skala hero.
 
 ### Timeline Day Card (Signature)
 
-Strip horizontal kartu hari 200–240px, radius 14px. Hari diam memakai paper dengan border 2.5px dan shadow 2px; hari ini memakai Signal Yellow border 3px shadow 3px dan badge coral "HARI INI". Hari tidak aktif menampilkan badge abu "Libur" dan copy muted. Baris label/value caption; saldo akhir dipisah garis dashed 1.5px. Strip auto-scroll ke hari ini secara instan saat mount, dan animasi smooth hanya saat berpindah hari lewat tombol panah (menghormati `prefers-reduced-motion`).
+Strip horizontal kartu hari 200–240px, radius 14px. Hari diam memakai paper dengan border 1.5px tanpa shadow; hari ini memakai Signal Yellow border 2.5px shadow 2px dan badge coral "Hari ini". Hari tidak aktif menampilkan badge abu "Libur" dan copy muted. Baris label/value caption; saldo akhir dipisah garis dashed 1.5px. Strip auto-scroll ke hari ini secara instan saat mount, dan animasi smooth hanya saat berpindah hari lewat tombol panah (menghormati `prefers-reduced-motion`).
 
 ### Budget Progress (Signature)
 
@@ -370,7 +371,9 @@ Track pill dengan border ink 2.5px, padding dalam 2px, isian subtle canvas. Isia
 ### Do
 
 - **Do** jaga satu kanvas datar per halaman dan biarkan kartu membawa warna.
-- **Do** pakai border ink 2.5px dan hard shadow 4px pada kartu, tombol, dan input.
+- **Do** pakai border ink 1.5px tanpa shadow pada kartu dan panel statis; sisakan border 2.5px + hard shadow untuk kontrol, input, baris interaktif, penanda hari ini, hero, dan modal.
+- **Do** pakai heading polos yang mengajukan pertanyaan nyata; jangan pakai eyebrow, nomor urut dekoratif, atau tripel kartu identik.
+- **Do** angkat angka contoh yang lolos uji invariant produk dan beri label "Contoh" pada setiap sampel.
 - **Do** sisihkan kuning untuk hero, CTA utama, dan wordmark.
 - **Do** set nominal Rupiah yang ditindaklanjuti dalam JetBrains Mono dengan tracking negatif.
 - **Do** pakai teks hitam di setiap isian kuning, mint, coral, dan biru.
@@ -381,6 +384,7 @@ Track pill dengan border ink 2.5px, padding dalam 2px, isian subtle canvas. Isia
 ### Don't
 
 - **Don't** menambah gradient, glassmorphism, blurred shadow, glow, atau halo berwarna.
+- **Don't** memberi hard shadow pada kartu, container section, atau panel statis.
 - **Don't** memperkenalkan accent di luar kuning, mint, coral, biru, dan skala netral.
 - **Don't** menaruh teks putih di atas kuning, mint, coral, atau biru.
 - **Don't** menyampaikan status hanya lewat warna; selalu sertakan label atau bentuk.

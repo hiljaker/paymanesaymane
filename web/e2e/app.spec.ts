@@ -51,6 +51,15 @@ test("halaman publik bebas pelanggaran axe critical/serious", async ({ page }) =
   }
 });
 
+test("landing menjelaskan alur dengan bukti dan demo contoh", async ({ page }) => {
+  await page.goto("/", { waitUntil: "networkidle" });
+  expect(await page.locator("main section").count()).toBeGreaterThanOrEqual(8);
+  await expect(page.getByText("Contoh · Hari ke-3 dari 7 · data sintetis")).toBeVisible();
+  await page.getByRole("button", { name: "Rp 200.000" }).click();
+  await expect(page.getByText(/^Pengeluaran ini melewati jatah hari ini/)).toBeVisible();
+  await expect(page.getByText(/defisit Rp 80.000 dibawa ke hari berikutnya/)).toBeVisible();
+});
+
 test("alur inti register, budget, quick-add, tutup buku, pengaturan, dan axe halaman utama", async ({ page }) => {
   const stamp = Date.now();
   const email = `e2e-browser-${stamp}@example.test`;

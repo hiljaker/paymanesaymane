@@ -49,9 +49,6 @@ export function SafeToSpendHero({
     : theme.palette.primary.main;
   const heroInk = isCompleted ? theme.palette.text.primary : ON_COLOR_INK;
   const heroFocusColor = isCompleted ? heroInk : ON_COLOR_INK;
-  const tileBackground = isDark ? tokens.colors.surface.dark : "#FFFFFF";
-  const tileInk = isDark ? theme.palette.text.primary : ON_COLOR_INK;
-  const tileBorder = isDark ? "#FFFFFF" : "#000000";
   const deficitAmount = state.deficit > 0 ? state.deficit : Math.max(0, -state.remainingBudget);
   const deficit = deficitAmount > 0;
   const remainingActiveDays = state.timeline.filter(
@@ -166,10 +163,14 @@ export function SafeToSpendHero({
     >
       <Box sx={{ display: "flex", justifyContent: "space-between", gap: 2, alignItems: "flex-start", flexWrap: "wrap" }}>
         <Box>
-          <Typography variant="overline" id="hero-title" sx={{ color: heroInk }}>
+          <Typography component="p" sx={{ fontWeight: 800, fontSize: "0.78rem", letterSpacing: "0.02em", color: heroInk }}>
             {heroKicker}
           </Typography>
-          <Typography component="p" sx={{ fontWeight: 800, fontSize: "0.95rem", mt: 0.5, color: heroInk }}>
+          <Typography
+            component="h2"
+            id="hero-title"
+            sx={{ fontWeight: 800, fontSize: "0.95rem", lineHeight: 1.35, mt: 0.5, color: heroInk }}
+          >
             {heroLabel}
           </Typography>
         </Box>
@@ -200,18 +201,17 @@ export function SafeToSpendHero({
 
       <Box
         sx={{
-          mt: { xs: 1, sm: 2 },
-          border: `2px dashed ${heroInk}`,
-          borderRadius: "10px",
-          p: 1.5,
-          fontWeight: 600,
+          mt: { xs: 1.25, sm: 2 },
+          pt: { xs: 1.25, sm: 1.5 },
+          borderTop: `2px solid ${heroInk}`,
           fontSize: "0.85rem",
+          lineHeight: 1.55,
+          fontWeight: 600,
           color: heroInk,
-          backgroundColor: "rgba(0, 0, 0, 0.04)",
         }}
       >
         {noteText}
-        <Box sx={{ mt: 0.5 }}>
+        <Box sx={{ mt: 1 }}>
           <RulebookButton
             tone="outline"
             label="Kenapa angka ini?"
@@ -224,8 +224,8 @@ export function SafeToSpendHero({
         sx={{
           display: "grid",
           gridTemplateColumns: { xs: "repeat(2, minmax(0, 1fr))", sm: "repeat(3, minmax(0, 1fr))" },
-          gap: { xs: 0.75, sm: 1.25 },
-          mt: { xs: 1.25, sm: 2 },
+          gap: { xs: 1.25, sm: 2 },
+          mt: { xs: 1.5, sm: 2 },
           order: { xs: 5, sm: 4 },
         }}
       >
@@ -234,24 +234,41 @@ export function SafeToSpendHero({
             key={tile.label}
             sx={{
               gridColumn: { xs: index === 2 ? "1 / -1" : "auto", sm: "auto" },
-              backgroundColor: tile.danger
-                ? isDark
-                  ? tokens.colors.coral.dark
-                  : tokens.colors.coral.light
-                : tileBackground,
-              color: tile.danger ? ON_COLOR_INK : tileInk,
-              border: `2px solid ${tile.danger ? "#000000" : tileBorder}`,
-              borderRadius: "12px",
-              boxShadow: tokens.shadows.sm,
-              p: { xs: 1, sm: 1.5 },
+              pt: 1,
+              borderTop: `2px solid ${heroInk}`,
+              minWidth: 0,
             }}
           >
-            <Typography component="span" sx={{ display: "block", fontSize: { xs: "0.72rem", sm: "0.75rem" }, lineHeight: 1.15, fontWeight: 800, letterSpacing: "0.03em", textTransform: "uppercase", textAlign: { xs: "left", sm: "right" } }}>
+            <Typography
+              component="span"
+              sx={{ display: "block", fontSize: { xs: "0.75rem", sm: "0.78rem" }, lineHeight: 1.25, fontWeight: 700, color: heroInk }}
+            >
               {tile.label}
             </Typography>
             <Typography
               component="span"
-              sx={{ display: "block", fontFamily: tokens.fonts.mono, fontWeight: 700, fontSize: { xs: "0.8rem", sm: "1rem" }, lineHeight: 1.2, mt: 0.5, textAlign: { xs: "left", sm: "right" }, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" }}
+              sx={{
+                display: "inline-block",
+                mt: 0.5,
+                ...(tile.danger
+                  ? {
+                      backgroundColor: isDark ? tokens.colors.coral.dark : tokens.colors.coral.light,
+                      color: ON_COLOR_INK,
+                      border: "1.5px solid #000000",
+                      borderRadius: "8px",
+                      px: 0.75,
+                      py: 0.1,
+                    }
+                  : {}),
+                fontFamily: tokens.fonts.mono,
+                fontWeight: 700,
+                fontSize: { xs: "0.9rem", sm: "1.05rem" },
+                lineHeight: 1.25,
+                fontVariantNumeric: "tabular-nums",
+                whiteSpace: "nowrap",
+                maxWidth: "100%",
+                overflowWrap: "anywhere",
+              }}
             >
               {tile.display}
             </Typography>

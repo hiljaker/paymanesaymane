@@ -34,11 +34,10 @@ export function StickerBoard({ badges, embedded = false }: StickerBoardProps) {
         embedded
           ? { border: "none", backgroundColor: "transparent", boxShadow: "none", p: 0 }
           : {
-              border: "2.5px solid",
+              border: "1.5px solid",
               borderColor: "text.primary",
               borderRadius: "16px",
               backgroundColor: surface,
-              boxShadow: tokens.shadows.lg,
               p: 2.5,
             }
       }

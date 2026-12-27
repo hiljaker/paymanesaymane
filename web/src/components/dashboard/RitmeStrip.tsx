@@ -91,10 +91,9 @@ export function RitmeStrip({ week, referenceDate }: RitmeStripProps) {
       component="section"
       aria-labelledby="ritme-heading"
       sx={{
-        border: "2.5px solid",
+        border: "1.5px solid",
         borderColor: "text.primary",
         borderRadius: "16px",
-        boxShadow: tokens.shadows.lg,
         backgroundColor: "background.paper",
         p: { xs: 1.5, sm: 2.5 },
         height: "100%",

@@ -36,12 +36,12 @@ export function createNeoTheme(mode: ThemeMode): Theme {
     shape: { borderRadius: tokens.radius.md },
     typography: {
       fontFamily: tokens.fonts.sans,
-      h1: { fontSize: "clamp(2.1rem, 5vw, 3.4rem)", fontWeight: 800, lineHeight: 1.08, letterSpacing: "-0.03em" },
+      h1: { fontSize: "clamp(2.1rem, 4.8vw, 3.4rem)", fontWeight: 800, lineHeight: 1.08, letterSpacing: "-0.03em" },
       h2: { fontSize: "clamp(1.6rem, 3vw, 2.3rem)", fontWeight: 800, lineHeight: 1.15, letterSpacing: "-0.02em" },
       h3: { fontSize: "1.35rem", fontWeight: 800, lineHeight: 1.25, letterSpacing: "-0.02em" },
       h4: { fontSize: "1.1rem", fontWeight: 800, lineHeight: 1.3 },
-      body1: { fontSize: "0.95rem", lineHeight: 1.55 },
-      body2: { fontSize: "0.85rem", lineHeight: 1.5 },
+      body1: { fontSize: "0.95rem", lineHeight: 1.6 },
+      body2: { fontSize: "0.85rem", lineHeight: 1.55 },
       button: { fontWeight: 700, textTransform: "none", letterSpacing: "0.01em" },
       overline: { fontSize: "0.72rem", fontWeight: 800, letterSpacing: "0.06em", lineHeight: 1.3 },
     },
@@ -165,9 +165,9 @@ export function createNeoTheme(mode: ThemeMode): Theme {
       MuiCard: {
         styleOverrides: {
           root: {
-            border: `${tokens.borders.card} ${ink}`,
+            border: `${tokens.borders.thin} ${ink}`,
             borderRadius: tokens.radius.lg,
-            boxShadow: tokens.shadows.lg,
+            boxShadow: "none",
             backgroundColor: surface,
             backgroundImage: "none",
             color: ink,

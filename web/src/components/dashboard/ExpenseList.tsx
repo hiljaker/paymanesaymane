@@ -111,11 +111,10 @@ export function ExpenseList({
       component="section"
       aria-labelledby="expense-list-heading"
       sx={{
-        border: "2.5px solid",
+        border: "1.5px solid",
         borderColor: "text.primary",
         borderRadius: "16px",
         backgroundColor: "background.paper",
-        boxShadow: tokens.shadows.lg,
         p: 2.5,
         minWidth: 0,
       }}
@@ -268,11 +267,10 @@ export function ExpenseList({
                   gridTemplateColumns: { xs: "minmax(0, 1fr) auto", sm: "minmax(0, 1fr) auto auto" },
                   gap: { xs: 1.25, sm: 1.5 },
                   alignItems: "center",
-                  border: "2px solid",
-                  borderColor: "text.primary",
+                  border: "1.5px solid",
+                  borderColor: "divider",
                   borderRadius: "12px",
                   backgroundColor: "background.default",
-                  boxShadow: tokens.shadows.sm,
                   p: 1.25,
                 }}
               >

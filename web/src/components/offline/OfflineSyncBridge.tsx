@@ -79,11 +79,10 @@ export function OfflineSyncBridge() {
     >
       <Box
         sx={{
-          border: `2px solid ${warmInk}`,
+          border: `1.5px solid ${warmInk}`,
           borderRadius: "12px",
           backgroundColor: isDark ? tokens.colors.warm.dark : tokens.colors.warm.light,
           color: warmInk,
-          boxShadow: tokens.shadows.sm,
           p: 1.5,
           display: "grid",
           gap: 1,

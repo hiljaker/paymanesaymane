@@ -439,36 +439,9 @@ export function DashboardView() {
       id="konten-utama"
       sx={{ maxWidth: 1200, mx: "auto", px: { xs: 2, sm: 3 }, pt: { xs: 1, sm: 2, md: 4 }, pb: 2 }}
     >
-      <Box
-        sx={{
-          mb: { xs: 1, md: 2.5 },
-          display: "flex",
-          alignItems: "flex-end",
-          justifyContent: "space-between",
-          gap: 1.5,
-          flexWrap: "wrap",
-        }}
-      >
-        <Box>
-          <Typography variant="overline" color="text.secondary" sx={{ display: { xs: "none", sm: "block" } }}>
-            BUKU KAS HARIAN
-          </Typography>
-          <Typography component="h1" variant="h2" sx={{ fontSize: { xs: "1.5rem", sm: "2rem" } }}>
-            Ringkasan Harian
-          </Typography>
-        </Box>
-        {budgets.length > 0 ? (
-          <NeoButton
-            component={NextLink}
-            href="/import"
-            tone="outline"
-            size="small"
-            sx={{ display: { xs: "none", sm: "inline-flex", md: "none" } }}
-          >
-            Impor Mutasi
-          </NeoButton>
-        ) : null}
-      </Box>
+      <Typography component="h1" variant="h2" className="sr-only">
+        Ringkasan Harian
+      </Typography>
 
       {actionError ? (
         <Alert severity="error" role="alert" sx={{ mb: 2 }} onClose={() => setActionError(null)}>
@@ -567,44 +540,52 @@ export function DashboardView() {
             </Alert>
           ) : stateQuery.data ? (
             <Box sx={{ display: "grid", gap: { xs: 1.5, sm: 2.5 }, gridTemplateColumns: "minmax(0, 1fr)" }}>
-              <BudgetSelector
-                budgets={budgets}
-                activeBudgetId={activeBudgetId}
-                selectedBudget={selectedBudget}
-                periodRunning={periodRunning}
-                onSelect={selectBudget}
-                onCreate={() => setBudgetForm({ open: true, budget: null })}
-                onEdit={() => {
-                  if (selectedBudget) {
-                    setBudgetForm({ open: true, budget: selectedBudget });
-                  }
-                }}
-                onComplete={() => {
-                  if (selectedBudget) {
-                    setCompletingBudget(selectedBudget);
-                  }
-                }}
-                onDelete={() => {
-                  if (selectedBudget) {
-                    setDeletingBudget(selectedBudget);
-                  }
-                }}
-              />
+              <Box sx={{ display: "grid", gap: { xs: 1.5, sm: 2.5 }, gridTemplateColumns: "minmax(0, 1fr)" }}>
+                <Box sx={{ order: { xs: 2, sm: 1 }, minWidth: 0 }}>
+                  <BudgetSelector
+                    budgets={budgets}
+                    activeBudgetId={activeBudgetId}
+                    selectedBudget={selectedBudget}
+                    periodRunning={periodRunning}
+                    onSelect={selectBudget}
+                    onCreate={() => setBudgetForm({ open: true, budget: null })}
+                    onEdit={() => {
+                      if (selectedBudget) {
+                        setBudgetForm({ open: true, budget: selectedBudget });
+                      }
+                    }}
+                    onComplete={() => {
+                      if (selectedBudget) {
+                        setCompletingBudget(selectedBudget);
+                      }
+                    }}
+                    onDelete={() => {
+                      if (selectedBudget) {
+                        setDeletingBudget(selectedBudget);
+                      }
+                    }}
+                  />
+                </Box>
 
-              <SafeToSpendHero
-                state={stateQuery.data}
-                canMutate={canMutate}
-                statusLabelOverride={selectedBudget?.closedAt ? "Periode ditutup" : periodEnded ? "Periode berakhir" : undefined}
-                completionNote={
-                  selectedBudget?.closedAt
-                    ? "Periode anggaran sudah ditutup. Ringkasan akhir bersifat baca saja."
-                    : periodEnded
-                      ? "Periode anggaran sudah berakhir. Ringkasan akhir bersifat baca saja."
-                      : undefined
-                }
-                onRecordExpense={() => setExpenseForm({ open: true, expense: null })}
-                onPreview={() => setPreviewState({ open: true })}
-              />
+                <Box sx={{ order: { xs: 1, sm: 2 }, minWidth: 0 }}>
+                  <SafeToSpendHero
+                    state={stateQuery.data}
+                    canMutate={canMutate}
+                    statusLabelOverride={
+                      selectedBudget?.closedAt ? "Periode ditutup" : periodEnded ? "Periode berakhir" : undefined
+                    }
+                    completionNote={
+                      selectedBudget?.closedAt
+                        ? "Periode anggaran sudah ditutup. Ringkasan akhir bersifat baca saja."
+                        : periodEnded
+                          ? "Periode anggaran sudah berakhir. Ringkasan akhir bersifat baca saja."
+                          : undefined
+                    }
+                    onRecordExpense={() => setExpenseForm({ open: true, expense: null })}
+                    onPreview={() => setPreviewState({ open: true })}
+                  />
+                </Box>
+              </Box>
 
               <InstallPrompt />
 
