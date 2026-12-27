@@ -28,15 +28,15 @@ if [ -z "$DOCKER_BIN" ]; then
 fi
 export DOCKER="$DOCKER_BIN"
 
-for tool in go pnpm curl; do
+for tool in go pnpm curl lsof; do
   if ! command -v "$tool" >/dev/null 2>&1; then
     echo "dev: $tool tidak ditemukan di PATH." >&2
     exit 1
   fi
 done
 
-API_PORT="${PORT:-8080}"
-WEB_PORT=3000
+API_PORT_BASE="${API_PORT:-${PORT:-8080}}"
+WEB_PORT_BASE="${WEB_PORT:-3000}"
 API_BIN="${TMPDIR:-/tmp}/pmsm-api-dev-$$"
 API_PID=""
 WEB_PID=""
@@ -62,16 +62,38 @@ cleanup() {
 trap cleanup EXIT INT TERM
 
 port_busy() {
-  command -v lsof >/dev/null 2>&1 && lsof -nP -iTCP:"$1" -sTCP:LISTEN >/dev/null 2>&1
+  lsof -nP -iTCP:"$1" -sTCP:LISTEN >/dev/null 2>&1
 }
 
-if port_busy "$API_PORT"; then
-  echo "dev: port $API_PORT sudah dipakai. Matikan proses tersebut terlebih dahulu." >&2
+pick_port() {
+  _start=$1
+  _exclude=${2:-}
+  _port=$_start
+  _limit=$((_start + 50))
+  while [ "$_port" -lt "$_limit" ]; do
+    if [ "$_port" != "$_exclude" ] && ! port_busy "$_port"; then
+      printf '%s\n' "$_port"
+      return 0
+    fi
+    _port=$((_port + 1))
+  done
+  return 1
+}
+
+if ! API_PORT="$(pick_port "$API_PORT_BASE")"; then
+  echo "dev: tidak ada port API kosong mulai dari $API_PORT_BASE." >&2
   exit 1
 fi
-if port_busy "$WEB_PORT"; then
-  echo "dev: port $WEB_PORT sudah dipakai. Matikan proses tersebut terlebih dahulu." >&2
+if ! WEB_PORT="$(pick_port "$WEB_PORT_BASE" "$API_PORT")"; then
+  echo "dev: tidak ada port web kosong mulai dari $WEB_PORT_BASE." >&2
   exit 1
+fi
+
+if [ "$API_PORT" != "$API_PORT_BASE" ]; then
+  echo "dev: port API $API_PORT_BASE terpakai, memakai $API_PORT." >&2
+fi
+if [ "$WEB_PORT" != "$WEB_PORT_BASE" ]; then
+  echo "dev: port web $WEB_PORT_BASE terpakai, memakai $WEB_PORT." >&2
 fi
 
 echo "==> Database"
@@ -94,6 +116,9 @@ echo "==> Build API"
 (cd "$ROOT/api" && go build -o "$API_BIN" ./cmd/api)
 
 echo "==> Start API http://localhost:${API_PORT}"
+PORT="$API_PORT" \
+APP_BASE_URL="http://localhost:${WEB_PORT}" \
+ALLOWED_ORIGINS="${ALLOWED_ORIGINS:-},http://localhost:${WEB_PORT}" \
 "$API_BIN" &
 API_PID=$!
 
@@ -117,7 +142,7 @@ if [ "$ready" -ne 1 ]; then
 fi
 
 echo "==> Start web http://localhost:${WEB_PORT}"
-(cd "$ROOT/web" && exec ./node_modules/.bin/next dev -p "$WEB_PORT") &
+(cd "$ROOT/web" && export NEXT_PUBLIC_API_URL="http://localhost:${API_PORT}" && exec ./node_modules/.bin/next dev -p "$WEB_PORT") &
 WEB_PID=$!
 
 echo "Aplikasi berjalan: API http://localhost:${API_PORT} | Web http://localhost:${WEB_PORT}"
