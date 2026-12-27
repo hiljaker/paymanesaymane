@@ -62,11 +62,10 @@ export function TimelineStrip({ timeline, referenceDate, completed = false }: Ti
       component="section"
       aria-labelledby="timeline-heading"
       sx={{
-        border: "2.5px solid",
+        border: "1.5px solid",
         borderColor: "text.primary",
         borderRadius: "16px",
         backgroundColor: "background.paper",
-        boxShadow: tokens.shadows.lg,
         p: 2.5,
         minWidth: 0,
         maxWidth: "100%",
@@ -130,7 +129,7 @@ export function TimelineStrip({ timeline, referenceDate, completed = false }: Ti
                 flex: { xs: "0 0 84%", sm: "0 0 200px" },
                 scrollSnapAlign: "start",
                 minHeight: 150,
-                border: isToday ? `3px solid #000000` : "2.5px solid",
+                border: isToday ? `2.5px solid #000000` : "1.5px solid",
                 borderColor: isToday ? "#000000" : "text.primary",
                 borderRadius: "14px",
                 backgroundColor: isToday
@@ -141,7 +140,7 @@ export function TimelineStrip({ timeline, referenceDate, completed = false }: Ti
                     ? "background.paper"
                     : mutedBackground,
                 color: isToday ? ON_COLOR_INK : "text.primary",
-                boxShadow: isToday ? tokens.shadows.md : tokens.shadows.sm,
+                boxShadow: isToday ? tokens.shadows.sm : "none",
                 p: 1.25,
                 display: "flex",
                 flexDirection: "column",

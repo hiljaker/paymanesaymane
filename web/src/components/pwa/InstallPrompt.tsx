@@ -110,11 +110,10 @@ export function InstallPrompt() {
         justifyContent: "space-between",
         gap: 1.5,
         p: 1.75,
-        border: `2px solid ${ink}`,
+        border: `1.5px solid ${ink}`,
         borderRadius: "12px",
         backgroundColor: surface,
         color: ink,
-        boxShadow: tokens.shadows.sm,
       }}
     >
       <Box sx={{ flex: "1 1 260px" }}>

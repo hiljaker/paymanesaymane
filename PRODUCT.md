@@ -80,9 +80,9 @@ Mobile native, integrasi bank/e-wallet/QRIS/open banking, memproses atau meminda
 ## Brand Commitments
 
 - Nama produk **PayManeSayMane**, ditampilkan sebagai wordmark stiker `PAYMANESAYMANE.` tanpa pemotongan; di layar sempit ukuran menyesuaikan, ejaan tidak berubah.
-- Positioning: _"Atur uangmu. Kami hitungkan batas aman untuk setiap hari."_
+- Positioning: _"Atur uangmu. Kami hitungkan sisa aman untuk setiap hari."_
 - Voice: Bahasa Indonesia yang langsung, kering, sedikit nyeleneh, bukan bahasa korporat. Contoh yang hidup di produk: "Anggaran Harian Anti-Boncos", "Defisit / Boncos", "Boleh Belanja?", "Tutup Buku", "Hari Libur".
-- Identitas visual Neo-Brutalism "The Sticker Ledger" terdokumentasi di [`DESIGN.md`](DESIGN.md): border tinta tebal, hard offset shadow tanpa blur, kanvas ivory hangat/obsidian, stiker kuning/mint/coral/biru, Plus Jakarta Sans + JetBrains Mono. Warna dan komponen harus konsisten dengan komitmen ini.
+- Identitas visual "The Sticker Ledger" (neo-brutalism yang tenang: halaman ledger datar, angka dan aksi yang bersuara) terdokumentasi di [`DESIGN.md`](DESIGN.md): permukaan statis memakai border tinta 1.5px tanpa shadow, kontrol/hero/baris interaktif memakai border tebal dan hard offset shadow tanpa blur, kanvas ivory hangat/obsidian, stiker kuning/mint/coral/biru, Plus Jakarta Sans + JetBrains Mono. Warna dan komponen harus konsisten dengan komitmen ini.
 
 ## Evidence on Hand
 

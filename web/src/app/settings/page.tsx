@@ -318,16 +318,13 @@ export default function SettingsPage() {
       sx={{ maxWidth: 1200, mx: "auto", px: { xs: 2, sm: 3 }, pt: { xs: 3, md: 4 }, pb: 3, display: "grid", gap: 2.5, gridTemplateColumns: "minmax(0, 1fr)" }}
     >
       <Box>
-        <Typography variant="overline" color="text.secondary">
-          AKUN
-        </Typography>
         <Typography component="h1" variant="h2">
           Setelan
         </Typography>
         <Typography
-          variant="body2"
+          variant="body1"
           color="text.secondary"
-          sx={{ mt: 0.5, maxWidth: "100%", overflowWrap: "anywhere" }}
+          sx={{ mt: 1, maxWidth: "100%", overflowWrap: "anywhere" }}
         >
           Masuk sebagai {me.data.email}
         </Typography>

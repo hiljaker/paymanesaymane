@@ -187,13 +187,10 @@ export function GoalsView() {
     >
       <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", gap: 2, flexWrap: "wrap" }}>
         <Box>
-          <Typography variant="overline" color="text.secondary">
-            TARGET & DANA TABUNGAN
-          </Typography>
           <Typography component="h1" variant="h2">
             Target
           </Typography>
-          <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5, maxWidth: 640 }}>
+          <Typography variant="body1" color="text.secondary" sx={{ mt: 1, maxWidth: 640 }}>
             Kumpulkan uang untuk target tertentu. Setoran per periode pada target yang tertaut anggaran akan dicadangkan
             sehingga tidak dianggap uang belanja.
           </Typography>
@@ -201,7 +198,7 @@ export function GoalsView() {
         <Box sx={{ display: "flex", gap: 1, flexWrap: "wrap", alignItems: "center" }}>
           <RulebookButton />
           {goals.length > 0 ? (
-            <NeoButton tone="secondary" onClick={() => setForm({ open: true, goal: null })}>
+            <NeoButton onClick={() => setForm({ open: true, goal: null })}>
               Tambah Target
             </NeoButton>
           ) : null}
@@ -249,8 +246,7 @@ export function GoalsView() {
         </Alert>
       ) : goals.length === 0 ? (
         <NeoCard sx={{ p: { xs: 3, sm: 5 }, textAlign: "center" }}>
-          <NeoBadge tone="mint">Langkah berikutnya</NeoBadge>
-          <Typography component="h2" variant="h2" sx={{ mt: 2, fontSize: { xs: "1.5rem", sm: "1.9rem" } }}>
+          <Typography component="h2" variant="h2" sx={{ fontSize: { xs: "1.5rem", sm: "1.9rem" } }}>
             Belum ada target.
           </Typography>
           <Typography variant="body1" color="text.secondary" sx={{ mt: 1, maxWidth: 540, mx: "auto" }}>
@@ -262,7 +258,7 @@ export function GoalsView() {
           </Box>
         </NeoCard>
       ) : (
-        <Box sx={{ display: "grid", gridTemplateColumns: { xs: "minmax(0, 1fr)", md: "repeat(2, minmax(0, 1fr))" }, gap: 2.5, alignItems: "start" }}>
+        <Box sx={{ display: "grid", gridTemplateColumns: { xs: "minmax(0, 1fr)", md: "repeat(auto-fit, minmax(420px, 1fr))" }, gap: 2.5, alignItems: "start" }}>
           {goals.map((goal) => {
             const percent = Math.max(0, Math.min(100, goal.progress.progressBps / 100));
             const archived = goal.status === "ARCHIVED";

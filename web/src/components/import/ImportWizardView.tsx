@@ -480,13 +480,10 @@ export function ImportWizardView() {
     >
       <Box sx={{ display: "flex", justifyContent: "space-between", gap: 2, alignItems: "flex-end", flexWrap: "wrap" }}>
         <Box>
-          <Typography variant="overline" color="text.secondary">
-            IMPOR MUTASI
-          </Typography>
           <Typography component="h1" variant="h2">
             Impor Mutasi CSV/XLSX
           </Typography>
-          <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5, maxWidth: 520 }}>
+          <Typography variant="body1" color="text.secondary" sx={{ mt: 1, maxWidth: 560 }}>
             Unggah mutasi rekening, petakan kolom, pilih baris pengeluaran, lalu catat menjadi pengeluaran. File tidak
             disimpan permanen dan PDF tidak didukung. Butuh contoh? Unduh template di langkah unggah.
           </Typography>

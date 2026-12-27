@@ -273,14 +273,12 @@ export function CommitmentsView() {
       sx={{ maxWidth: 1200, mx: "auto", px: { xs: 2, sm: 3 }, pt: { xs: 3, md: 4 }, pb: 3, display: "grid", gap: 3, gridTemplateColumns: "minmax(0, 1fr)" }}
     >
       <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", gap: 2, flexWrap: "wrap" }}>
+      <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", gap: 2, flexWrap: "wrap" }}>
         <Box>
-          <Typography variant="overline" color="text.secondary">
-            KOMITMEN & PEMASUKAN
-          </Typography>
           <Typography component="h1" variant="h2">
             Komitmen Berulang
           </Typography>
-          <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5, maxWidth: 620 }}>
+          <Typography variant="body1" color="text.secondary" sx={{ mt: 1, maxWidth: 620 }}>
             Tagihan mendatang mengurangi dana yang bisa dibagi sebelum jatah harian dihitung. Pemasukan hanya informasi
             dan tidak mengubah aritmetika anggaran.
           </Typography>
@@ -288,11 +286,12 @@ export function CommitmentsView() {
         <Box sx={{ display: "flex", gap: 1, flexWrap: "wrap", alignItems: "center" }}>
           <RulebookButton />
           {items.length > 0 ? (
-            <NeoButton tone="secondary" onClick={() => setForm({ open: true, item: null })}>
+            <NeoButton onClick={() => setForm({ open: true, item: null })}>
               Tambah Komitmen
             </NeoButton>
           ) : null}
         </Box>
+      </Box>
       </Box>
 
       {actionError ? (
@@ -325,8 +324,20 @@ export function CommitmentsView() {
         </Alert>
       ) : null}
 
-      <Box sx={{ display: "grid", gridTemplateColumns: { xs: "minmax(0, 1fr)", lg: "minmax(0, 0.9fr) minmax(0, 1.1fr)" }, gap: 2.5, alignItems: "start" }}>
-        <NeoCard component="section" aria-labelledby="upcoming-heading" sx={{ p: 2.5 }}>
+      <Box
+        sx={{
+          display: "grid",
+          gridTemplateColumns: { xs: "minmax(0, 1fr)", lg: "minmax(0, 0.95fr) minmax(0, 1.05fr)" },
+          gridTemplateAreas: {
+            xs: '"upcoming" "calendar" "items"',
+            lg: '"upcoming calendar" "items calendar"',
+          },
+          gridTemplateRows: { xs: "auto", lg: "max-content 1fr" },
+          gap: 2.5,
+          alignItems: "start",
+        }}
+      >
+        <NeoCard component="section" aria-labelledby="upcoming-heading" sx={{ p: 2.5, gridArea: "upcoming", minWidth: 0 }}>
           <Box sx={{ display: "flex", justifyContent: "space-between", gap: 1, alignItems: "center", mb: 1.5 }}>
             <Typography id="upcoming-heading" component="h2" variant="h4">
               Daftar mendatang (30 hari)
@@ -354,7 +365,7 @@ export function CommitmentsView() {
               </Typography>
             </Box>
           ) : (
-            <Box component="ul" sx={{ listStyle: "none", m: 0, p: 0, display: "grid", gap: 1.25 }}>
+            <Box component="ul" sx={{ listStyle: "none", m: 0, p: 0 }}>
               {upcoming.map((occurrence) => {
                 const key = `${occurrence.plannedItemId}:${occurrence.date}`;
                 const label = OCCURRENCE_STATUS_LABELS[occurrence.status] ?? occurrence.status;
@@ -373,12 +384,13 @@ export function CommitmentsView() {
                     component="li"
                     key={key}
                     sx={{
-                      border: "2px solid",
-                      borderColor: "text.primary",
-                      ...(isNear ? { borderLeft: `6px solid ${tokens.colors.yellow.dark}` } : {}),
-                      borderRadius: "12px",
-                      p: 1.25,
-                      backgroundColor: "background.default",
+                      py: 1.5,
+                      borderTop: "1.5px solid",
+                      borderColor: "divider",
+                      ...(isNear
+                        ? { borderLeft: `4px solid ${isDark ? tokens.colors.yellow.dark : tokens.colors.yellow.light}`, pl: 1.25 }
+                        : {}),
+                      "&:first-of-type": { borderTop: "none", pt: 0 },
                       display: "grid",
                       gap: 1,
                     }}
@@ -453,7 +465,7 @@ export function CommitmentsView() {
           )}
         </NeoCard>
 
-        <NeoCard component="section" aria-labelledby="calendar-heading" sx={{ p: 2.5 }}>
+        <NeoCard component="section" aria-labelledby="calendar-heading" sx={{ p: 2.5, gridArea: "calendar", minWidth: 0 }}>
           <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 1, mb: 1.5 }}>
             <Typography id="calendar-heading" component="h2" variant="h4">
               <Box component="span" sx={{ display: { xs: "inline", sm: "none" } }}>
@@ -558,7 +570,7 @@ export function CommitmentsView() {
                             overflow: "hidden",
                           }}
                         >
-                          <Typography component="span" sx={{ display: "block", fontSize: "0.72rem", fontWeight: 800 }}>
+                          <Typography component="span" sx={{ display: "block", fontSize: "0.75rem", fontWeight: 800 }}>
                             {Number(day.slice(8))}
                           </Typography>
                           {dayOccurrences.slice(0, 2).map((occ) => (
@@ -572,7 +584,7 @@ export function CommitmentsView() {
                                 WebkitBoxOrient: "vertical",
                                 overflow: "hidden",
                                 overflowWrap: "anywhere",
-                                fontSize: "0.75rem",
+                                fontSize: "0.78rem",
                                 fontWeight: 700,
                                 lineHeight: 1.25,
                                 color: isToday ? ON_COLOR_INK : "text.primary",
@@ -597,7 +609,7 @@ export function CommitmentsView() {
               <Box
                 component="ul"
                 aria-label="Daftar jadwal bulan ini"
-                sx={{ display: { xs: "grid", sm: "none" }, listStyle: "none", m: 0, p: 0, gap: 1.25 }}
+                sx={{ display: { xs: "grid", sm: "none" }, listStyle: "none", m: 0, p: 0 }}
               >
                 {[...monthOccurrences]
                   .sort((a, b) => a.date.localeCompare(b.date))
@@ -606,12 +618,10 @@ export function CommitmentsView() {
                       component="li"
                       key={`${occ.plannedItemId}:${occ.date}`}
                       sx={{
-                        border: "2px solid",
-                        borderColor: "text.primary",
-                        borderRadius: "12px",
-                        backgroundColor: "background.default",
-                        boxShadow: tokens.shadows.sm,
-                        p: 1.25,
+                        py: 1.25,
+                        borderTop: "1.5px solid",
+                        borderColor: "divider",
+                        "&:first-of-type": { borderTop: "none", pt: 0 },
                       }}
                     >
                       <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 1 }}>
@@ -647,9 +657,8 @@ export function CommitmentsView() {
             Simbol: ✓ terbayar · – dilewati · ! terlambat · ○ mendatang
           </Typography>
         </NeoCard>
-      </Box>
 
-      <NeoCard component="section" aria-labelledby="planned-items-heading" sx={{ p: 2.5 }}>
+        <NeoCard component="section" aria-labelledby="planned-items-heading" sx={{ p: 2.5, gridArea: "items", minWidth: 0 }}>
         <Box sx={{ display: "flex", justifyContent: "space-between", gap: 1, alignItems: "center", mb: 1.5 }}>
           <Typography id="planned-items-heading" component="h2" variant="h4">
             Daftar Komitmen
@@ -681,7 +690,7 @@ export function CommitmentsView() {
             </Box>
           </Box>
         ) : (
-          <Box component="ul" sx={{ listStyle: "none", m: 0, p: 0, display: "grid", gap: 1.25 }}>
+          <Box component="ul" sx={{ listStyle: "none", m: 0, p: 0, display: "grid" }}>
             {items.map((item) => (
               <Box
                 component="li"
@@ -692,11 +701,10 @@ export function CommitmentsView() {
                   gap: 1.5,
                   flexWrap: "wrap",
                   alignItems: "center",
-                  border: "2px solid",
-                  borderColor: "text.primary",
-                  borderRadius: "12px",
-                  p: 1.5,
-                  backgroundColor: "background.default",
+                  py: 1.5,
+                  borderTop: "1.5px solid",
+                  borderColor: "divider",
+                  "&:first-of-type": { borderTop: "none", pt: 0 },
                 }}
               >
                 <Box sx={{ minWidth: 0 }}>
@@ -732,7 +740,8 @@ export function CommitmentsView() {
             ))}
           </Box>
         )}
-      </NeoCard>
+        </NeoCard>
+      </Box>
 
       <CommitmentFormModal
         open={form.open}

@@ -1,10 +1,10 @@
 # Visual QA — The Sticker Ledger
 
-> Status: reviewed · Tanggal: 2026-12-20 · Browser: Chrome headless (viewport desktop 1280×900, mobile 390×844)
+> Status: reviewed · Tanggal: 2026-12-27 · Browser: Chrome headless (viewport desktop 1280×900, mobile 390×844)
 
 ## Screenshot
 
-Semua screenshot diambil dari aplikasi produksi lokal (`next build && next start`) dengan data demo sintetis:
+Semua screenshot diambil dari aplikasi lokal (`make dev`, `http://localhost:3000`) dengan akun demo dan data sintetis:
 
 | Halaman | Desktop terang | Desktop gelap | Mobile terang | Mobile gelap |
 | --- | --- | --- | --- | --- |
@@ -15,18 +15,24 @@ Semua screenshot diambil dari aplikasi produksi lokal (`next build && next start
 | Impor (`/import`) | `screenshots/import-desktop-light.png` | — | — | — |
 | Pengaturan (`/settings`) | `screenshots/settings-desktop-light.png` | — | `screenshots/settings-mobile-light.png` | — |
 
+Landing diambil sebagai full-page; halaman aplikasi memakai viewport 1280×900 (desktop) dan 390×844 (mobile).
+
 ## Checklist visual
 
 - Kanvas datar (ivory `#FFFDF7` / obsidian `#121214`) tanpa gradient/glassmorphism/glow.
-- Kuning hanya untuk hero/CTA utama/wordmark; teks di atas kuning/mint/coral/biru selalu hitam.
-- Border tinta 2.5px + hard offset shadow tanpa blur; radius kartu/modal 12–16px, pill hanya badge/progress track.
-- Font self-hosted: Plus Jakarta Sans untuk UI, JetBrains Mono untuk semua nominal uang (tabular, rata kanan pada daftar/timeline).
+- Permukaan statis (kartu, panel, container) memakai border tinta 1.5px tanpa shadow. Border 2.5px + hard offset shadow tanpa blur hanya untuk kontrol, input, baris interaktif, penanda hari ini, hero, modal, dan menu.
+- Kuning hanya untuk hero/CTA utama/wordmark/penanda hari ini; teks di atas kuning/mint/coral/biru selalu hitam.
+- Tanpa eyebrow, nomor urut dekoratif, atau tripel kartu identik di landing; heading mengajukan pertanyaan nyata.
+- Landing memuat 10 section berurutan dengan angka contoh yang diverifikasi (`sampleScenario.test.ts`): derivasi, demo pratinjau, perbandingan mode, cadangan, band Tutup Buku, pencatatan/impor/offline, kepemilikan data, FAQ, CTA.
+- Dashboard di mobile menampilkan `Sisa aman hari ini` dan CTA utama sebelum pemilih anggaran; di `sm` ke atas pemilih anggaran berada di atas hero.
+- Font self-hosted: Plus Jakarta Sans untuk UI, JetBrains Mono untuk nominal uang (tabular).
 - Dark mode mempertahankan struktur dan palet stiker yang sama, bukan tema kedua.
 - State kosong/loading/error konsisten (border dashed untuk empty, skeleton untuk loading, Alert untuk error).
-- Navigasi header: wordmark, Dashboard/Komitmen/Goals/Impor/Pengaturan, toggle tema, profil/logout; wrap di mobile.
+- Navigasi header: wordmark, Beranda/Komitmen/Target/Impor/Setelan, toggle tema, profil/logout; nav aktif kuning; bottom nav 5 item di mobile.
 
 ## Audit otomatis terkait
 
-- `pnpm audit:a11y`: 40 scan (10 rute × 2 viewport × 2 tema), 0 pelanggaran critical/serious.
-- Playwright + axe: 2 test lulus (halaman publik dan alur inti + axe 5 halaman terautentikasi).
-- Bundle: lihat `docs/performance-report.md` (total chunk 1.6 MB; 13 halaman statis).
+- `pnpm audit:a11y` dengan akun demo: 40 scan (10 rute × 2 viewport × 2 tema), 0 violation, 0 critical/serious.
+- Playwright + axe (`pnpm test:e2e`): 3 test lulus (halaman publik + axe, landing demo contoh, alur inti register→budget→catat→Tutup Buku + axe 5 halaman terautentikasi).
+- `look.mjs` (1440/1024/768/390/320): tidak ada overflow horizontal pada 320 (tipe normal, 20px, dan 32px default type). Catatan advisory tersisa: headline landing 4 baris di 390/320, 11 kelompok teks kecil di hero mobile, dan label "Contoh perhitungan" di atas demo (disengaja sebagai penanda sampel).
+- Bundle: belum diukur ulang setelah redesign; lihat `docs/performance-report.md` untuk baseline sebelumnya.

@@ -131,7 +131,7 @@ export function Header() {
           alignItems: "center",
           justifyContent: "space-between",
           gap: 1.5,
-          flexWrap: "nowrap",
+          flexWrap: "wrap",
           minWidth: 0,
         }}
       >
