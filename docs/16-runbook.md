@@ -1,6 +1,6 @@
 # Runbook Operasi
 
-> Status: reviewed · Target: lokal, CI, Render/Vercel/Neon (langkah deploy membutuhkan akun pengguna)
+> Status: reviewed · Target: lokal, CI, Render/Vercel/Neon, dan self-hosted home server `tabebuya` (langkah deploy awal membutuhkan akun pengguna)
 
 ## Prasyarat tools
 
@@ -49,6 +49,18 @@ Jangan commit `.env` atau secret production.
 2. **Render**: deploy Docker service dari `api/Dockerfile`, set env production (`ENV=production`, `SESSION_SECRET` acak 32+ byte, `ALLOWED_ORIGINS=https://<domain-vercel>`, `DATABASE_URL`, Resend opsional, `APP_BASE_URL`). Health check `/healthz`; siapkan `/readyz` untuk DB.
 3. **Vercel**: project root `web`, env `NEXT_PUBLIC_API_URL=https://<domain-render>`, build `pnpm build`; pastikan `ALLOWED_ORIGINS` Render memuat domain Vercel dan cookie `Secure; SameSite=None` di production (`ENV=production`).
 4. **Smoke test publik**: register/login demo, buat budget, catat expense, Tutup Buku, buka dashboard, cek `/healthz` `/readyz`, jalankan `pnpm audit:a11y`/Playwright terhadap URL publik bila diizinkan.
+
+## Deploy self-hosted (home server `tabebuya`)
+
+Server di rumah memakai Docker Compose + Postgres 18 bersama di `/opt/stacks/postgres` (network `backend`). Karena ISP di balik CGNAT, akses publik lewat **Cloudflare Tunnel** (outbound-only, tanpa buka port) dengan domain `hzr.web.id`: `https://paymanesaymane.hzr.web.id`.
+
+- `cloudflared` (tunnel `tabebuya`) meneruskan `paymanesaymane.hzr.web.id` ke Caddy internal `:8088`; Caddy routing berbasis `Host`: `/api/*`, `/healthz`, `/readyz` → `pmsm-api:8080`, sisanya → `pmsm-web:3000`; `/metrics` tidak diekspos.
+- Menambah aplikasi lain: tambah block host di `Caddyfile`, lalu di Cloudflare Tunnel tambah Published application dengan service `http://caddy:8088`.
+- Tailscale hanya dipakai sebagai jalur privat deploy CI (GitHub Actions runner join tailnet → SSH forced command ke server), bukan untuk trafik pengguna.
+- Build web memakai `web/Dockerfile` (`output: "standalone"`), `NEXT_PUBLIC_API_URL` di-bake dari `PUBLIC_ORIGIN`.
+- Deploy otomatis: `.github/workflows/deploy.yml` setelah CI `main` sukses → runner join tailnet → SSH forced command `deploy.sh` → `git reset --hard origin/main`, build, `up -d --wait`.
+- Detail file, secret GitHub (`TS_AUTHKEY`, `TS_DEPLOY_SSH_KEY`, variable `TS_SERVER_IP`), dan operasi ada di [deploy/home-server/README.md](../deploy/home-server/README.md).
+- Perintah cepat: `docker compose ps` di `/opt/stacks/paymanesaymane`; deploy manual `/opt/stacks/paymanesaymane/src/deploy/home-server/deploy.sh`; `docker logs cloudflared` untuk cek tunnel.
 
 ## Monitoring & troubleshooting
 
