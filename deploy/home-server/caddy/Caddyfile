@@ -1,0 +1,36 @@
+{
+	# cloudflared berjalan di network backend (172.19.0.0/16) dan meneruskan
+	# X-Forwarded-For dari Cloudflare edge.
+	servers {
+		trusted_proxies static 127.0.0.1 172.19.0.0/16
+	}
+}
+
+http://paymanesaymane.hzr.web.id:8088 {
+	encode zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "strict-origin-when-cross-origin"
+	}
+
+	handle /api/* {
+		reverse_proxy pmsm-api:8080
+	}
+
+	handle /healthz {
+		reverse_proxy pmsm-api:8080
+	}
+
+	handle /readyz {
+		reverse_proxy pmsm-api:8080
+	}
+
+	# /metrics sengaja tidak diekspos publik.
+
+	handle {
+		reverse_proxy pmsm-web:3000
+	}
+}

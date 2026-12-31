@@ -80,5 +80,6 @@ Mulai dari [docs/README.md](docs/README.md). Dokumen kunci:
 - Web: https://paymanesaymane.vercel.app
 - API: https://paymanesaymane-api.onrender.com (`/healthz`, `/readyz`, `/metrics`)
 - Database: Neon PostgreSQL; smoke test Playwright + axe terhadap URL produksi lulus 2/2.
+- Self-hosted (home server `tabebuya`): https://paymanesaymane.hzr.web.id via Cloudflare Tunnel + Postgres 18 lokal; deploy otomatis dari GitHub Actions. Detail di [deploy/home-server/README.md](deploy/home-server/README.md).
 
 Sprint 1–8 selesai.
