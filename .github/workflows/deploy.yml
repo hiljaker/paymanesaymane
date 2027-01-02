@@ -38,4 +38,4 @@ jobs:
           printf '%s\n' "$DEPLOY_KEY" > ~/.ssh/id_ed25519
           chmod 600 ~/.ssh/id_ed25519
           ssh-keyscan -H "$DEPLOY_HOST" >> ~/.ssh/known_hosts
-          ssh -i ~/.ssh/id_ed25519 -o IdentitiesOnly=yes "hiljaker@${DEPLOY_HOST}"
+          ssh -i ~/.ssh/id_ed25519 -o IdentitiesOnly=yes "deploy@${DEPLOY_HOST}"
